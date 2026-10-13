@@ -18,3 +18,4 @@ Registro de decisiones arquitectónicas y técnicas según `CONVENCIONES.md` y r
 - **Qué:** Usar GitHub Actions con runner oficial de macOS (`macos-14` con Xcode 16) con ejecución manual (`workflow_dispatch`) para compilar, pasar tests y generar el `.ipa` sin firmar como artefacto descargable.
 - **Alternativas descartadas:** Máquina virtual macOS Sequoia local en Windows (VirtualBox/VMware/KVM).
 - **Por qué:** Elimina la necesidad de configurar y mantener una VM pesada en Windows, evita dudas legales de licencia de macOS en hardware no-Apple y permite un entorno limpio con Xcode oficial. Se ejecuta bajo demanda para no agotar la cuota de minutos de macOS en repositorio privado.
+

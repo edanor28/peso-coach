@@ -1,0 +1,62 @@
+import Foundation
+import Observation
+
+/// Protocolo de autenticación y perfil de usuario (guia-diseño.md §5 Navegación).
+@MainActor
+protocol AuthServiceProtocol: AnyObject {
+    var currentUser: UserProfile? { get set }
+    var isAuthenticated: Bool { get }
+    var hasCompletedOnboarding: Bool { get }
+    
+    func signIn(email: String, password: String) async throws
+    func signInWithApple() async throws
+    func completeOnboarding(profile: UserProfile) async throws
+    func signOut() async throws
+    func deleteAccount() async throws
+}
+
+/// Implementación Mock de AuthService para el Hito 0 (sin Firebase).
+@MainActor
+@Observable
+final class MockAuthService: AuthServiceProtocol {
+    var currentUser: UserProfile?
+    var isAuthenticated: Bool
+    var hasCompletedOnboarding: Bool
+    
+    init(isAuthenticated: Bool = true, hasCompletedOnboarding: Bool = true) {
+        self.isAuthenticated = isAuthenticated
+        self.hasCompletedOnboarding = hasCompletedOnboarding
+        if isAuthenticated {
+            self.currentUser = UserProfile.mockEduardo
+        }
+    }
+    
+    func signIn(email: String, password: String) async throws {
+        // Simulación de acceso inmediato
+        self.isAuthenticated = true
+        self.hasCompletedOnboarding = true
+        self.currentUser = UserProfile.mockEduardo
+    }
+    
+    func signInWithApple() async throws {
+        self.isAuthenticated = true
+        self.hasCompletedOnboarding = true
+        self.currentUser = UserProfile.mockEduardo
+    }
+    
+    func completeOnboarding(profile: UserProfile) async throws {
+        self.currentUser = profile
+        self.hasCompletedOnboarding = true
+    }
+    
+    func signOut() async throws {
+        self.isAuthenticated = false
+        self.currentUser = nil
+    }
+    
+    func deleteAccount() async throws {
+        self.isAuthenticated = false
+        self.currentUser = nil
+        self.hasCompletedOnboarding = false
+    }
+}

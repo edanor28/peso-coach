@@ -1,0 +1,148 @@
+import Foundation
+import Observation
+
+/// Protocolo de control de la sesión de entrenamiento y temporizadores (guia-diseño.md §4 Pantallas 7 y 8).
+@MainActor
+protocol WorkoutSessionServiceProtocol: AnyObject {
+    var state: WorkoutSessionState? { get }
+    var isSessionActive: Bool { get }
+    var isResting: Bool { get }
+    var formattedElapsed: String { get }
+    var formattedRestRemaining: String { get }
+    
+    func startSession(workout: DailyWorkout)
+    func completeCurrentSet(actualKilos: Double, actualReps: Int)
+    func adjustRest(by seconds: Int)
+    func skipRest()
+    func endSession()
+}
+
+/// Implementación Mock con temporizadores reales para el Hito 0.
+@MainActor
+@Observable
+final class MockWorkoutSessionService: WorkoutSessionServiceProtocol {
+    var state: WorkoutSessionState?
+    private var sessionTimer: Timer?
+    private var restTimer: Timer?
+    
+    var isSessionActive: Bool {
+        state != nil
+    }
+    
+    var isResting: Bool {
+        state?.isResting ?? false
+    }
+    
+    var formattedElapsed: String {
+        let seconds = state?.elapsedSeconds ?? 0
+        let mins = seconds / 60
+        let secs = seconds % 60
+        return String(format: "%02d:%02d", mins, secs)
+    }
+    
+    var formattedRestRemaining: String {
+        let seconds = state?.restRemainingSeconds ?? 0
+        let mins = seconds / 60
+        let secs = seconds % 60
+        return String(format: "%02d:%02d", mins, secs)
+    }
+    
+    func startSession(workout: DailyWorkout) {
+        // En los diseños de Figma: empieza en el ejercicio 2 (Zancadas alternas) con la serie 1 hecha y la 2 activa
+        self.state = WorkoutSessionState(
+            workout: workout,
+            currentExerciseIndex: 1, // Ejercicio 2 de 4
+            currentSetIndex: 1,      // Serie 2 de 3
+            elapsedSeconds: 765,     // 12:45
+            isResting: false,
+            restRemainingSeconds: 42,
+            restTotalSeconds: 90
+        )
+        
+        startElapsedTimer()
+    }
+    
+    func completeCurrentSet(actualKilos: Double, actualReps: Int) {
+        guard var currentState = state else { return }
+        
+        // Marcar la serie actual como completada
+        if currentState.currentExerciseIndex < currentState.workout.exercises.count {
+            var exercise = currentState.workout.exercises[currentState.currentExerciseIndex]
+            if currentState.currentSetIndex < exercise.sets.count {
+                exercise.sets[currentState.currentSetIndex].isCompleted = true
+                exercise.sets[currentState.currentSetIndex].actualKilos = actualKilos
+                exercise.sets[currentState.currentSetIndex].actualReps = actualReps
+                currentState.workout.exercises[currentState.currentExerciseIndex] = exercise
+            }
+        }
+        
+        // Iniciar descanso (Pantalla 8)
+        currentState.isResting = true
+        currentState.restRemainingSeconds = 42
+        currentState.restTotalSeconds = 90
+        self.state = currentState
+        
+        startRestCountdown()
+    }
+    
+    func adjustRest(by seconds: Int) {
+        guard var currentState = state, currentState.isResting else { return }
+        let newRemaining = max(0, currentState.restRemainingSeconds + seconds)
+        currentState.restRemainingSeconds = newRemaining
+        currentState.restTotalSeconds = max(newRemaining, currentState.restTotalSeconds)
+        self.state = currentState
+    }
+    
+    func skipRest() {
+        guard var currentState = state, currentState.isResting else { return }
+        restTimer?.invalidate()
+        restTimer = nil
+        
+        // Avanzar a la siguiente serie o siguiente ejercicio
+        if let exercise = currentState.currentExercise {
+            if currentState.currentSetIndex + 1 < exercise.sets.count {
+                currentState.currentSetIndex += 1
+            } else if currentState.currentExerciseIndex + 1 < currentState.workout.exercises.count {
+                currentState.currentExerciseIndex += 1
+                currentState.currentSetIndex = 0
+            }
+        }
+        
+        currentState.isResting = false
+        self.state = currentState
+    }
+    
+    func endSession() {
+        sessionTimer?.invalidate()
+        sessionTimer = nil
+        restTimer?.invalidate()
+        restTimer = nil
+        self.state = nil
+    }
+    
+    private func startElapsedTimer() {
+        sessionTimer?.invalidate()
+        sessionTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self = self, var currentState = self.state else { return }
+                currentState.elapsedSeconds += 1
+                self.state = currentState
+            }
+        }
+    }
+    
+    private func startRestCountdown() {
+        restTimer?.invalidate()
+        restTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self = self, var currentState = self.state, currentState.isResting else { return }
+                if currentState.restRemainingSeconds > 0 {
+                    currentState.restRemainingSeconds -= 1
+                    self.state = currentState
+                } else {
+                    self.skipRest()
+                }
+            }
+        }
+    }
+}

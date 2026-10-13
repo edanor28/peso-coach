@@ -22,6 +22,18 @@
 		10000000000000000000003F /* ProgressSegments.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000003E /* ProgressSegments.swift */; };
 		100000000000000000000041 /* OptionChip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000040 /* OptionChip.swift */; };
 		100000000000000000000043 /* ThemePreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000042 /* ThemePreview.swift */; };
+		100000000000000000000051 /* UserProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000050 /* UserProfile.swift */; };
+		100000000000000000000053 /* WorkoutSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000052 /* WorkoutSet.swift */; };
+		100000000000000000000055 /* Exercise.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000054 /* Exercise.swift */; };
+		100000000000000000000057 /* DailyWorkout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000056 /* DailyWorkout.swift */; };
+		100000000000000000000059 /* WorkoutPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000058 /* WorkoutPlan.swift */; };
+		10000000000000000000005B /* WeightEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000005A /* WeightEntry.swift */; };
+		10000000000000000000005D /* WorkoutSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000005C /* WorkoutSession.swift */; };
+		100000000000000000000061 /* AuthServiceProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000060 /* AuthServiceProtocol.swift */; };
+		100000000000000000000063 /* PlanServiceProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000062 /* PlanServiceProtocol.swift */; };
+		100000000000000000000065 /* WeightServiceProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000064 /* WeightServiceProtocol.swift */; };
+		100000000000000000000067 /* WorkoutSessionServiceProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000066 /* WorkoutSessionServiceProtocol.swift */; };
+		100000000000000000000069 /* ServiceContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000068 /* ServiceContainer.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -42,6 +54,18 @@
 		10000000000000000000003E /* ProgressSegments.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressSegments.swift; sourceTree = "<group>"; };
 		100000000000000000000040 /* OptionChip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OptionChip.swift; sourceTree = "<group>"; };
 		100000000000000000000042 /* ThemePreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemePreview.swift; sourceTree = "<group>"; };
+		100000000000000000000050 /* UserProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserProfile.swift; sourceTree = "<group>"; };
+		100000000000000000000052 /* WorkoutSet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSet.swift; sourceTree = "<group>"; };
+		100000000000000000000054 /* Exercise.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Exercise.swift; sourceTree = "<group>"; };
+		100000000000000000000056 /* DailyWorkout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyWorkout.swift; sourceTree = "<group>"; };
+		100000000000000000000058 /* WorkoutPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutPlan.swift; sourceTree = "<group>"; };
+		10000000000000000000005A /* WeightEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeightEntry.swift; sourceTree = "<group>"; };
+		10000000000000000000005C /* WorkoutSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSession.swift; sourceTree = "<group>"; };
+		100000000000000000000060 /* AuthServiceProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthServiceProtocol.swift; sourceTree = "<group>"; };
+		100000000000000000000062 /* PlanServiceProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanServiceProtocol.swift; sourceTree = "<group>"; };
+		100000000000000000000064 /* WeightServiceProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeightServiceProtocol.swift; sourceTree = "<group>"; };
+		100000000000000000000066 /* WorkoutSessionServiceProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSessionServiceProtocol.swift; sourceTree = "<group>"; };
+		100000000000000000000068 /* ServiceContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceContainer.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -98,6 +122,13 @@
 		100000000000000000000011 /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				100000000000000000000050 /* UserProfile.swift */,
+				100000000000000000000052 /* WorkoutSet.swift */,
+				100000000000000000000054 /* Exercise.swift */,
+				100000000000000000000056 /* DailyWorkout.swift */,
+				100000000000000000000058 /* WorkoutPlan.swift */,
+				10000000000000000000005A /* WeightEntry.swift */,
+				10000000000000000000005C /* WorkoutSession.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -188,6 +219,11 @@
 		100000000000000000000014 /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				100000000000000000000060 /* AuthServiceProtocol.swift */,
+				100000000000000000000062 /* PlanServiceProtocol.swift */,
+				100000000000000000000064 /* WeightServiceProtocol.swift */,
+				100000000000000000000066 /* WorkoutSessionServiceProtocol.swift */,
+				100000000000000000000068 /* ServiceContainer.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -313,6 +349,18 @@
 				10000000000000000000003F /* ProgressSegments.swift in Sources */,
 				100000000000000000000041 /* OptionChip.swift in Sources */,
 				100000000000000000000043 /* ThemePreview.swift in Sources */,
+				100000000000000000000051 /* UserProfile.swift in Sources */,
+				100000000000000000000053 /* WorkoutSet.swift in Sources */,
+				100000000000000000000055 /* Exercise.swift in Sources */,
+				100000000000000000000057 /* DailyWorkout.swift in Sources */,
+				100000000000000000000059 /* WorkoutPlan.swift in Sources */,
+				10000000000000000000005B /* WeightEntry.swift in Sources */,
+				10000000000000000000005D /* WorkoutSession.swift in Sources */,
+				100000000000000000000061 /* AuthServiceProtocol.swift in Sources */,
+				100000000000000000000063 /* PlanServiceProtocol.swift in Sources */,
+				100000000000000000000065 /* WeightServiceProtocol.swift in Sources */,
+				100000000000000000000067 /* WorkoutSessionServiceProtocol.swift in Sources */,
+				100000000000000000000069 /* ServiceContainer.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
