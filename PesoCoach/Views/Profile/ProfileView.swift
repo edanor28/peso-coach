@@ -1,0 +1,186 @@
+import SwiftUI
+
+/// Pantalla 5 · Perfil (guia-diseño.md §4 Pantalla 5 y docs/design/05-perfil.png).
+struct ProfileView: View {
+    @Environment(\.services) private var services
+    
+    var onSignOut: () -> Void
+    
+    private var user: UserProfile {
+        services.auth.currentUser ?? UserProfile.mockEduardo
+    }
+    
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                // Titular de pantalla
+                SerifHeadline(text: "Tu *perfil*")
+                    .padding(.top, 16)
+                
+                // Tarjeta Hero en Cristal
+                VStack(spacing: 16) {
+                    HStack(spacing: 16) {
+                        // Avatar circular 64 pt con inicial en Serif Italic
+                        ZStack {
+                            Circle()
+                                .fill(Palette.burgundy)
+                                .frame(width: 64, height: 64)
+                                .overlay {
+                                    Circle()
+                                        .strokeBorder(Palette.red.opacity(0.35), lineWidth: 1.5)
+                                }
+                            
+                            Text(user.name.prefix(1))
+                                .font(.screenHeadlineItalic(size: 34))
+                                .foregroundStyle(Palette.blush)
+                        }
+                        
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(user.name)
+                                .font(.sectionTitle)
+                                .foregroundStyle(Palette.paper)
+                            
+                            Text("Entrenando desde sept 2024")
+                                .font(.captionText)
+                                .foregroundStyle(Palette.textSecondary)
+                        }
+                        
+                        Spacer()
+                    }
+                    
+                    MatteDivider()
+                    
+                    // 3 Cifras
+                    HStack(spacing: 24) {
+                        statColumn(value: "\(user.completedSessionsCount)", label: "sesiones")
+                        statColumn(value: String(format: "%.1f kg", user.currentWeight).replacingOccurrences(of: ".", with: ","), label: "ahora")
+                        statColumn(value: String(format: "%.1f kg", user.targetWeight).replacingOccurrences(of: ".", with: ","), label: "meta")
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .glassCard(cornerRadius: 28, padding: 22)
+                
+                // Sección: Tu entrenamiento
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("TU ENTRENAMIENTO")
+                        .font(.labelTag)
+                        .tracking(0.8)
+                        .foregroundStyle(Palette.textSecondary)
+                    
+                    VStack(spacing: 0) {
+                        profileRow(title: "Días por semana", value: "\(user.daysPerWeek) días")
+                        MatteDivider()
+                        profileRow(title: "Material", value: user.availableEquipment.joined(separator: ", "))
+                        MatteDivider()
+                        profileRow(title: "Objetivo", value: user.primaryGoal.rawValue)
+                    }
+                    .matteCard(cornerRadius: 20, padding: 14)
+                }
+                
+                // Sección: Tus datos y privacidad
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("TUS DATOS")
+                        .font(.labelTag)
+                        .tracking(0.8)
+                        .foregroundStyle(Palette.textSecondary)
+                    
+                    VStack(spacing: 0) {
+                        navigableRow(title: "Exportar mis datos")
+                        MatteDivider()
+                        navigableRow(title: "Privacidad y RGPD")
+                        MatteDivider()
+                        Button {
+                            Task {
+                                try? await services.auth.signOut()
+                                onSignOut()
+                            }
+                        } label: {
+                            HStack {
+                                Text("Cerrar sesión")
+                                    .font(.system(size: 15, weight: .medium))
+                                    .foregroundStyle(Palette.textSecondary)
+                                Spacer()
+                                Image(systemName: "rectangle.portrait.and.arrow.right")
+                                    .font(.system(size: 14))
+                                    .foregroundStyle(Palette.textTertiary)
+                            }
+                            .padding(.vertical, 8)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .matteCard(cornerRadius: 20, padding: 14)
+                }
+                
+                // Botón Destructivo (Contorno, sin relleno rojo)
+                VStack(spacing: 8) {
+                    Button("Eliminar cuenta y todos mis datos") {
+                        Task {
+                            try? await services.auth.deleteAccount()
+                            onSignOut()
+                        }
+                    }
+                    .buttonStyle(.destructiveButton)
+                    
+                    Text("Se borra todo de forma definitiva. No se puede deshacer.")
+                        .font(.captionText)
+                        .foregroundStyle(Palette.textTertiary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                }
+                .padding(.top, 8)
+                
+                // Espacio para la tab bar flotante
+                Spacer().frame(height: 90)
+            }
+            .padding(.horizontal, 20)
+        }
+    }
+    
+    private func statColumn(value: String, label: String) -> some View {
+        VStack(spacing: 2) {
+            Text(value)
+                .font(.statNumber(size: 24))
+                .foregroundStyle(Palette.paper)
+            Text(label)
+                .font(.captionText)
+                .foregroundStyle(Palette.textSecondary)
+        }
+        .frame(maxWidth: .infinity)
+    }
+    
+    private func profileRow(title: String, value: String) -> some View {
+        HStack {
+            Text(title)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(Palette.paper)
+            Spacer()
+            Text(value)
+                .font(.system(size: 14, weight: .regular))
+                .foregroundStyle(Palette.textSecondary)
+        }
+        .padding(.vertical, 8)
+    }
+    
+    private func navigableRow(title: String) -> some View {
+        Button {} label: {
+            HStack {
+                Text(title)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(Palette.paper)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Palette.textTertiary)
+            }
+            .padding(.vertical, 8)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+#Preview {
+    ZStack {
+        AmbientBackground()
+        ProfileView(onSignOut: {})
+    }
+}

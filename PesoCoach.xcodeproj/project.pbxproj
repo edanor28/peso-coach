@@ -34,6 +34,28 @@
 		100000000000000000000065 /* WeightServiceProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000064 /* WeightServiceProtocol.swift */; };
 		100000000000000000000067 /* WorkoutSessionServiceProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000066 /* WorkoutSessionServiceProtocol.swift */; };
 		100000000000000000000069 /* ServiceContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000068 /* ServiceContainer.swift */; };
+		100000000000000000000073 /* FloatingTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000072 /* FloatingTabBar.swift */; };
+		100000000000000000000075 /* NumberCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000074 /* NumberCard.swift */; };
+		100000000000000000000077 /* DayStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000076 /* DayStrip.swift */; };
+		100000000000000000000079 /* ExerciseRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000078 /* ExerciseRow.swift */; };
+		10000000000000000000007B /* SetRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000007A /* SetRow.swift */; };
+		10000000000000000000007D /* RestTimerDisc.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000007C /* RestTimerDisc.swift */; };
+		10000000000000000000007F /* RangeSegmented.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000007E /* RangeSegmented.swift */; };
+		100000000000000000000081 /* WeightChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000080 /* WeightChart.swift */; };
+		100000000000000000000083 /* AuthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000082 /* AuthView.swift */; };
+		100000000000000000000085 /* OnboardingStep1View.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000084 /* OnboardingStep1View.swift */; };
+		100000000000000000000087 /* OnboardingStep2View.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000086 /* OnboardingStep2View.swift */; };
+		100000000000000000000089 /* OnboardingStep3View.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000088 /* OnboardingStep3View.swift */; };
+		10000000000000000000008B /* OnboardingContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000008A /* OnboardingContainerView.swift */; };
+		10000000000000000000008D /* GeneratingPlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000008C /* GeneratingPlanView.swift */; };
+		10000000000000000000008F /* HoyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000008E /* HoyView.swift */; };
+		100000000000000000000091 /* PlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000090 /* PlanView.swift */; };
+		100000000000000000000093 /* ProgressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000092 /* ProgressView.swift */; };
+		100000000000000000000095 /* RegisterWeightSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000094 /* RegisterWeightSheet.swift */; };
+		100000000000000000000097 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000096 /* ProfileView.swift */; };
+		100000000000000000000099 /* SessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000098 /* SessionView.swift */; };
+		10000000000000000000009B /* RestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000009A /* RestView.swift */; };
+		10000000000000000000009D /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000009C /* MainTabView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -62,10 +84,32 @@
 		10000000000000000000005A /* WeightEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeightEntry.swift; sourceTree = "<group>"; };
 		10000000000000000000005C /* WorkoutSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSession.swift; sourceTree = "<group>"; };
 		100000000000000000000060 /* AuthServiceProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthServiceProtocol.swift; sourceTree = "<group>"; };
-		100000000000000000000062 /* PlanServiceProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanServiceProtocol.swift; sourceTree = "<group>"; };
+		100000000000000000000062 /* PlanServiceProtocol.swift in Sources */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanServiceProtocol.swift; sourceTree = "<group>"; };
 		100000000000000000000064 /* WeightServiceProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeightServiceProtocol.swift; sourceTree = "<group>"; };
 		100000000000000000000066 /* WorkoutSessionServiceProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSessionServiceProtocol.swift; sourceTree = "<group>"; };
 		100000000000000000000068 /* ServiceContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceContainer.swift; sourceTree = "<group>"; };
+		100000000000000000000072 /* FloatingTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingTabBar.swift; sourceTree = "<group>"; };
+		100000000000000000000074 /* NumberCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NumberCard.swift; sourceTree = "<group>"; };
+		100000000000000000000076 /* DayStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayStrip.swift; sourceTree = "<group>"; };
+		100000000000000000000078 /* ExerciseRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseRow.swift; sourceTree = "<group>"; };
+		10000000000000000000007A /* SetRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetRow.swift; sourceTree = "<group>"; };
+		10000000000000000000007C /* RestTimerDisc.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestTimerDisc.swift; sourceTree = "<group>"; };
+		10000000000000000000007E /* RangeSegmented.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RangeSegmented.swift; sourceTree = "<group>"; };
+		100000000000000000000080 /* WeightChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeightChart.swift; sourceTree = "<group>"; };
+		100000000000000000000082 /* AuthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthView.swift; sourceTree = "<group>"; };
+		100000000000000000000084 /* OnboardingStep1View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingStep1View.swift; sourceTree = "<group>"; };
+		100000000000000000000086 /* OnboardingStep2View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingStep2View.swift; sourceTree = "<group>"; };
+		100000000000000000000088 /* OnboardingStep3View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingStep3View.swift; sourceTree = "<group>"; };
+		10000000000000000000008A /* OnboardingContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingContainerView.swift; sourceTree = "<group>"; };
+		10000000000000000000008C /* GeneratingPlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneratingPlanView.swift; sourceTree = "<group>"; };
+		10000000000000000000008E /* HoyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoyView.swift; sourceTree = "<group>"; };
+		100000000000000000000090 /* PlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanView.swift; sourceTree = "<group>"; };
+		100000000000000000000092 /* ProgressView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressView.swift; sourceTree = "<group>"; };
+		100000000000000000000094 /* RegisterWeightSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegisterWeightSheet.swift; sourceTree = "<group>"; };
+		100000000000000000000096 /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
+		100000000000000000000098 /* SessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionView.swift; sourceTree = "<group>"; };
+		10000000000000000000009A /* RestView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestView.swift; sourceTree = "<group>"; };
+		10000000000000000000009C /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -137,6 +181,8 @@
 			isa = PBXGroup;
 			children = (
 				100000000000000000000042 /* ThemePreview.swift */,
+				10000000000000000000009C /* MainTabView.swift */,
+				100000000000000000000070 /* Auth */,
 				100000000000000000000018 /* Onboarding */,
 				100000000000000000000019 /* PlanGeneration */,
 				10000000000000000000001A /* Home */,
@@ -149,9 +195,21 @@
 			path = Views;
 			sourceTree = "<group>";
 		};
+		100000000000000000000070 /* Auth */ = {
+			isa = PBXGroup;
+			children = (
+				100000000000000000000082 /* AuthView.swift */,
+			);
+			path = Auth;
+			sourceTree = "<group>";
+		};
 		100000000000000000000018 /* Onboarding */ = {
 			isa = PBXGroup;
 			children = (
+				100000000000000000000084 /* OnboardingStep1View.swift */,
+				100000000000000000000086 /* OnboardingStep2View.swift */,
+				100000000000000000000088 /* OnboardingStep3View.swift */,
+				10000000000000000000008A /* OnboardingContainerView.swift */,
 			);
 			path = Onboarding;
 			sourceTree = "<group>";
@@ -159,6 +217,7 @@
 		100000000000000000000019 /* PlanGeneration */ = {
 			isa = PBXGroup;
 			children = (
+				10000000000000000000008C /* GeneratingPlanView.swift */,
 			);
 			path = PlanGeneration;
 			sourceTree = "<group>";
@@ -166,6 +225,7 @@
 		10000000000000000000001A /* Home */ = {
 			isa = PBXGroup;
 			children = (
+				10000000000000000000008E /* HoyView.swift */,
 			);
 			path = Home;
 			sourceTree = "<group>";
@@ -173,6 +233,8 @@
 		10000000000000000000001B /* Session */ = {
 			isa = PBXGroup;
 			children = (
+				100000000000000000000098 /* SessionView.swift */,
+				10000000000000000000009A /* RestView.swift */,
 			);
 			path = Session;
 			sourceTree = "<group>";
@@ -180,6 +242,7 @@
 		10000000000000000000001C /* Plan */ = {
 			isa = PBXGroup;
 			children = (
+				100000000000000000000090 /* PlanView.swift */,
 			);
 			path = Plan;
 			sourceTree = "<group>";
@@ -187,6 +250,8 @@
 		10000000000000000000001D /* Progress */ = {
 			isa = PBXGroup;
 			children = (
+				100000000000000000000092 /* ProgressView.swift */,
+				100000000000000000000094 /* RegisterWeightSheet.swift */,
 			);
 			path = Progress;
 			sourceTree = "<group>";
@@ -194,6 +259,7 @@
 		10000000000000000000001E /* Profile */ = {
 			isa = PBXGroup;
 			children = (
+				100000000000000000000096 /* ProfileView.swift */,
 			);
 			path = Profile;
 			sourceTree = "<group>";
@@ -205,6 +271,14 @@
 				10000000000000000000003C /* CoachTip.swift */,
 				10000000000000000000003E /* ProgressSegments.swift */,
 				100000000000000000000040 /* OptionChip.swift */,
+				100000000000000000000072 /* FloatingTabBar.swift */,
+				100000000000000000000074 /* NumberCard.swift */,
+				100000000000000000000076 /* DayStrip.swift */,
+				100000000000000000000078 /* ExerciseRow.swift */,
+				10000000000000000000007A /* SetRow.swift */,
+				10000000000000000000007C /* RestTimerDisc.swift */,
+				10000000000000000000007E /* RangeSegmented.swift */,
+				100000000000000000000080 /* WeightChart.swift */,
 			);
 			path = Components;
 			sourceTree = "<group>";
@@ -361,6 +435,28 @@
 				100000000000000000000065 /* WeightServiceProtocol.swift in Sources */,
 				100000000000000000000067 /* WorkoutSessionServiceProtocol.swift in Sources */,
 				100000000000000000000069 /* ServiceContainer.swift in Sources */,
+				100000000000000000000073 /* FloatingTabBar.swift in Sources */,
+				100000000000000000000075 /* NumberCard.swift in Sources */,
+				100000000000000000000077 /* DayStrip.swift in Sources */,
+				100000000000000000000079 /* ExerciseRow.swift in Sources */,
+				10000000000000000000007B /* SetRow.swift in Sources */,
+				10000000000000000000007D /* RestTimerDisc.swift in Sources */,
+				10000000000000000000007F /* RangeSegmented.swift in Sources */,
+				100000000000000000000081 /* WeightChart.swift in Sources */,
+				100000000000000000000083 /* AuthView.swift in Sources */,
+				100000000000000000000085 /* OnboardingStep1View.swift in Sources */,
+				100000000000000000000087 /* OnboardingStep2View.swift in Sources */,
+				100000000000000000000089 /* OnboardingStep3View.swift in Sources */,
+				10000000000000000000008B /* OnboardingContainerView.swift in Sources */,
+				10000000000000000000008D /* GeneratingPlanView.swift in Sources */,
+				10000000000000000000008F /* HoyView.swift in Sources */,
+				100000000000000000000091 /* PlanView.swift in Sources */,
+				100000000000000000000093 /* ProgressView.swift in Sources */,
+				100000000000000000000095 /* RegisterWeightSheet.swift in Sources */,
+				100000000000000000000097 /* ProfileView.swift in Sources */,
+				100000000000000000000099 /* SessionView.swift in Sources */,
+				10000000000000000000009B /* RestView.swift in Sources */,
+				10000000000000000000009D /* MainTabView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

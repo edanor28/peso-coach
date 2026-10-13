@@ -1,0 +1,144 @@
+import SwiftUI
+
+/// Pantalla 3 · Plan (guia-diseño.md §4 Pantalla 3 y docs/design/03-plan.png).
+struct PlanView: View {
+    @Environment(\.services) private var services
+    
+    @State private var plan: WorkoutPlan = WorkoutPlan.mockWeekPlan
+    @State private var selectedDayId: String = "day_lunes"
+    
+    var onRegeneratePlan: () -> Void
+    
+    private var selectedDay: DailyWorkout {
+        plan.days.first { $0.id == selectedDayId } ?? plan.days[0]
+    }
+    
+    private var upcomingDays: [DailyWorkout] {
+        plan.days.filter { $0.id != selectedDayId && $0.status != .rest }
+    }
+    
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                // Titular de pantalla
+                SerifHeadline(text: "Tu *semana*")
+                    .padding(.top, 16)
+                
+                // Tira horizontal de los 7 días
+                DayStrip(days: plan.days, selectedDayId: $selectedDayId)
+                
+                // Tarjeta Hero del día seleccionado
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack {
+                        Chip(text: chipTextFor(selectedDay), style: selectedDay.status == .today ? .redTint : .neutral)
+                        Spacer()
+                    }
+                    
+                    Text(selectedDay.title)
+                        .font(.cardHeadline(size: 32))
+                        .foregroundStyle(Palette.paper)
+                    
+                    if !selectedDay.muscleGroups.isEmpty {
+                        HStack(spacing: 6) {
+                            ForEach(selectedDay.muscleGroups, id: \.self) { muscle in
+                                Chip(text: muscle, style: .neutral)
+                            }
+                        }
+                    }
+                    
+                    // 3 Cifras clave
+                    if selectedDay.status != .rest {
+                        HStack(spacing: 20) {
+                            statItem(number: "\(selectedDay.exercises.count)", label: "ejercicios")
+                            statItem(number: "\(selectedDay.targetMinutes)", label: "minutos")
+                            statItem(number: "\(selectedDay.targetCalories)", label: "kcal est.")
+                        }
+                        .padding(.top, 4)
+                    } else {
+                        Text("Día programado para recuperación muscular y descanso.")
+                            .font(.bodyText)
+                            .foregroundStyle(Palette.textSecondary)
+                    }
+                }
+                .glassCard(cornerRadius: 28, padding: 22)
+                
+                // Sección: Próximos entrenamientos
+                if !upcomingDays.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("DESPUÉS")
+                            .font(.labelTag)
+                            .tracking(0.8)
+                            .foregroundStyle(Palette.textSecondary)
+                        
+                        VStack(spacing: 10) {
+                            ForEach(upcomingDays) { day in
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(day.dayOfWeekName)
+                                            .font(.labelTag)
+                                            .foregroundStyle(Palette.redText)
+                                        Text(day.title)
+                                            .font(.system(size: 16, weight: .semibold))
+                                            .foregroundStyle(Palette.paper)
+                                    }
+                                    
+                                    Spacer()
+                                    
+                                    HStack(spacing: 8) {
+                                        Text("\(day.targetMinutes) min")
+                                            .font(.system(size: 14, weight: .medium))
+                                            .foregroundStyle(Palette.textSecondary)
+                                        Image(systemName: "chevron.right")
+                                            .font(.system(size: 13))
+                                            .foregroundStyle(Palette.textTertiary)
+                                    }
+                                }
+                                .padding(16)
+                                .matteCard(cornerRadius: 18, padding: 0)
+                            }
+                        }
+                    }
+                }
+                
+                // Botón Rehacer la semana
+                Button("Rehacer la semana") {
+                    onRegeneratePlan()
+                }
+                .buttonStyle(.secondaryButton)
+                .padding(.top, 6)
+                
+                // Espacio para la tab bar flotante
+                Spacer().frame(height: 90)
+            }
+            .padding(.horizontal, 20)
+        }
+    }
+    
+    private func chipTextFor(_ day: DailyWorkout) -> String {
+        if day.status == .today {
+            return "HOY · DÍA 1 DE 4"
+        } else if day.status == .rest {
+            return "RECUPERACIÓN"
+        } else {
+            return "\(day.dayOfWeekName.uppercased())"
+        }
+    }
+    
+    private func statItem(number: String, label: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(number)
+                .font(.statNumber(size: 26))
+                .foregroundStyle(Palette.paper)
+            Text(label)
+                .font(.captionText)
+                .foregroundStyle(Palette.textSecondary)
+        }
+    }
+}
+
+#Preview {
+    ZStack {
+        AmbientBackground()
+        PlanView(onRegeneratePlan: {})
+    }
+}

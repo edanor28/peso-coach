@@ -1,0 +1,97 @@
+import SwiftUI
+
+/// Fila de serie en sesión activa (guia-diseño.md §3 SetRow).
+/// Número de serie, píldora de kilos, píldora de repeticiones y check de 40 pt.
+/// Estados: hecha (check relleno), actual (borde red 60%), pendiente.
+struct SetRow: View {
+    let setItem: WorkoutSet
+    var isCurrent: Bool
+    var onToggleCheck: () -> Void
+    var onKilosChange: ((Double) -> Void)? = nil
+    var onRepsChange: ((Int) -> Void)? = nil
+    
+    var body: some View {
+        HStack(spacing: 12) {
+            // Número de serie
+            Text("\(setItem.setNumber)")
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(isCurrent ? Palette.redText : Palette.textSecondary)
+                .frame(width: 20, alignment: .leading)
+            
+            // Píldora de kilos
+            HStack(spacing: 4) {
+                Text(String(format: "%.0f", setItem.actualKilos ?? setItem.targetKilos))
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Palette.paper)
+                Text("kg")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Palette.textSecondary)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+            
+            // Píldora de repeticiones
+            HStack(spacing: 4) {
+                Text("\(setItem.actualReps ?? setItem.targetReps)")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Palette.paper)
+                Text("reps")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Palette.textSecondary)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+            
+            Spacer()
+            
+            // Check button de 40 pt
+            Button(action: onToggleCheck) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(setItem.isCompleted ? Palette.red : Color.clear)
+                        .frame(width: 40, height: 40)
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .strokeBorder(
+                                    setItem.isCompleted ? Palette.red : (isCurrent ? Palette.red.opacity(0.60) : Color.white.opacity(0.14)),
+                                    lineWidth: isCurrent ? 2 : 1
+                                )
+                        }
+                    
+                    if setItem.isCompleted {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundStyle(.white)
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.vertical, 6)
+    }
+}
+
+#Preview {
+    VStack(spacing: 12) {
+        SetRow(
+            setItem: WorkoutSet(setNumber: 1, targetKilos: 14, targetReps: 12, isCompleted: true),
+            isCurrent: false,
+            onToggleCheck: {}
+        )
+        SetRow(
+            setItem: WorkoutSet(setNumber: 2, targetKilos: 14, targetReps: 12, isCompleted: false),
+            isCurrent: true,
+            onToggleCheck: {}
+        )
+        SetRow(
+            setItem: WorkoutSet(setNumber: 3, targetKilos: 14, targetReps: 12, isCompleted: false),
+            isCurrent: false,
+            onToggleCheck: {}
+        )
+    }
+    .matteCard()
+    .padding()
+    .background(Palette.ink)
+}

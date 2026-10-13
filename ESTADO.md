@@ -4,47 +4,44 @@
 
 ## Qué funciona de verdad
 
-Estructura de proyecto y target Xcode para iOS 17.0+ con SwiftUI. `Theme/` completo (`Palette`, `Typography`, `GlassModifiers`, `ButtonStyles`, `AmbientBackground`) y vista `ThemePreview`. Modelos de datos (`Codable`, `Identifiable`) y protocolos de servicios (`AuthServiceProtocol`, `PlanServiceProtocol`, `WeightServiceProtocol`, `WorkoutSessionServiceProtocol`) con implementaciones `Mock` operativas y contenedor de dependencias `ServiceContainer` listo para inyección en SwiftUI.
+Toda la interfaz del Hito 0 implementada y navegable en SwiftUI (iOS 17+) sobre `AmbientBackground` y con diseño idéntico a las capturas de Figma:
+- **Acceso (9):** formulario de login/registro en tarjeta de cristal, botón primario y botón Apple.
+- **Onboarding (1, 10, 11):** selección de objetivo con cristal destacado, rejilla 2x2 de `NumberCard` con microajustes y consejo del coach, selector de días (2-6), experiencia y material en `FlowLayout`.
+- **Creando tu plan (6):** animación secuencial de progreso de la IA y transición fluida.
+- **MainTabView con FloatingTabBar de cristal (34 pt radio):**
+  - **Hoy (2):** tarjeta hero con anillo de progreso 1/4 y lista mate de ejercicios con check tachado.
+  - **Plan (3):** tira `DayStrip` de 7 días, tarjeta hero del día con grupos musculares y botón "Rehacer la semana".
+  - **Progreso (4):** cifra protagonista 78,4 kg con chip de variación, gráfica con `Swift Charts` (`LineMark`, `AreaMark` degradado y `PointMark` halo) y selector de rango.
+  - **Hoja Registrar peso (12):** `BottomSheet` con valor de 88 pt, regla interactiva con selector rojo y microajustes de ±0,1 kg.
+  - **Perfil (5):** avatar burdeos con inicial "E" en serif itálica, 3 estadísticas, resumen de entrenamiento y botón destructivo de contorno.
+- **Sesión (7) y Descanso (8):** cronómetro real de entrenamiento, marcado de series con kilos y reps, tarjeta de consejo del coach y disco de descanso `RestTimerDisc` con anillo decreciente y ajuste de ±15 s.
+- **Arquitectura desacoplada:** todas las vistas interactúan exclusivamente con protocolos (`AuthServiceProtocol`, `PlanServiceProtocol`, `WeightServiceProtocol`, `WorkoutSessionServiceProtocol`) inyectados vía `@Environment(\.services)`.
 
 ## Qué está hecho
 
-- Proyecto de Firebase `peso-coach` (plan Spark) con Auth (correo y anónimo), Firestore con reglas por usuario y la app iOS `com.edward.pesocoach` registrada. El `GoogleService-Info.plist` está en la raíz del repo, sin usar todavía.
-- Diseño de interfaz v1 en Figma: pantallas 1-12. PNGs disponibles en `docs/design/`.
-- Documentación del proyecto: `GEMINI.md`, `CONVENCIONES.md`, `ROADMAP.md`, `guia-diseño.md`, `docs/decisiones.md`.
-- Proyecto Xcode `PesoCoach.xcodeproj` (SwiftUI, iOS 17+, Bundle ID `com.edward.pesocoach`) con la estructura de carpetas de `CONVENCIONES.md §1`.
-- Fuentes `InstrumentSerif-Regular.ttf` e `InstrumentSerif-Italic.ttf` descargadas en `PesoCoach/Resources/Fonts/` y registradas en `Info.plist` (`UIAppFonts`).
-- Catálogo de assets `Assets.xcassets` con `AccentColor` y configuración de esquema compartido `PesoCoach.xcscheme`.
-- `Theme/` completo (`Palette`, `Typography`, `GlassModifiers`, `ButtonStyles`, `AmbientBackground`) y galería `ThemePreview`.
-- Componentes base (`Chip`, `CoachTip`, `ProgressSegments`, `OptionChip`).
-- Modelos (`PesoCoach/Models/`):
-  - `UserProfile.swift`: datos de Eduardo (78,4 kg actual, 73,0 kg meta, 178 cm, 32 años, 4 días/sem).
-  - `WorkoutSet.swift`: series con kilos, reps, target vs actual, estado completado y tiempo de descanso.
-  - `Exercise.swift`: ejercicios con `coachTip` estructurado y array de series.
-  - `DailyWorkout.swift`: jornada diaria con estado (Hecho, Hoy, Plan, Descanso), minutos, kcal y músculos.
-  - `WorkoutPlan.swift`: semana completa de 4 días de entreno ("Pierna y glúteo" hoy, "Torso y empuje", "Tracción y core", "Full body") y 3 descansos.
-  - `WeightEntry.swift`: histórico de peso y variación mensual (−2,1 kg este mes).
-  - `WorkoutSession.swift`: estado de sesión activa, ejercicio actual, serie actual y cálculo de siguiente serie para descanso.
-- Protocolos de servicio y Mocks (`PesoCoach/Services/`):
-  - `AuthServiceProtocol` y `MockAuthService`.
-  - `PlanServiceProtocol` y `MockPlanService` (simula retardo de IA).
-  - `WeightServiceProtocol` y `MockWeightService`.
-  - `WorkoutSessionServiceProtocol` y `MockWorkoutSessionService` (con cronómetro de sesión y cuenta atrás de descanso reales).
-  - `ServiceContainer.swift`: inyección mediante `@Environment(\.services)`.
-- CI/CD: Workflow `.github/workflows/build.yml` para compilar con Xcode 16 en GitHub Actions bajo demanda y empaquetar `.ipa` sin firmar para AltStore/SideStore.
+- Proyecto Xcode `PesoCoach.xcodeproj` configurado para iOS 17.0+ con SwiftUI y Bundle ID `com.edward.pesocoach`.
+- `Theme/` completo (Palette Burdeos, Typography con Instrument Serif embebida, GlassModifiers, ButtonStyles, AmbientBackground).
+- Componentes base (`FloatingTabBar`, `NumberCard`, `DayStrip`, `ExerciseRow`, `SetRow`, `RestTimerDisc`, `RangeSegmented`, `WeightChart`, `Chip`, `CoachTip`, `ProgressSegments`, `OptionChip`).
+- Modelos `Codable` e `Identifiable` (`UserProfile`, `WorkoutSet`, `Exercise`, `DailyWorkout`, `WorkoutPlan`, `WeightEntry`, `WorkoutSessionState`).
+- Protocolos de servicio y Mocks con datos reales de las capturas (Eduardo, 78,4 kg, meta 73,0 kg, 4 días de entrenamiento).
+- Pantallas 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 implementadas y verificadas visualmente contra sus PNGs en `docs/design/`.
+- Enrutador de navegación `ContentView` con máquina de estados de flujo.
+- CI/CD: Workflow de GitHub Actions `.github/workflows/build.yml` con trigger manual para runner `macos-latest` y empaquetado de `.ipa` sin firmar.
 
 ## Qué no existe todavía
 
-- Pantallas y navegación del Hito 0 (Paso 4).
-- Cloud Function de Gemini y conexión con Firebase.
+- Conexión real con Firebase SDK (FirebaseAuth, FirebaseFirestore) y `GoogleService-Info.plist` enlazado (Hito 1).
+- Cloud Function de Gemini para generación de rutinas en backend (Hito 2).
+- Pantallas 13-17 (sin frame en Figma).
 
 ## Decisiones tomadas
 
 - Dirección visual "Burdeos": oscura, cálida, cristal solo en la capa flotante. Sin verde, índigo ni azul.
 - Tipografía: SF Pro del sistema + Instrument Serif embebida solo en titulares (palabra en cursiva color `blush`).
-- SwiftUI, iOS 17+, MVVM, Firebase, Swift Charts, Gemini `gemini-2.5-flash` solo desde backend.
-- Distribución por AltStore / SideStore, con Bundle Identifier inmutable (`com.edward.pesocoach`).
+- SwiftUI, iOS 17+, MVVM, Swift Charts, Gemini `gemini-2.5-flash` solo desde backend.
+- Distribución por AltStore / SideStore con Bundle Identifier inmutable (`com.edward.pesocoach`).
 - Compilación y CI/CD: GitHub Actions (runner macOS `macos-latest` con Xcode 16) bajo demanda manual (`workflow_dispatch`), descartando la VM macOS local. Generación de `.ipa` sin firmar como artefacto de descarga.
 
 ## Siguiente
 
-Paso 4 del Hito 0 de `ROADMAP.md`: Pantallas con su navegación, en este orden: Acceso (9), Onboarding (1, 10, 11), Creando tu plan (6, simulando la espera con un retardo), tab bar con Hoy (2), Plan (3), Progreso (4) y Perfil (5), hoja Registrar peso (12), Sesión (7) y Descanso (8) con temporizador real.
+Hito 1 de `ROADMAP.md`: Conectar Firebase (SPM con FirebaseAuth y FirebaseFirestore, enlazar `GoogleService-Info.plist` e implementar `AuthService` y `FirestoreService` reales detrás de los protocolos ya existentes, sin modificar las vistas).

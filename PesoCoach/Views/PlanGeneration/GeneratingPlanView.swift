@@ -1,0 +1,191 @@
+import SwiftUI
+
+/// Pantalla 6 · Creando tu plan (guia-diseño.md §4 Pantalla 6 y docs/design/06-creando-plan.png).
+/// Simula la espera y avance de la IA estructurando la semana.
+struct GeneratingPlanView: View {
+    @Environment(\.services) private var services
+    
+    @State private var progress: Double = 0.2
+    @State private var currentStepText: String = "Analizando tu perfil y objetivos..."
+    @State private var day2Done: Bool = false
+    @State private var day3Done: Bool = false
+    @State private var day4Done: Bool = false
+    
+    var onPlanReady: () -> Void
+    
+    var body: some View {
+        ZStack {
+            AmbientBackground(
+                topSpotOffset: CGSize(width: -100, height: -260),
+                bottomSpotOffset: CGSize(width: 90, height: 240)
+            )
+            
+            VStack(alignment: .leading, spacing: 22) {
+                // Etiqueta superior
+                Text("ÚLTIMO PASO")
+                    .font(.labelTag)
+                    .tracking(1.0)
+                    .foregroundStyle(Palette.redText)
+                    .padding(.top, 40)
+                
+                // Titular
+                VStack(alignment: .leading, spacing: 6) {
+                    SerifHeadline(text: "Armando *tu semana*")
+                    
+                    Text("Diseñando ejercicios, series y descansos específicos.")
+                        .font(.bodyText)
+                        .foregroundStyle(Palette.textSecondary)
+                }
+                
+                // Chips con datos usados
+                HStack(spacing: 8) {
+                    Chip(text: "4 días/sem", style: .redTint)
+                    Chip(text: "Perder grasa", style: .neutral)
+                    Chip(text: "Intermedio", style: .neutral)
+                }
+                
+                // Tarjeta de cristal: semana en construcción
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack {
+                        Text("SEMANA EN CONSTRUCCIÓN")
+                            .font(.labelTag)
+                            .tracking(0.8)
+                            .foregroundStyle(Palette.textSecondary)
+                        Spacer()
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 13))
+                            .foregroundStyle(Palette.redText)
+                    }
+                    
+                    VStack(spacing: 12) {
+                        dayBuildRow(day: "DÍA 1", title: "Pierna y glúteo", state: .done)
+                        MatteDivider()
+                        dayBuildRow(day: "DÍA 2", title: "Torso y empuje", state: day2Done ? .done : .thinking)
+                        MatteDivider()
+                        dayBuildRow(day: "DÍA 3", title: "Tracción y core", state: day3Done ? .done : .pending)
+                        MatteDivider()
+                        dayBuildRow(day: "DÍA 4", title: "Full body acondicionamiento", state: day4Done ? .done : .pending)
+                    }
+                }
+                .glassCard(cornerRadius: 26, padding: 20)
+                
+                // Estado y barra de avance
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 14))
+                            .foregroundStyle(Palette.redText)
+                        
+                        Text(currentStepText)
+                            .font(.bodyMedium)
+                            .foregroundStyle(Palette.paper)
+                    }
+                    
+                    // Barra de progreso
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule()
+                                .fill(Color.white.opacity(0.12))
+                                .frame(height: 6)
+                            
+                            Capsule()
+                                .fill(
+                                    LinearGradient(
+                                        colors: [Palette.redHi, Palette.redDeep],
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    )
+                                )
+                                .frame(width: geo.size.width * progress, height: 6)
+                                .animation(.easeInOut(duration: 0.4), value: progress)
+                        }
+                    }
+                    .frame(height: 6)
+                }
+                .padding(.top, 4)
+                
+                Spacer()
+                
+                // Pie informativo
+                Text("Si sales de la app, tu plan sigue preparándose.")
+                    .font(.captionText)
+                    .foregroundStyle(Palette.textTertiary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.bottom, 24)
+            }
+            .padding(.horizontal, 20)
+        }
+        .onAppear {
+            simulatePlanGeneration()
+        }
+    }
+    
+    private enum RowState {
+        case done, thinking, pending
+    }
+    
+    private func dayBuildRow(day: String, title: String, state: RowState) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(day)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Palette.textSecondary)
+                Text(title)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(state == .pending ? Palette.textTertiary : Palette.paper)
+            }
+            
+            Spacer()
+            
+            switch state {
+            case .done:
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 18))
+                    .foregroundStyle(Palette.redHi)
+            case .thinking:
+                HStack(spacing: 4) {
+                    Text("Ajustando")
+                        .font(.captionText)
+                        .foregroundStyle(Palette.redText)
+                    ProgressView()
+                        .scaleEffect(0.7)
+                        .tint(Palette.redText)
+                }
+            case .pending:
+                Text("Pendiente")
+                    .font(.captionText)
+                    .foregroundStyle(Palette.textTertiary)
+            }
+        }
+    }
+    
+    private func simulatePlanGeneration() {
+        Task {
+            // Fase 1: 0.8s
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            progress = 0.5
+            currentStepText = "Equilibrando volumen y descansos..."
+            day2Done = true
+            
+            // Fase 2: 1.6s
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            progress = 0.8
+            currentStepText = "Añadiendo consejos personalizados del coach..."
+            day3Done = true
+            
+            // Fase 3: 2.4s
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            progress = 1.0
+            currentStepText = "¡Tu semana está lista!"
+            day4Done = true
+            
+            // Transición a la app principal
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            onPlanReady()
+        }
+    }
+}
+
+#Preview {
+    GeneratingPlanView(onPlanReady: {})
+}

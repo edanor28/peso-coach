@@ -1,0 +1,83 @@
+import SwiftUI
+
+/// Fila de ejercicio en lista mate (guia-diseño.md §3 ExerciseRow).
+/// Check de 26 pt, nombre, detalle, valor a la derecha.
+/// Hecho = tachado + texto secundario.
+struct ExerciseRow: View {
+    let exercise: Exercise
+    var onToggleCheck: (() -> Void)? = nil
+    
+    var body: some View {
+        HStack(spacing: 14) {
+            // Check de 26 pt
+            Button {
+                onToggleCheck?()
+            } label: {
+                ZStack {
+                    Circle()
+                        .fill(exercise.isCompleted ? Palette.red : Color.clear)
+                        .frame(width: 26, height: 26)
+                        .overlay {
+                            Circle()
+                                .strokeBorder(exercise.isCompleted ? Palette.red : Color.white.opacity(0.18), lineWidth: 1.5)
+                        }
+                    
+                    if exercise.isCompleted {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(.white)
+                    }
+                }
+                .frame(width: 44, height: 44) // Área táctil accesible mínima 44 pt
+            }
+            .buttonStyle(.plain)
+            
+            // Textos
+            VStack(alignment: .leading, spacing: 3) {
+                Text(exercise.name)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(exercise.isCompleted ? Palette.textSecondary : Palette.paper)
+                    .strikethrough(exercise.isCompleted, color: Palette.textTertiary)
+                
+                Text(exercise.summary)
+                    .font(.captionText)
+                    .foregroundStyle(Palette.textSecondary)
+            }
+            
+            Spacer()
+            
+            // Valor objetivo / kilos a la derecha
+            Text(exercise.targetValueText)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(exercise.isCompleted ? Palette.textTertiary : Palette.redText)
+        }
+        .padding(.vertical, 8)
+    }
+}
+
+#Preview {
+    VStack {
+        ExerciseRow(
+            exercise: Exercise(
+                name: "Sentadilla búlgara",
+                summary: "3 series · 10 reps",
+                targetValueText: "16 kg",
+                coachTip: "",
+                isCompleted: true
+            )
+        )
+        MatteDivider()
+        ExerciseRow(
+            exercise: Exercise(
+                name: "Zancadas alternas",
+                summary: "3 series · 12 reps",
+                targetValueText: "14 kg",
+                coachTip: "",
+                isCompleted: false
+            )
+        )
+    }
+    .matteCard()
+    .padding()
+    .background(Palette.ink)
+}
