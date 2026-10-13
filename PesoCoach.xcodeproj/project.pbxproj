@@ -12,6 +12,16 @@
 		100000000000000000000026 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000025 /* Assets.xcassets */; };
 		100000000000000000000029 /* InstrumentSerif-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000028 /* InstrumentSerif-Regular.ttf */; };
 		10000000000000000000002B /* InstrumentSerif-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000002A /* InstrumentSerif-Italic.ttf */; };
+		100000000000000000000031 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000030 /* Palette.swift */; };
+		100000000000000000000033 /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000032 /* Typography.swift */; };
+		100000000000000000000035 /* GlassModifiers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000034 /* GlassModifiers.swift */; };
+		100000000000000000000037 /* ButtonStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000036 /* ButtonStyles.swift */; };
+		100000000000000000000039 /* AmbientBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000038 /* AmbientBackground.swift */; };
+		10000000000000000000003B /* Chip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000003A /* Chip.swift */; };
+		10000000000000000000003D /* CoachTip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000003C /* CoachTip.swift */; };
+		10000000000000000000003F /* ProgressSegments.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000003E /* ProgressSegments.swift */; };
+		100000000000000000000041 /* OptionChip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000040 /* OptionChip.swift */; };
+		100000000000000000000043 /* ThemePreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000042 /* ThemePreview.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -22,6 +32,16 @@
 		100000000000000000000027 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		100000000000000000000028 /* InstrumentSerif-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "InstrumentSerif-Regular.ttf"; sourceTree = "<group>"; };
 		10000000000000000000002A /* InstrumentSerif-Italic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "InstrumentSerif-Italic.ttf"; sourceTree = "<group>"; };
+		100000000000000000000030 /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
+		100000000000000000000032 /* Typography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Typography.swift; sourceTree = "<group>"; };
+		100000000000000000000034 /* GlassModifiers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassModifiers.swift; sourceTree = "<group>"; };
+		100000000000000000000036 /* ButtonStyles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ButtonStyles.swift; sourceTree = "<group>"; };
+		100000000000000000000038 /* AmbientBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmbientBackground.swift; sourceTree = "<group>"; };
+		10000000000000000000003A /* Chip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chip.swift; sourceTree = "<group>"; };
+		10000000000000000000003C /* CoachTip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachTip.swift; sourceTree = "<group>"; };
+		10000000000000000000003E /* ProgressSegments.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressSegments.swift; sourceTree = "<group>"; };
+		100000000000000000000040 /* OptionChip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OptionChip.swift; sourceTree = "<group>"; };
+		100000000000000000000042 /* ThemePreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemePreview.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -85,6 +105,7 @@
 		100000000000000000000012 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				100000000000000000000042 /* ThemePreview.swift */,
 				100000000000000000000018 /* Onboarding */,
 				100000000000000000000019 /* PlanGeneration */,
 				10000000000000000000001A /* Home */,
@@ -149,6 +170,10 @@
 		10000000000000000000001F /* Components */ = {
 			isa = PBXGroup;
 			children = (
+				10000000000000000000003A /* Chip.swift */,
+				10000000000000000000003C /* CoachTip.swift */,
+				10000000000000000000003E /* ProgressSegments.swift */,
+				100000000000000000000040 /* OptionChip.swift */,
 			);
 			path = Components;
 			sourceTree = "<group>";
@@ -170,6 +195,11 @@
 		100000000000000000000015 /* Theme */ = {
 			isa = PBXGroup;
 			children = (
+				100000000000000000000030 /* Palette.swift */,
+				100000000000000000000032 /* Typography.swift */,
+				100000000000000000000034 /* GlassModifiers.swift */,
+				100000000000000000000036 /* ButtonStyles.swift */,
+				100000000000000000000038 /* AmbientBackground.swift */,
 			);
 			path = Theme;
 			sourceTree = "<group>";
@@ -273,6 +303,16 @@
 			files = (
 				100000000000000000000022 /* PesoCoachApp.swift in Sources */,
 				100000000000000000000024 /* ContentView.swift in Sources */,
+				100000000000000000000031 /* Palette.swift in Sources */,
+				100000000000000000000033 /* Typography.swift in Sources */,
+				100000000000000000000035 /* GlassModifiers.swift in Sources */,
+				100000000000000000000037 /* ButtonStyles.swift in Sources */,
+				100000000000000000000039 /* AmbientBackground.swift in Sources */,
+				10000000000000000000003B /* Chip.swift in Sources */,
+				10000000000000000000003D /* CoachTip.swift in Sources */,
+				10000000000000000000003F /* ProgressSegments.swift in Sources */,
+				100000000000000000000041 /* OptionChip.swift in Sources */,
+				100000000000000000000043 /* ThemePreview.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

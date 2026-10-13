@@ -9,8 +9,8 @@ Referencia visual: `guia-diseño.md` y el Figma que enlaza. Los números de pant
 Toda la interfaz diseñada, funcionando con datos escritos a mano. No se compila en dispositivo ni se hace sideload en este hito.
 
 - [x] Proyecto Xcode "PesoCoach" (SwiftUI, iOS 17) con Bundle Identifier `com.edward.pesocoach` y la estructura de `CONVENCIONES.md` §1. Sin Firebase.
-- [ ] `Theme`: `Palette`, `Typography`, `.glassCard()` / `.matteCard()`, estilos de botón y `AmbientBackground`, según `guia-diseño.md` §2. Fuentes Instrument Serif incluidas y registradas.
-- [ ] Vista `ThemePreview` con todos los tokens y componentes sobre el fondo ambiental.
+- [x] `Theme`: `Palette`, `Typography`, `.glassCard()` / `.matteCard()`, estilos de botón y `AmbientBackground`, según `guia-diseño.md` §2. Fuentes Instrument Serif incluidas y registradas.
+- [x] Vista `ThemePreview` con todos los tokens y componentes sobre el fondo ambiental.
 - [ ] Modelos (`UserProfile`, `WorkoutPlan`, `DailyWorkout`, `Exercise`, `WeightEntry`) y protocolos de repositorio/servicio, con implementaciones `Mock` que devuelven datos de ejemplo iguales a los de Figma. Las vistas solo hablan con los protocolos.
 - [ ] Pantallas con su navegación: Acceso (9), Onboarding (1, 10, 11), Creando tu plan (6, simulando la espera), tab bar con Hoy (2), Plan (3), Progreso (4) y Perfil (5), hoja Registrar peso (12), Sesión (7) y Descanso (8) con temporizador real.
 - [ ] Revisar cada pantalla contra su PNG de `docs/design/`.
