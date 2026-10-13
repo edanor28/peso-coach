@@ -35,6 +35,7 @@ Estructura de proyecto y target Xcode para iOS 17.0+ con SwiftUI. `Theme/` compl
 - Tipografía: SF Pro del sistema + Instrument Serif embebida solo en titulares (palabra en cursiva color `blush`).
 - SwiftUI, iOS 17+, MVVM, Firebase, Swift Charts, Gemini `gemini-2.5-flash` solo desde backend.
 - Distribución por AltStore / SideStore, con Bundle Identifier inmutable (`com.edward.pesocoach`).
+- Compilación y CI/CD: GitHub Actions (runner macOS `macos-14` con Xcode 16) bajo demanda manual (`workflow_dispatch`), descartando la VM macOS local. Generación de `.ipa` sin firmar como artefacto de descarga.
 
 ## Siguiente
 

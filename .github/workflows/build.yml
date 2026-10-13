@@ -1,0 +1,58 @@
+name: Build PesoCoach iOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      generate_ipa:
+        description: 'Generar archivo .ipa para AltStore / SideStore'
+        required: true
+        type: boolean
+        default: true
+
+jobs:
+  build:
+    name: Compilar PesoCoach
+    runs-on: macos-14
+    timeout-minutes: 20
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Seleccionar Xcode 16
+        run: |
+          sudo xcode-select -s /Applications/Xcode_16.0.app/Contents/Developer
+          xcodebuild -version
+
+      - name: Compilar proyecto iOS (sin firma para simulador/dispositivo generico)
+        run: |
+          xcodebuild \
+            -scheme PesoCoach \
+            -destination 'generic/platform=iOS' \
+            -configuration Release \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Empaquetar IPA sin firmar para AltStore / SideStore
+        if: ${{ inputs.generate_ipa }}
+        run: |
+          # Localizar producto compilado
+          BUILD_DIR=$(xcodebuild -scheme PesoCoach -configuration Release -showBuildSettings | grep -m 1 " TARGET_BUILD_DIR =" | awk '{print $3}')
+          echo "Build dir: $BUILD_DIR"
+          
+          mkdir -p build/Payload
+          cp -R "$BUILD_DIR/PesoCoach.app" build/Payload/
+          cd build
+          zip -r PesoCoach.ipa Payload
+          cd ..
+          ls -lh build/PesoCoach.ipa
+
+      - name: Subir artefacto IPA
+        if: ${{ inputs.generate_ipa }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: PesoCoach-unsigned-ipa
+          path: build/PesoCoach.ipa
+          retention-days: 7

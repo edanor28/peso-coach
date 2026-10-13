@@ -56,7 +56,7 @@ Nunca, en este repositorio:
 - Tipografía: SF Pro (sistema) + Instrument Serif embebida (licencia OFL) para titulares.
 - Backend & Datos: Firebase iOS SDK (FirebaseAuth, FirebaseFirestore) vía Swift Package Manager (SPM).
 - Lógica IA: Google Gemini API (`gemini-2.5-flash`) mediante Cloud Functions / endpoint seguro con salida estructurada (JSON).
-- Despliegue: Xcode 16 en VM macOS Sequoia -> IPA / firma y sideloading mediante AltStore / SideStore en iPhone personal.
+- Despliegue: GitHub Actions (runner macOS con Xcode 16) -> IPA sin firmar como artefacto descargable / firma y sideloading mediante AltStore / SideStore en iPhone personal.
 - Diferencias respecto al stack por defecto global: Swift / SwiftUI + Firebase en lugar de Next.js + PostgreSQL por requisito de app nativa iOS.
 
 **Gestor de paquetes:** Swift Package Manager (SPM) integrado en Xcode.
