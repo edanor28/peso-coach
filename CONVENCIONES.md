@@ -1,0 +1,195 @@
+# Convenciones de código - PesoCoach iOS
+
+## 1. Arquitectura
+
+Patrón **MVVM (Model-View-ViewModel)** adaptado a SwiftUI moderno (iOS 17+):
+
+```
+PesoCoach/
+├── App/                  # Punto de entrada de la app y configuración de Firebase
+├── Models/               # Structs inmutables, Codable, Identifiable
+├── Views/                # SwiftUI Views puras, divididas por módulos
+│   ├── Onboarding/       # Cuestionario inicial (3 pasos)
+│   ├── PlanGeneration/   # GeneratingPlanView: la IA creando el plan
+│   ├── Home/             # HoyView
+│   ├── Session/          # SessionView (sesión en curso) y RestView (descanso)
+│   ├── Plan/             # PlanView
+│   ├── Progress/         # ProgressView
+│   ├── Profile/          # ProfileView
+│   └── Components/       # Componentes reutilizables (GlassCard, MatteCard, FloatingTabBar...)
+├── ViewModels/           # Clases con @Observable (iOS 17+) o ObservableObject para gestionar estado
+├── Services/             # Lógica de negocio, clientes de Firebase y servicios de IA
+│   ├── AuthService.swift
+│   ├── FirestoreService.swift
+│   └── AICoachService.swift
+├── Theme/                # Única fuente de colores, tipografías y estilos
+│   ├── Palette.swift
+│   ├── Typography.swift
+│   ├── GlassModifiers.swift      # .glassCard() y .matteCard()
+│   ├── ButtonStyles.swift
+│   └── AmbientBackground.swift
+├── Resources/Fonts/      # InstrumentSerif-Regular.ttf, InstrumentSerif-Italic.ttf
+└── Utils/                # Extensiones, formateadores y helpers puros
+```
+
+La referencia visual completa está en `guia-diseño.md` y en el archivo de Figma que enlaza. Esta sección solo fija **cómo se implementa**.
+
+## 2. Reglas de interfaz y Glassmorphism (dirección "Burdeos")
+
+- **Tokens, nunca valores sueltos.** Las vistas no contienen hex, `Color(red:...)`, ni colores del sistema (`.red`, `.green`, `.blue`). Todo sale de `Palette`. Los tamaños de fuente, radios y espaciados repetidos van a constantes en `Theme/`.
+- **Paleta:** burdeos y rojo sobre negro cálido (`ink #191211`). Prohibido usar verde, índigo o azul noche, que eran la paleta anterior.
+- **Cristal solo en la capa flotante.** `.glassCard(cornerRadius:padding:)` se usa en: tab bar, una tarjeta hero por pantalla, el disco del temporizador, la opción seleccionada del onboarding y el día seleccionado del plan. Listas, filas y tarjetas de apoyo usan `.matteCard(cornerRadius:)`.
+- **Fondo ambiental obligatorio.** Toda vista raíz va sobre `AmbientBackground`: negro cálido con manchas desenfocadas de burdeos y rojo. Sin él, `.ultraThinMaterial` se ve gris plano. El fondo es **estático**: no animar el blur.
+- **Botones:** `PrimaryButtonStyle` (degradado rojo, cápsula), `SecondaryButtonStyle`, `DestructiveButtonStyle` (contorno, nunca relleno rojo).
+- **Tipografía:** SF Pro del sistema para la interfaz; **Instrument Serif** solo en titulares (con una palabra en cursiva color `blush`). Registrar las fuentes en `Info.plist` (`UIAppFonts`) y verificar el nombre PostScript real en el `.ttf`.
+- **Iconos:** SF Symbols. Sin emojis en la interfaz.
+- **Accesibilidad:** el cristal respeta `accessibilityReduceTransparency` (cae a superficie mate) y las animaciones respetan Reduce Motion. Áreas táctiles de 44 pt como mínimo.
+- **Gráficas:** se emplea exclusivamente `Swift Charts` (`import Charts`) respetando la paleta del proyecto.
+- **Pantallas sin diseño:** no se inventan. Las pendientes están listadas en `guia-diseño.md` §7; si hace falta una, se anota en `PENDIENTES.md`.
+
+### Esqueleto del Theme (punto de partida)
+
+```swift
+// Palette.swift
+import SwiftUI
+
+extension Color {
+    init(hex: UInt32, opacity: Double = 1) {
+        self.init(
+            .sRGB,
+            red: Double((hex >> 16) & 0xFF) / 255,
+            green: Double((hex >> 8) & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255,
+            opacity: opacity
+        )
+    }
+}
+
+enum Palette {
+    static let ink = Color(hex: 0x191211)
+    static let matte = Color(hex: 0x241A19)
+    static let burgundy = Color(hex: 0x6D001A)
+    static let red = Color(hex: 0xC7372C)
+    static let redHi = Color(hex: 0xE24A3B)
+    static let redDeep = Color(hex: 0xB02A22)
+    static let redText = Color(hex: 0xFF8576)
+    static let blush = Color(hex: 0xF2B3A9)
+    static let paper = Color(hex: 0xF4F1EC)
+    static let textSecondary = Color(hex: 0xA6A29C)
+    static let textTertiary = Color(hex: 0x77736E)
+}
+```
+
+```swift
+// GlassModifiers.swift
+import SwiftUI
+
+struct GlassCardModifier: ViewModifier {
+    var cornerRadius: CGFloat = 28
+    var padding: CGFloat = 20
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        content
+            .padding(padding)
+            .background {
+                if reduceTransparency {
+                    shape.fill(Palette.matte)
+                } else {
+                    shape.fill(.ultraThinMaterial)
+                    shape.fill(
+                        LinearGradient(
+                            colors: [.white.opacity(0.15), .white.opacity(0.05)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                }
+            }
+            .overlay {
+                shape.strokeBorder(
+                    LinearGradient(
+                        stops: [
+                            .init(color: .white.opacity(0.40), location: 0),
+                            .init(color: .white.opacity(0.06), location: 0.5),
+                            .init(color: .white.opacity(0.18), location: 1)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
+            }
+            .shadow(color: .black.opacity(0.3), radius: 14, x: 0, y: 10)
+    }
+}
+
+struct MatteCardModifier: ViewModifier {
+    var cornerRadius: CGFloat = 22
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        content
+            .background(Palette.matte, in: shape)
+            .overlay { shape.strokeBorder(.white.opacity(0.06), lineWidth: 1) }
+    }
+}
+
+extension View {
+    func glassCard(cornerRadius: CGFloat = 28, padding: CGFloat = 20) -> some View {
+        modifier(GlassCardModifier(cornerRadius: cornerRadius, padding: padding))
+    }
+
+    func matteCard(cornerRadius: CGFloat = 22) -> some View {
+        modifier(MatteCardModifier(cornerRadius: cornerRadius))
+    }
+}
+```
+
+```swift
+// AmbientBackground.swift
+import SwiftUI
+
+struct AmbientBackground: View {
+    var body: some View {
+        ZStack {
+            Palette.ink
+            Circle()
+                .fill(Palette.burgundy.opacity(0.9))
+                .frame(width: 440, height: 440)
+                .blur(radius: 110)
+                .offset(x: -120, y: -300)
+            Circle()
+                .fill(Palette.red.opacity(0.28))
+                .frame(width: 320, height: 320)
+                .blur(radius: 120)
+                .offset(x: 110, y: 260)
+        }
+        .ignoresSafeArea()
+    }
+}
+```
+
+Estos fragmentos son un punto de partida, no la versión final. Ajustar blur, tamaños y posiciones contra las capturas de Figma. Cada pantalla coloca las manchas en sitios distintos.
+
+## 3. Código Swift
+
+- **Concurrencia:** Uso estricto de `async/await` estructurado. Las operaciones de UI y los `ViewModels` van marcados con `@MainActor`.
+- **Seguridad en tipos:**
+  - Prohibido el force unwrap (`!`). Usar `guard let` o `if let` con retornos tempranos.
+  - No usar `try!` ni `fatalError()` en flujos de datos normales.
+- **Modelos y Datos:**
+  - Todos los modelos sincronizados con Firestore conforman con `Codable` e `Identifiable`.
+  - Usar `@DocumentID` para los identificadores de Firestore.
+  - El plan generado por la IA llega como JSON estructurado. Incluye, por ejercicio, el consejo del coach que muestra la sesión (`CoachTip`).
+- **Manejo de errores:**
+  - Errores tipados mediante un `enum AppError: LocalizedError` con mensajes comprensibles para el usuario.
+  - Ningún error crudo de red o Firebase se muestra sin procesar en la interfaz.
+- **Vistas:** sin llamadas de red ni consultas a Firestore dentro de una `View`; todo pasa por ViewModels y Servicios inyectados.
+- **Previews:** cada vista tiene `#Preview` sobre `AmbientBackground`, con datos de ejemplo.
+
+## 4. Git y Commits
+
+- Mensajes con formato convencional: `feat:`, `fix:`, `refactor:`, `docs:`, `chore:`.
+- En español o inglés consistente en el cuerpo explicando el **porqué** del cambio.

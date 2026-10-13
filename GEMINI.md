@@ -1,0 +1,87 @@
+# PesoCoach iOS
+
+Complementa las reglas globales. En caso de conflicto, manda este fichero.
+
+## 1. Identidad local
+
+App móvil nativa de iOS en SwiftUI y Firebase para entrenamiento personal adaptativo con IA y pérdida de peso, con interfaz nativa glassmorphism (dirección visual "Burdeos": oscura, cálida, cristal solo en la capa flotante) e instalación mediante AltStore / SideStore.
+
+Estado del ciclo de vida: PMV en desarrollo (fase de inicialización). El diseño de interfaz v1 está en Figma (pantallas 1-12); las pantallas 13-17 están especificadas en texto en `guia-diseño.md` y aún no tienen frame. El código no implementa nada de esto todavía.
+
+## 2. Archivos de contexto y referencia
+
+Lectura obligatoria al empezar, en la raíz del repositorio:
+
+1. `ESTADO.md`: qué funciona de verdad y qué no.
+2. `CONVENCIONES.md`: cómo se escribe el código aquí.
+
+Lectura obligatoria antes de tocar cualquier vista o componente visual:
+
+3. `guia-diseño.md`: tokens, componentes, pantallas y pendientes de diseño. Referencia visual viva: https://www.figma.com/design/MMC3WB8hfmxBFXLSL2w1oD
+
+Bajo demanda:
+
+- `ROADMAP.md`: al elegir la siguiente tarea.
+- `PENDIENTES.md`: al anotar una duda, un bloqueo o una pantalla sin diseño.
+- `docs/decisiones.md`: registro de decisiones técnicas y arquitectónicas.
+
+Prioridad cuando las fuentes se contradicen: Instrucción más reciente del usuario > `GEMINI.md` > `guia-diseño.md` (en lo visual) > repositorio real. `gui-diseño.md` está obsoleto y no se consulta.
+
+## 3. Alcance negativo (límites)
+
+Nunca, en este repositorio:
+
+- No incluir contador calórico detallado ni escaneo de comida por cámara en el PMV.
+- No incluir chat de audio/voz en tiempo real ni streaming WebRTC.
+- No incluir pasarelas de pago ni suscripciones in-app en esta fase.
+- No incrustar la API Key de Gemini ni credenciales maestras de Firebase Admin en el código Swift ni en el plist de la app.
+- No hacer llamadas de red ni consultas directas a Firestore dentro de las Vistas (`View` de SwiftUI); todo acceso pasa por Repositorios o Servicios inyectados.
+- No usar `fatalError()` ni desempaquetado forzado (`!`) en código de producción.
+- No usar librerías de terceros externas para gráficas; se utiliza `Swift Charts` nativo de iOS.
+- No añadir Firebase, red ni llamadas a Gemini durante el Hito 0: la interfaz usa implementaciones `Mock` detrás de protocolos.
+- No usar verde, índigo ni azul noche en la interfaz. La paleta es burdeos/rojo sobre negro cálido y sale solo de `Theme/Palette`.
+- No escribir hex sueltos, `Color(red:...)` ni colores del sistema (`.red`, `.green`...) dentro de las vistas.
+- No usar emojis en la interfaz; los iconos son SF Symbols.
+- No aplicar cristal (`.glassCard`) a filas de lista ni a más de una tarjeta hero por pantalla. Listas y filas usan `.matteCard`.
+- No usar rojo relleno de marca en acciones destructivas (eliminar cuenta): van con `DestructiveButtonStyle` (contorno).
+- No introducir otras tipografías: SF Pro del sistema + Instrument Serif solo en titulares.
+- No inventar pantallas ni estados que no estén en Figma (ver `guia-diseño.md` §7: las 13-17 solo están en texto, no se implementan hasta tener frame). Se anotan en `PENDIENTES.md` y se pide el diseño.
+
+## 4. Stack y comandos exactos
+
+**Stack**
+
+- Frontend: Swift 5.10+ / SwiftUI (Target iOS 17.0+).
+- Interfaz: Glassmorphism nativo con `.ultraThinMaterial` sobre `AmbientBackground`, `Swift Charts` y transiciones nativas.
+- Tipografía: SF Pro (sistema) + Instrument Serif embebida (licencia OFL) para titulares.
+- Backend & Datos: Firebase iOS SDK (FirebaseAuth, FirebaseFirestore) vía Swift Package Manager (SPM).
+- Lógica IA: Google Gemini API (`gemini-2.5-flash`) mediante Cloud Functions / endpoint seguro con salida estructurada (JSON).
+- Despliegue: Xcode 16 en VM macOS Sequoia -> IPA / firma y sideloading mediante AltStore / SideStore en iPhone personal.
+- Diferencias respecto al stack por defecto global: Swift / SwiftUI + Firebase en lugar de Next.js + PostgreSQL por requisito de app nativa iOS.
+
+**Gestor de paquetes:** Swift Package Manager (SPM) integrado en Xcode.
+
+**Comandos**
+
+| Para | Comando |
+|---|---|
+| Compilar proyecto (Xcode CLI) | `xcodebuild -scheme PesoCoach -destination 'generic/platform=iOS' build` |
+| Tests unitarios | `xcodebuild test -scheme PesoCoach -destination 'platform=iOS Simulator,name=iPhone 15'` |
+| Verificación de sintaxis Swift | `swift build` (si se usa Package.swift complementario) |
+
+**Validación innegociable (Definición de terminado)**
+
+```
+Compilación limpia en Xcode sin advertencias de tipos, tests unitarios de modelos y servicios pasando, y verificación visual en dispositivo real o simulador comparando la pantalla tocada con su frame de Figma (captura lado a lado).
+```
+
+**Excepción temporal (Hito 0, interfaz con datos de ejemplo):** no se exige compilación en dispositivo, sideload ni tests de servicios. Sí se exige código coherente con `CONVENCIONES.md` y cada pantalla comparada con su PNG de `docs/design/`. La excepción se retira al empezar el Hito 4; la compilación completa y el sideload se hacen ahí.
+
+**Trampas conocidas de este proyecto**
+
+- `.ultraThinMaterial` se ve gris plano si no hay nada detrás. Toda vista raíz debe ir sobre `AmbientBackground` (manchas desenfocadas de burdeos y rojo), no sobre un color sólido.
+- Con "Reducir transparencia" activo el cristal debe caer a superficie mate (`Palette.matte`); no dejarlo translúcido.
+- Instrument Serif: el nombre que se pasa a `Font.custom` es el nombre PostScript del `.ttf`, no el del archivo. Comprobarlo e incluir ambas fuentes (regular e itálica) en `UIAppFonts` y en el target.
+- El blur del fondo ambiental es costoso: mantenerlo estático y no apilar más de 3 superficies de material por pantalla.
+- Los modelos que sincronizan con Firestore deben implementar `Codable` y mapear `@DocumentID` de forma opcional para evitar fallos de decodificación.
+- AltStore / SideStore requiere mantener el `Bundle Identifier` inmutable entre versiones para no sobrescribir o desvincular los datos locales del contenedor sandbox.

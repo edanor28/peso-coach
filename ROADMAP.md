@@ -1,0 +1,61 @@
+# Hoja de Ruta - PesoCoach iOS
+
+Nota: las vistas de los hitos 2 y 3 ya existen con datos de ejemplo desde el Hito 0. En esos hitos se conectan a datos reales y se completa la lógica.
+
+Referencia visual: `guia-diseño.md` y el Figma que enlaza. Los números de pantalla (1-8) son los de los frames de Figma.
+
+## Hito 0: Interfaz completa con datos de ejemplo (sin Firebase, sin red)
+
+Toda la interfaz diseñada, funcionando con datos escritos a mano. No se compila en dispositivo ni se hace sideload en este hito.
+
+- [ ] Proyecto Xcode "PesoCoach" (SwiftUI, iOS 17) con Bundle Identifier `com.edward.pesocoach` y la estructura de `CONVENCIONES.md` §1. Sin Firebase.
+- [ ] `Theme`: `Palette`, `Typography`, `.glassCard()` / `.matteCard()`, estilos de botón y `AmbientBackground`, según `guia-diseño.md` §2. Fuentes Instrument Serif incluidas y registradas.
+- [ ] Vista `ThemePreview` con todos los tokens y componentes sobre el fondo ambiental.
+- [ ] Modelos (`UserProfile`, `WorkoutPlan`, `DailyWorkout`, `Exercise`, `WeightEntry`) y protocolos de repositorio/servicio, con implementaciones `Mock` que devuelven datos de ejemplo iguales a los de Figma. Las vistas solo hablan con los protocolos.
+- [ ] Pantallas con su navegación: Acceso (9), Onboarding (1, 10, 11), Creando tu plan (6, simulando la espera), tab bar con Hoy (2), Plan (3), Progreso (4) y Perfil (5), hoja Registrar peso (12), Sesión (7) y Descanso (8) con temporizador real.
+- [ ] Revisar cada pantalla contra su PNG de `docs/design/`.
+
+## Hito 1: Conectar Firebase (tras la interfaz)
+
+El proyecto de Firebase `peso-coach` ya existe, con Auth (correo y anónimo) y Firestore con reglas por usuario, en plan Spark.
+
+- [ ] Incorporar Firebase iOS SDK mediante SPM (solo FirebaseAuth y FirebaseFirestore, sin Analytics).
+- [ ] Añadir `GoogleService-Info.plist` al target.
+- [ ] Implementar `AuthService` y `FirestoreService` reales detrás de los protocolos del Hito 0 y cambiar la inyección de `Mock` a Firebase, sin tocar las vistas.
+- [ ] Probar el guardado y la lectura en tiempo real del peso en `users/{uid}`.
+
+## Hito 2: Onboarding & Generación de Plan con IA (Días 4–7)
+
+- [ ] `AuthView` (pantalla 9): correo y contraseña, y Apple si la cuenta de desarrollador lo permite (ver `PENDIENTES.md`).
+- [ ] Modelos de datos: `UserProfile`, `WorkoutPlan`, `DailyWorkout`, `Exercise` (con campo de consejo del coach por ejercicio).
+- [ ] Onboarding interactivo en 3 pasos (edad, peso actual, peso objetivo, días semanales, experiencia, material). Diseñado: pasos 1, 2 y 3 (pantallas 1, 10 y 11).
+- [ ] Cloud Function o endpoint seguro con Google Gemini API (`gemini-2.5-flash`) y salida JSON estructurada.
+- [ ] `GeneratingPlanView` (pantalla 6): chips con los datos usados, semana en construcción, línea de estado y barra de avance. Transición a `MainTabView` al terminar. **Estado de error y reintento:** especificado en `guia-diseño.md` (pantalla 15), pendiente de frame en Figma.
+- [ ] Servicio de persistencia y renderizado de la rutina semanal en `PlanView` (pantalla 3), incluido "Rehacer la semana", que reabre la pantalla 6.
+
+## Hito 3: Entrenamiento Diario ("Hoy"), Sesión & Swift Charts (Días 8–10)
+
+- [ ] `HoyView` (pantalla 2) con tarjeta hero, anillo de progreso y lista de ejercicios con check.
+- [ ] `SessionView` (pantalla 7): ejercicio actual, consejo del coach, series editables (kilos y reps), cronómetro y progreso por ejercicio.
+- [ ] `RestView` (pantalla 8): temporizador de descanso con anillo, ajuste ±15 s, siguiente serie y saltar.
+- [ ] Registro histórico de sesiones completadas en subcolección de Firestore.
+- [ ] Pantalla "Progreso" (pantalla 4) con `Swift Charts`: evolución del peso corporal con la línea, el área degradada y el punto final de la guía. Línea de tendencia opcional (propuesta, sin diseñar).
+- [ ] Hoja "Registrar peso" (pantalla 12).
+- [ ] **Especificados en texto, pasar a Figma antes de implementar:** resumen de fin de sesión (13), confirmación al cerrar una sesión en curso (16) y día de descanso en "Hoy" (14).
+
+## Hito 4: Hardening, RGPD y Optimización (Días 11–12)
+
+- [ ] Reglas de seguridad estrictas de Firestore (`firestore.rules`) por usuario autenticado.
+- [ ] Flujo de borrado completo de cuenta y datos asociados en Firestore (RGPD), desde `ProfileView` (pantalla 5). Diálogo de confirmación: pantalla 17 (especificada en texto, pendiente de frame en Figma).
+- [ ] Habilitar persistencia de caché offline en Firestore.
+- [ ] Accesibilidad: Reducir transparencia (cristal a mate), Reducir movimiento, Dynamic Type en titulares serif, etiquetas de VoiceOver en anillos y gráfica.
+- [ ] Primera compilación en Xcode 16 (VM macOS Sequoia) y sideloading con AltStore/SideStore en el iPhone físico.
+- [ ] Verificar el cristal en el dispositivo real contra el Figma y ajustar blur y opacidades de las manchas.
+- [ ] Pruebas finales de estabilidad y rendimiento en el dispositivo físico (coste del blur del fondo y de los materiales).
+
+## Diseño pendiente (bloquea las tareas marcadas arriba)
+
+- [x] `AuthView` (pantalla 9), onboarding pasos 2 y 3 (10, 11) y hoja "Registrar peso" (12): diseñadas en Figma.
+- [ ] Pasar a Figma las pantallas 13 (resumen de sesión), 14 (día de descanso), 15 (error del plan), 16 (dejar la sesión) y 17 (eliminar cuenta). Ya están especificadas en `guia-diseño.md` §4.
+- [ ] Estados vacíos, recuperación de contraseña y permisos/notificaciones.
+- [ ] Modo claro (fuera del PMV).
