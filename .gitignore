@@ -39,3 +39,6 @@ fastlane/test_output
 
 # Windows
 Thumbs.db
+
+# IDEs
+.vscode/
