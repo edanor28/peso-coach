@@ -42,3 +42,8 @@ Thumbs.db
 
 # IDEs
 .vscode/
+
+# Node.js & Cloud Functions
+node_modules/
+functions/lib/
+*.log

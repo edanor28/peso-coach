@@ -136,7 +136,7 @@ Reglas:
         }
       });
 
-      const responseText = response.text();
+      const responseText = response.text;
       if (!responseText) {
         throw new HttpsError("internal", "Gemini no devolvió contenido.");
       }
