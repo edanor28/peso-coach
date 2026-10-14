@@ -135,10 +135,11 @@ struct GeneratingPlanView: View {
             }
             .padding(.horizontal, 20)
         }
-        .onAppear {
-            simulatePlanGeneration()
-        }
     }
+    .onAppear {
+        simulatePlanGeneration()
+    }
+}
     
     private enum RowState {
         case done, thinking, pending
