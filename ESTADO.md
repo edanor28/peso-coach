@@ -56,10 +56,13 @@
 - Enrutador de navegación `ContentView` con máquina de estados de flujo (incluye resumen de fin de sesión).
 - CI/CD: Workflow de GitHub Actions `.github/workflows/build.yml` con trigger manual para runner `macos-latest` y empaquetado de `.ipa` sin firmar.
 
+- Primera compilación en Xcode 16 vía GitHub Actions completada y .ipa generado como artefacto descargable.
+- Sideloading e instalación exitosa del `.ipa` sin firmar mediante AltStore / SideStore en el iPhone físico personal del usuario.
+
 ## Qué no existe todavía
 
-- Primera ejecución del flujo de compilación y empaquetado de `.ipa` en GitHub Actions (Hito 4).
-- Sideloading e instalación del `.ipa` mediante AltStore / SideStore en el dispositivo físico.
+- Ajustes visuales finos tras el primer feedback de uso real en dispositivo físico.
+- Verificación del coste de renderizado del blur y contraste de materiales en uso diario prolongado.
 
 ## Decisiones tomadas
 
@@ -73,4 +76,4 @@
 
 ## Siguiente
 
-Hito 4 de `ROADMAP.md`: Ejecución del workflow de GitHub Actions para compilar el proyecto en macOS y generar el `.ipa` sin firmar para sideloading con AltStore/SideStore.
+Revisión del feedback del usuario tras la primera ejecución en su iPhone físico: ajustes visuales, ergonomía de interacción, contraste del cristal y mejoras detectadas.
