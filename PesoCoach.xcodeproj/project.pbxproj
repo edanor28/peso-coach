@@ -32,6 +32,7 @@
 		100000000000000000000061 /* AuthServiceProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000060 /* AuthServiceProtocol.swift */; };
 		1000000000000000000000A1 /* FirebaseAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000A0 /* FirebaseAuthService.swift */; };
 		100000000000000000000063 /* PlanServiceProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000062 /* PlanServiceProtocol.swift */; };
+		1000000000000000000000B3 /* FirestorePlanService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000B2 /* FirestorePlanService.swift */; };
 		100000000000000000000065 /* WeightServiceProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000064 /* WeightServiceProtocol.swift */; };
 		1000000000000000000000A3 /* FirestoreService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000A2 /* FirestoreService.swift */; };
 		100000000000000000000067 /* WorkoutSessionServiceProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000066 /* WorkoutSessionServiceProtocol.swift */; };
@@ -53,6 +54,7 @@
 		100000000000000000000089 /* OnboardingStep3View.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000088 /* OnboardingStep3View.swift */; };
 		10000000000000000000008B /* OnboardingContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000008A /* OnboardingContainerView.swift */; };
 		10000000000000000000008D /* GeneratingPlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000008C /* GeneratingPlanView.swift */; };
+		1000000000000000000000B1 /* PlanGenerationErrorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000B0 /* PlanGenerationErrorView.swift */; };
 		10000000000000000000008F /* HoyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000008E /* HoyView.swift */; };
 		100000000000000000000091 /* PlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000090 /* PlanView.swift */; };
 		100000000000000000000093 /* ProgressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000092 /* ProgressView.swift */; };
@@ -91,6 +93,7 @@
 		100000000000000000000060 /* AuthServiceProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthServiceProtocol.swift; sourceTree = "<group>"; };
 		1000000000000000000000A0 /* FirebaseAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseAuthService.swift; sourceTree = "<group>"; };
 		100000000000000000000062 /* PlanServiceProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanServiceProtocol.swift; sourceTree = "<group>"; };
+		1000000000000000000000B2 /* FirestorePlanService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirestorePlanService.swift; sourceTree = "<group>"; };
 		100000000000000000000064 /* WeightServiceProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeightServiceProtocol.swift; sourceTree = "<group>"; };
 		1000000000000000000000A2 /* FirestoreService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirestoreService.swift; sourceTree = "<group>"; };
 		100000000000000000000066 /* WorkoutSessionServiceProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSessionServiceProtocol.swift; sourceTree = "<group>"; };
@@ -110,6 +113,7 @@
 		100000000000000000000088 /* OnboardingStep3View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingStep3View.swift; sourceTree = "<group>"; };
 		10000000000000000000008A /* OnboardingContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingContainerView.swift; sourceTree = "<group>"; };
 		10000000000000000000008C /* GeneratingPlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneratingPlanView.swift; sourceTree = "<group>"; };
+		1000000000000000000000B0 /* PlanGenerationErrorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanGenerationErrorView.swift; sourceTree = "<group>"; };
 		10000000000000000000008E /* HoyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoyView.swift; sourceTree = "<group>"; };
 		100000000000000000000090 /* PlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanView.swift; sourceTree = "<group>"; };
 		100000000000000000000092 /* ProgressView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressView.swift; sourceTree = "<group>"; };
@@ -228,6 +232,7 @@
 			isa = PBXGroup;
 			children = (
 				10000000000000000000008C /* GeneratingPlanView.swift */,
+				1000000000000000000000B0 /* PlanGenerationErrorView.swift */,
 			);
 			path = PlanGeneration;
 			sourceTree = "<group>";
@@ -306,6 +311,7 @@
 				100000000000000000000060 /* AuthServiceProtocol.swift */,
 				1000000000000000000000A0 /* FirebaseAuthService.swift */,
 				100000000000000000000062 /* PlanServiceProtocol.swift */,
+				1000000000000000000000B2 /* FirestorePlanService.swift */,
 				100000000000000000000064 /* WeightServiceProtocol.swift */,
 				1000000000000000000000A2 /* FirestoreService.swift */,
 				100000000000000000000066 /* WorkoutSessionServiceProtocol.swift */,
@@ -454,6 +460,7 @@
 				100000000000000000000061 /* AuthServiceProtocol.swift in Sources */,
 				1000000000000000000000A1 /* FirebaseAuthService.swift in Sources */,
 				100000000000000000000063 /* PlanServiceProtocol.swift in Sources */,
+				1000000000000000000000B3 /* FirestorePlanService.swift in Sources */,
 				100000000000000000000065 /* WeightServiceProtocol.swift in Sources */,
 				1000000000000000000000A3 /* FirestoreService.swift in Sources */,
 				100000000000000000000067 /* WorkoutSessionServiceProtocol.swift in Sources */,
@@ -472,6 +479,7 @@
 				100000000000000000000089 /* OnboardingStep3View.swift in Sources */,
 				10000000000000000000008B /* OnboardingContainerView.swift in Sources */,
 				10000000000000000000008D /* GeneratingPlanView.swift in Sources */,
+				1000000000000000000000B1 /* PlanGenerationErrorView.swift in Sources */,
 				10000000000000000000008F /* HoyView.swift in Sources */,
 				100000000000000000000091 /* PlanView.swift in Sources */,
 				100000000000000000000093 /* ProgressView.swift in Sources */,

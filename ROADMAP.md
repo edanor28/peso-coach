@@ -26,12 +26,12 @@ El proyecto de Firebase `peso-coach` ya existe, con Auth (correo y anónimo) y F
 
 ## Hito 2: Onboarding & Generación de Plan con IA (Días 4–7)
 
-- [ ] `AuthView` (pantalla 9): correo y contraseña, y Apple si la cuenta de desarrollador lo permite (ver `PENDIENTES.md`).
-- [ ] Modelos de datos: `UserProfile`, `WorkoutPlan`, `DailyWorkout`, `Exercise` (con campo de consejo del coach por ejercicio).
-- [ ] Onboarding interactivo en 3 pasos (edad, peso actual, peso objetivo, días semanales, experiencia, material). Diseñado: pasos 1, 2 y 3 (pantallas 1, 10 y 11).
-- [ ] Cloud Function o endpoint seguro con Google Gemini API (`gemini-2.5-flash`) y salida JSON estructurada.
-- [ ] `GeneratingPlanView` (pantalla 6): chips con los datos usados, semana en construcción, línea de estado y barra de avance. Transición a `MainTabView` al terminar. **Estado de error y reintento:** pantalla 15 (diseño en `docs/design/15-error-plan.jpg`).
-- [ ] Servicio de persistencia y renderizado de la rutina semanal en `PlanView` (pantalla 3), incluido "Rehacer la semana", que reabre la pantalla 6.
+- [x] `AuthView` (pantalla 9): correo y contraseña, y Apple si la cuenta de desarrollador lo permite (ver `PENDIENTES.md`).
+- [x] Modelos de datos: `UserProfile`, `WorkoutPlan`, `DailyWorkout`, `Exercise` (con campo de consejo del coach por ejercicio).
+- [x] Onboarding interactivo en 3 pasos (edad, peso actual, peso objetivo, días semanales, experiencia, material). Diseñado: pasos 1, 2 y 3 (pantallas 1, 10 y 11).
+- [x] Cloud Function o endpoint seguro con Google Gemini API (`gemini-2.5-flash`) y salida JSON estructurada.
+- [x] `GeneratingPlanView` (pantalla 6): chips con los datos usados, semana en construcción, línea de estado y barra de avance. Transición a `MainTabView` al terminar. **Estado de error y reintento:** pantalla 15 (diseño en `docs/design/15-error-plan.jpg`).
+- [x] Servicio de persistencia y renderizado de la rutina semanal en `PlanView` (pantalla 3), incluido "Rehacer la semana", que reabre la pantalla 6.
 
 ## Hito 3: Entrenamiento Diario ("Hoy"), Sesión & Swift Charts (Días 8–10)
 

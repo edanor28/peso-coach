@@ -10,23 +10,43 @@ struct GeneratingPlanView: View {
     @State private var day2Done: Bool = false
     @State private var day3Done: Bool = false
     @State private var day4Done: Bool = false
+    @State private var hasError: Bool = false
     
     var onPlanReady: () -> Void
     
     var body: some View {
         ZStack {
-            AmbientBackground(
-                topSpotOffset: CGSize(width: -100, height: -260),
-                bottomSpotOffset: CGSize(width: 90, height: 240)
-            )
-            
-            VStack(alignment: .leading, spacing: 22) {
-                // Etiqueta superior
-                Text("ÚLTIMO PASO")
-                    .font(.labelTag)
-                    .tracking(1.0)
-                    .foregroundStyle(Palette.redText)
-                    .padding(.top, 40)
+            if hasError {
+                PlanGenerationErrorView(
+                    onRetry: {
+                        withAnimation(.easeInOut(duration: 0.3)) {
+                            hasError = false
+                            progress = 0.2
+                            currentStepText = "Analizando tu perfil y objetivos..."
+                            day2Done = false
+                            day3Done = false
+                            day4Done = false
+                        }
+                        simulatePlanGeneration()
+                    },
+                    onLater: {
+                        onPlanReady()
+                    }
+                )
+                .transition(.opacity)
+            } else {
+                AmbientBackground(
+                    topSpotOffset: CGSize(width: -100, height: -260),
+                    bottomSpotOffset: CGSize(width: 90, height: 240)
+                )
+                
+                VStack(alignment: .leading, spacing: 22) {
+                    // Etiqueta superior
+                    Text("ÚLTIMO PASO")
+                        .font(.labelTag)
+                        .tracking(1.0)
+                        .foregroundStyle(Palette.redText)
+                        .padding(.top, 40)
                 
                 // Titular
                 VStack(alignment: .leading, spacing: 6) {

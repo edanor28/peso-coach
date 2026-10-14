@@ -9,6 +9,7 @@ protocol AuthServiceProtocol: AnyObject {
     var hasCompletedOnboarding: Bool { get }
     
     func signIn(email: String, password: String) async throws
+    func signUp(email: String, password: String) async throws
     func signInWithApple() async throws
     func completeOnboarding(profile: UserProfile) async throws
     func signOut() async throws
@@ -36,6 +37,12 @@ final class MockAuthService: AuthServiceProtocol {
         self.isAuthenticated = true
         self.hasCompletedOnboarding = true
         self.currentUser = UserProfile.mockEduardo
+    }
+    
+    func signUp(email: String, password: String) async throws {
+        self.isAuthenticated = true
+        self.hasCompletedOnboarding = false
+        self.currentUser = nil
     }
     
     func signInWithApple() async throws {

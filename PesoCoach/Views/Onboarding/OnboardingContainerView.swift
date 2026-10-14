@@ -68,9 +68,12 @@ struct OnboardingContainerView: View {
     }
     
     private func finishOnboarding() {
+        let currentUserId = services.auth.currentUser?.id ?? "user_\(UUID().uuidString.prefix(8))"
+        let currentUserEmail = services.auth.currentUser?.email ?? "eduardo@pesocoach.app"
+        
         let profile = UserProfile(
-            id: "user_eduardo_mock",
-            email: "eduardo@pesocoach.app",
+            id: currentUserId,
+            email: currentUserEmail,
             name: "Eduardo",
             currentWeight: currentWeight,
             targetWeight: targetWeight,
@@ -85,8 +88,13 @@ struct OnboardingContainerView: View {
         )
         
         Task {
-            try? await services.auth.completeOnboarding(profile: profile)
-            onFinishedOnboarding()
+            do {
+                try await services.auth.completeOnboarding(profile: profile)
+                onFinishedOnboarding()
+            } catch {
+                // Si la sincronización remota falla, avanzamos igualmente con los datos en memoria
+                onFinishedOnboarding()
+            }
         }
     }
 }

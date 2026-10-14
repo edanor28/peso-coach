@@ -9,6 +9,7 @@ struct AuthView: View {
     @State private var password: String = "••••••••"
     @State private var isPasswordVisible: Bool = false
     @State private var isLoading: Bool = false
+    @State private var errorMessage: String? = nil
     
     var onLoginSuccess: () -> Void
     
@@ -100,6 +101,17 @@ struct AuthView: View {
                             }
                         }
                         
+                        if let error = errorMessage {
+                            HStack(spacing: 6) {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                    .font(.system(size: 12))
+                                Text(error)
+                                    .font(.captionText)
+                            }
+                            .foregroundStyle(Palette.redText)
+                            .padding(.top, 2)
+                        }
+                        
                         // Botón primario
                         Button {
                             handleAuthAction()
@@ -112,6 +124,7 @@ struct AuthView: View {
                             }
                         }
                         .buttonStyle(.primaryButton)
+                        .disabled(isLoading)
                     }
                     .glassCard(cornerRadius: 28, padding: 22)
                     
@@ -217,18 +230,46 @@ struct AuthView: View {
     }
     
     private func handleAuthAction() {
+        errorMessage = nil
+        let cleanEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard cleanEmail.contains("@"), cleanEmail.contains(".") else {
+            errorMessage = "Introduce un correo electrónico válido."
+            return
+        }
+        guard password.count >= 6 else {
+            errorMessage = "La contraseña debe tener al menos 6 caracteres."
+            return
+        }
+        
         isLoading = true
         Task {
-            try? await services.auth.signIn(email: email, password: password)
-            isLoading = false
-            onLoginSuccess()
+            do {
+                if isSignUp {
+                    try await services.auth.signUp(email: cleanEmail, password: password)
+                } else {
+                    try await services.auth.signIn(email: cleanEmail, password: password)
+                }
+                isLoading = false
+                onLoginSuccess()
+            } catch {
+                isLoading = false
+                errorMessage = "No pudimos iniciar sesión. Revisa tus credenciales."
+            }
         }
     }
     
     private func handleAppleSignIn() {
+        errorMessage = nil
+        isLoading = true
         Task {
-            try? await services.auth.signInWithApple()
-            onLoginSuccess()
+            do {
+                try await services.auth.signInWithApple()
+                isLoading = false
+                onLoginSuccess()
+            } catch {
+                isLoading = false
+                errorMessage = "Acceso con Apple no disponible en este dispositivo."
+            }
         }
     }
 }

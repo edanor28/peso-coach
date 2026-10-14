@@ -112,6 +112,23 @@ struct PlanView: View {
             }
             .padding(.horizontal, 20)
         }
+        .onAppear {
+            if let current = services.plan.currentPlan {
+                self.plan = current
+                if let today = current.todaysWorkout {
+                    self.selectedDayId = today.id
+                }
+            } else {
+                Task {
+                    if let loaded = try? await services.plan.fetchPlan() {
+                        self.plan = loaded
+                        if let today = loaded.todaysWorkout {
+                            self.selectedDayId = today.id
+                        }
+                    }
+                }
+            }
+        }
     }
     
     private func chipTextFor(_ day: DailyWorkout) -> String {
