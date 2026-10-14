@@ -32,7 +32,7 @@ Toda la interfaz del Hito 0 implementada y navegable en SwiftUI (iOS 17+) sobre 
 
 - Conexión real con Firebase SDK (FirebaseAuth, FirebaseFirestore) y `GoogleService-Info.plist` enlazado (Hito 1).
 - Cloud Function de Gemini para generación de rutinas en backend (Hito 2).
-- Pantallas 13-17 (sin frame en Figma).
+- Implementación de las pantallas 13-17 en SwiftUI (los diseños de referencia ya están en `docs/design/`).
 
 ## Decisiones tomadas
 

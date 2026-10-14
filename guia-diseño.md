@@ -2,7 +2,7 @@
 
 Fuente de verdad visual de la app. Sustituye a `gui-diseño.md` (paleta azul noche / esmeralda, ya obsoleta).
 
-- **Figma (v1, 12 pantallas, numeradas 1-12):** https://www.figma.com/design/MMC3WB8hfmxBFXLSL2w1oD
+- **Figma y capturas de diseño (v1, 17 pantallas, numeradas 1-17):** Figma (1-12) en https://www.figma.com/design/MMC3WB8hfmxBFXLSL2w1oD y capturas de referencia (1-12 PNG, 13-17 JPG) en `docs/design/`.
 - **Dirección:** "Burdeos". Oscura, cálida, con cristal solo en la capa flotante. Tiene que parecer diseñada por una persona, no generada.
 - **Plataforma:** SwiftUI, iOS 17+. Solo modo oscuro en el PMV.
 
@@ -215,9 +215,9 @@ Numeración = nombres de los frames en Figma.
 ### 12 · Registrar peso (hoja sobre Progreso)
 - **Estructura:** `BottomSheet` con asa · titular "Registrar *peso*" + chip de fecha ("Hoy · 13 oct") · valor central de 88 pt · regla horizontal con marcas cada 10 pt y marcador rojo · diferencia con el último registro ("−0,3 kg desde el 12 oct") · "Guardar" · "Cancelar".
 
-### Pantallas especificadas solo en texto (sin frame en Figma todavía)
+### Pantallas de soporte y confirmación (13-17)
 
-Siguen los mismos tokens y componentes. Hay que pasarlas a Figma antes de implementarlas.
+Siguen los mismos tokens y componentes. Capturas de diseño de referencia disponibles en `docs/design/` (`13-resumen-sesion.jpg`, `14-hoy-descanso.jpg`, `15-error-plan.jpg`, `16-confirmar-dejar-sesion.jpg`, `17-confirmar-eliminar-cuenta.jpg`).
 
 **13 · Resumen de sesión** (al terminar la última serie, sin tab bar)
 - Titular "Sesión *hecha.*" · subtítulo con nombre y día · tarjeta de cristal con 3 cifras (minutos, series, ejercicios) · "Cómo ha ido": lista mate con la progresión por ejercicio (`+2 kg`, `Igual`, `+2 reps`, `+5 s`; las mejoras en `redText`) · `CoachTip` con el siguiente paso · "¿Cómo te has sentido?" con Fácil / Justo / Duro (la elegida en cristal con borde rojo; alimenta la adaptación del plan) · botón "Terminar".
@@ -281,8 +281,6 @@ flowchart TD
 ---
 
 ## 7. Pendiente
-
-**Sin frame en Figma** (especificadas en texto en §4; pasarlas a Figma antes de implementar): 13 resumen de sesión, 14 Hoy en día de descanso, 15 error al crear el plan, 16 confirmar dejar la sesión, 17 confirmar eliminar cuenta.
 
 **Sin diseñar ni especificar:** estados vacíos (primera vez sin datos en Progreso, sin sesiones), recuperación de contraseña, pantalla de permisos/notificaciones y modo claro.
 

@@ -6,7 +6,7 @@ Complementa las reglas globales. En caso de conflicto, manda este fichero.
 
 App móvil nativa de iOS en SwiftUI y Firebase para entrenamiento personal adaptativo con IA y pérdida de peso, con interfaz nativa glassmorphism (dirección visual "Burdeos": oscura, cálida, cristal solo en la capa flotante) e instalación mediante AltStore / SideStore.
 
-Estado del ciclo de vida: PMV en desarrollo (fase de inicialización). El diseño de interfaz v1 está en Figma (pantallas 1-12); las pantallas 13-17 están especificadas en texto en `guia-diseño.md` y aún no tienen frame. El código no implementa nada de esto todavía.
+Estado del ciclo de vida: PMV en desarrollo (fase de inicialización). El diseño de interfaz v1 está en Figma (pantallas 1-12) y las pantallas 13-17 cuentan con capturas de referencia en `docs/design/`. El Hito 0 cubre las pantallas 1-12 y las 13-17 se incorporan en sus respectivos hitos funcionales.
 
 ## 2. Archivos de contexto y referencia
 
@@ -45,7 +45,7 @@ Nunca, en este repositorio:
 - No aplicar cristal (`.glassCard`) a filas de lista ni a más de una tarjeta hero por pantalla. Listas y filas usan `.matteCard`.
 - No usar rojo relleno de marca en acciones destructivas (eliminar cuenta): van con `DestructiveButtonStyle` (contorno).
 - No introducir otras tipografías: SF Pro del sistema + Instrument Serif solo en titulares.
-- No inventar pantallas ni estados que no estén en Figma (ver `guia-diseño.md` §7: las 13-17 solo están en texto, no se implementan hasta tener frame). Se anotan en `PENDIENTES.md` y se pide el diseño.
+- No inventar pantallas ni estados que no estén en Figma o en `docs/design/` (pantallas 1-17 disponibles). Se anotan en `PENDIENTES.md` y se pide el diseño.
 
 ## 4. Stack y comandos exactos
 
