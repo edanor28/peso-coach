@@ -13,15 +13,24 @@ final class ServiceContainer {
     var session: WorkoutSessionServiceProtocol
     
     init(
-        auth: AuthServiceProtocol = MockAuthService(),
-        plan: PlanServiceProtocol = MockPlanService(),
-        weight: WeightServiceProtocol = MockWeightService(),
-        session: WorkoutSessionServiceProtocol = MockWorkoutSessionService()
+        auth: AuthServiceProtocol,
+        plan: PlanServiceProtocol,
+        weight: WeightServiceProtocol,
+        session: WorkoutSessionServiceProtocol
     ) {
         self.auth = auth
         self.plan = plan
         self.weight = weight
         self.session = session
+    }
+    
+    convenience init() {
+        self.init(
+            auth: MockAuthService(),
+            plan: MockPlanService(),
+            weight: MockWeightService(),
+            session: MockWorkoutSessionService()
+        )
     }
     
     /// Contenedor en vivo conectado a Firebase y Gemini (Hitos 1, 2 y 3).
@@ -44,7 +53,7 @@ final class ServiceContainer {
         )
     }
     
-    static let shared = ServiceContainer.live()
+    @MainActor static let shared = ServiceContainer.live()
 }
 
 // MARK: - Inyección en Environment de SwiftUI

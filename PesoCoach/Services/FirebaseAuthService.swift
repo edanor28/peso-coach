@@ -13,7 +13,7 @@ final class FirebaseAuthService: AuthServiceProtocol {
     
     private let auth = Auth.auth()
     private let db = Firestore.firestore()
-    private var authStateHandle: AuthStateDidChangeListenerHandle?
+    nonisolated(unsafe) private var authStateHandle: AuthStateDidChangeListenerHandle?
     
     init() {
         registerAuthStateListener()

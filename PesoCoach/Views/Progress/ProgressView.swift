@@ -37,7 +37,7 @@ struct ProgressView: View {
     }
     
     private var targetWeight: Double {
-        services.auth.currentUserProfile?.targetWeightKg ?? 73.0
+        services.auth.currentUser?.targetWeight ?? 73.0
     }
     
     private var variationText: String {

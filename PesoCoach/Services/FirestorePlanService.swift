@@ -11,7 +11,7 @@ final class FirestorePlanService: PlanServiceProtocol {
     var isGenerating: Bool = false
     
     private let db = Firestore.firestore()
-    private var planListener: ListenerRegistration?
+    nonisolated(unsafe) private var planListener: ListenerRegistration?
     
     init() {
         startObservingCurrentPlan()

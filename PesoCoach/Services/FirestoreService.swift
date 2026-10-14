@@ -23,7 +23,7 @@ final class FirestoreService: WeightServiceProtocol {
     }
     
     private let db = Firestore.firestore()
-    private var weightsListener: ListenerRegistration?
+    nonisolated(unsafe) private var weightsListener: ListenerRegistration?
     
     init() {
         startObservingWeights()

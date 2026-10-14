@@ -4,7 +4,7 @@ import Observation
 /// Protocolo de control de la sesión de entrenamiento y temporizadores (guia-diseño.md §4 Pantallas 7 y 8).
 @MainActor
 protocol WorkoutSessionServiceProtocol: AnyObject {
-    var state: WorkoutSessionState? { get }
+    var state: WorkoutSessionState? { get set }
     var isSessionActive: Bool { get }
     var isResting: Bool { get }
     var formattedElapsed: String { get }
