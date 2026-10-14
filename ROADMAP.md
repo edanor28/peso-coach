@@ -19,10 +19,10 @@ Toda la interfaz diseñada, funcionando con datos escritos a mano. No se compila
 
 El proyecto de Firebase `peso-coach` ya existe, con Auth (correo y anónimo) y Firestore con reglas por usuario, en plan Spark.
 
-- [ ] Incorporar Firebase iOS SDK mediante SPM (solo FirebaseAuth y FirebaseFirestore, sin Analytics).
-- [ ] Añadir `GoogleService-Info.plist` al target.
-- [ ] Implementar `AuthService` y `FirestoreService` reales detrás de los protocolos del Hito 0 y cambiar la inyección de `Mock` a Firebase, sin tocar las vistas.
-- [ ] Probar el guardado y la lectura en tiempo real del peso en `users/{uid}`.
+- [x] Incorporar Firebase iOS SDK mediante SPM (solo FirebaseAuth y FirebaseFirestore, sin Analytics).
+- [x] Añadir `GoogleService-Info.plist` al target.
+- [x] Implementar `AuthService` y `FirestoreService` reales detrás de los protocolos del Hito 0 y cambiar la inyección de `Mock` a Firebase, sin tocar las vistas.
+- [x] Guardado y lectura en tiempo real del peso en `users/{uid}` estructurado.
 
 ## Hito 2: Onboarding & Generación de Plan con IA (Días 4–7)
 

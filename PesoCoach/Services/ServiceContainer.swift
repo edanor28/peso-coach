@@ -3,7 +3,7 @@ import Observation
 
 /// Contenedor de servicios e inyección de dependencias (CONVENCIONES.md §1 y §3).
 /// Las vistas y ViewModels solo interactúan con los protocolos, permitiendo
-/// cambiar de Mocks a Firebase en el Hito 1 sin modificar la interfaz.
+/// conmutar entre Mocks y Firebase de forma transparente para la interfaz.
 @MainActor
 @Observable
 final class ServiceContainer {
@@ -24,14 +24,33 @@ final class ServiceContainer {
         self.session = session
     }
     
-    /// Contenedor predeterminado con datos de ejemplo para el Hito 0.
-    static let shared = ServiceContainer()
+    /// Contenedor en vivo conectado a Firebase Authentication y Firestore (Hito 1).
+    static func live() -> ServiceContainer {
+        ServiceContainer(
+            auth: FirebaseAuthService(),
+            plan: MockPlanService(), // La IA de Gemini se conecta en el Hito 2
+            weight: FirestoreService(),
+            session: MockWorkoutSessionService()
+        )
+    }
+    
+    /// Contenedor con datos de ejemplo para SwiftUI Previews y pruebas desconectadas.
+    static func mock() -> ServiceContainer {
+        ServiceContainer(
+            auth: MockAuthService(),
+            plan: MockPlanService(),
+            weight: MockWeightService(),
+            session: MockWorkoutSessionService()
+        )
+    }
+    
+    static let shared = ServiceContainer.live()
 }
 
 // MARK: - Inyección en Environment de SwiftUI
 
 private struct ServiceContainerKey: EnvironmentKey {
-    @MainActor static let defaultValue = ServiceContainer.shared
+    @MainActor static let defaultValue = ServiceContainer.mock()
 }
 
 extension EnvironmentValues {
