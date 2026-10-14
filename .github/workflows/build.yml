@@ -19,6 +19,35 @@ jobs:
       - name: Descargar repositorio
         uses: actions/checkout@v4
 
+      - name: Configurar Node.js para validación de Cloud Functions
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache-dependency-path: functions/package.json
+
+      - name: Validar Backend (TypeScript & Compilación de Cloud Functions)
+        run: |
+          cd functions
+          npm install
+          npm run build
+          cd ..
+
+      - name: Auditoría de Convenciones y Tokens (Linter de Diseño PesoCoach)
+        run: |
+          echo "Verificando ausencia de fatalError() en código de producción..."
+          if grep -rn "fatalError(" PesoCoach/; then
+            echo "ERROR: Se encontró fatalError() en el código Swift de la app."
+            exit 1
+          fi
+
+          echo "Verificando cumplimiento de paleta Burdeos (sin verde, azul ni índigo en vistas)..."
+          if grep -rn -E "(\.green|\.blue|\.indigo)" PesoCoach/Views/; then
+            echo "ERROR: Se encontraron colores prohibidos (.green, .blue, .indigo) en las vistas."
+            exit 1
+          fi
+
+          echo "Convenciones y tokens verificados con éxito."
+
       - name: Verificar Xcode disponible
         run: |
           xcodebuild -version

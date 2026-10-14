@@ -1,4 +1,4 @@
-import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { onCall, HttpsError, CallableRequest } from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
 import { GoogleGenAI, Type } from "@google/genai";
 
@@ -81,7 +81,7 @@ export const generateWorkoutPlan = onCall(
     timeoutSeconds: 60,
     memory: "512MiB"
   },
-  async (request) => {
+  async (request: CallableRequest<any>) => {
     // 1. Verificación de autenticación
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Debes iniciar sesión para generar tu plan.");
