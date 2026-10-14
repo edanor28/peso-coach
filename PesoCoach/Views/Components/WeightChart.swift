@@ -97,6 +97,8 @@ struct WeightChart: View {
             }
         }
         .frame(height: 190)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Gráfica de evolución de peso. Último peso registrado: \(String(format: "%.1f", sortedEntries.last?.weightKg ?? targetWeight).replacingOccurrences(of: ".", with: ",")) kilos")
     }
 }
 

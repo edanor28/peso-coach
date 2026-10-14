@@ -14,6 +14,7 @@ protocol AuthServiceProtocol: AnyObject {
     func completeOnboarding(profile: UserProfile) async throws
     func signOut() async throws
     func deleteAccount() async throws
+    func exportUserData() async throws -> String
 }
 
 /// Implementación Mock de AuthService para el Hito 0 (sin Firebase).
@@ -65,5 +66,15 @@ final class MockAuthService: AuthServiceProtocol {
         self.isAuthenticated = false
         self.currentUser = nil
         self.hasCompletedOnboarding = false
+    }
+    
+    func exportUserData() async throws -> String {
+        let mockData: [String: Any] = [
+            "user": "Eduardo",
+            "email": "eduardo@ejemplo.com",
+            "rgpd_export_date": ISO8601DateFormatter().string(from: Date())
+        ]
+        let data = try JSONSerialization.data(withJSONObject: mockData, options: .prettyPrinted)
+        return String(data: data, encoding: .utf8) ?? "{}"
     }
 }

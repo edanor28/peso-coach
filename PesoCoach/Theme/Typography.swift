@@ -6,19 +6,19 @@ enum AppFont {
 }
 
 extension Font {
-    /// Titular de pantalla en Instrument Serif Regular (46-50 pt)
+    /// Titular de pantalla en Instrument Serif Regular (46-50 pt) con Dynamic Type
     static func screenHeadline(size: CGFloat = 48) -> Font {
-        .custom(AppFont.serifRegular, size: size)
+        .custom(AppFont.serifRegular, size: size, relativeTo: .largeTitle)
     }
     
-    /// Titular en cursiva en Instrument Serif Italic (46-50 pt)
+    /// Titular en cursiva en Instrument Serif Italic (46-50 pt) con Dynamic Type
     static func screenHeadlineItalic(size: CGFloat = 48) -> Font {
-        .custom(AppFont.serifItalic, size: size)
+        .custom(AppFont.serifItalic, size: size, relativeTo: .largeTitle)
     }
     
-    /// Titular de tarjeta hero en Instrument Serif Regular (34-36 pt)
+    /// Titular de tarjeta hero en Instrument Serif Regular (34-36 pt) con Dynamic Type
     static func cardHeadline(size: CGFloat = 36) -> Font {
-        .custom(AppFont.serifRegular, size: size)
+        .custom(AppFont.serifRegular, size: size, relativeTo: .title)
     }
     
     /// Cifra de peso protagonista (SF Pro Bold 76 pt)

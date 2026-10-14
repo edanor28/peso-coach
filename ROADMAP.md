@@ -45,10 +45,10 @@ El proyecto de Firebase `peso-coach` ya existe, con Auth (correo y anónimo) y F
 
 ## Hito 4: Hardening, RGPD y Optimización (Días 11–12)
 
-- [ ] Reglas de seguridad estrictas de Firestore (`firestore.rules`) por usuario autenticado.
-- [ ] Flujo de borrado completo de cuenta y datos asociados en Firestore (RGPD), desde `ProfileView` (pantalla 5). Diálogo de confirmación: pantalla 17 (diseño en `docs/design/17-confirmar-eliminar-cuenta.jpg`).
-- [ ] Habilitar persistencia de caché offline en Firestore.
-- [ ] Accesibilidad: Reducir transparencia (cristal a mate), Reducir movimiento, Dynamic Type en titulares serif, etiquetas de VoiceOver en anillos y gráfica.
+- [x] Reglas de seguridad estrictas de Firestore (`firestore.rules`) por usuario autenticado.
+- [x] Flujo de borrado completo de cuenta y datos asociados en Firestore (RGPD), desde `ProfileView` (pantalla 5). Diálogo de confirmación: pantalla 17 (`ConfirmDeleteAccountSheet.swift`, según `docs/design/17-confirmar-eliminar-cuenta.jpg`).
+- [x] Habilitar persistencia de caché offline en Firestore (`PersistentCacheSettings(sizeBytes: 100MB)`).
+- [x] Accesibilidad: Reducir transparencia (cristal a mate), Reducir movimiento, Dynamic Type en titulares serif (`relativeTo: .largeTitle` / `.title`), etiquetas de VoiceOver en anillos y gráfica.
 - [ ] Primera compilación en Xcode 16 vía GitHub Actions (runner macOS con trigger manual) y generación del .ipa sin firmar como artefacto.
 - [ ] Sideloading y firma con AltStore/SideStore en el iPhone físico desde el .ipa descargado de GitHub Actions.
 - [ ] Verificar el cristal en el dispositivo real contra el Figma y ajustar blur y opacidades de las manchas.

@@ -10,6 +10,10 @@ struct ProfileView: View {
         services.auth.currentUser ?? UserProfile.mockEduardo
     }
     
+    @State private var isShowingDeleteAccountSheet: Bool = false
+    @State private var exportDataString: String?
+    @State private var isShowingShareSheet: Bool = false
+    
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
@@ -85,10 +89,24 @@ struct ProfileView: View {
                         .foregroundStyle(Palette.textSecondary)
                     
                     VStack(spacing: 0) {
-                        navigableRow(title: "Exportar mis datos")
+                        Button {
+                            exportUserData()
+                        } label: {
+                            HStack {
+                                Text("Exportar mis datos (RGPD)")
+                                    .font(.system(size: 15, weight: .medium))
+                                    .foregroundStyle(Palette.paper)
+                                Spacer()
+                                Image(systemName: "square.and.arrow.up")
+                                    .font(.system(size: 13))
+                                    .foregroundStyle(Palette.textTertiary)
+                            }
+                            .padding(.vertical, 8)
+                        }
+                        .buttonStyle(.plain)
+                        
                         MatteDivider()
-                        navigableRow(title: "Privacidad y RGPD")
-                        MatteDivider()
+                        
                         Button {
                             Task {
                                 try? await services.auth.signOut()
@@ -111,13 +129,10 @@ struct ProfileView: View {
                     .matteCard(cornerRadius: 20, padding: 14)
                 }
                 
-                // Botón Destructivo (Contorno, sin relleno rojo)
+                // Botón Destructivo (Abre Pantalla 17 ConfirmDeleteAccountSheet)
                 VStack(spacing: 8) {
                     Button("Eliminar cuenta y todos mis datos") {
-                        Task {
-                            try? await services.auth.deleteAccount()
-                            onSignOut()
-                        }
+                        isShowingDeleteAccountSheet = true
                     }
                     .buttonStyle(.destructiveButton)
                     
@@ -133,6 +148,38 @@ struct ProfileView: View {
                 Spacer().frame(height: 90)
             }
             .padding(.horizontal, 20)
+        }
+        .sheet(isPresented: $isShowingDeleteAccountSheet) {
+            ConfirmDeleteAccountSheet(
+                onCancel: {
+                    isShowingDeleteAccountSheet = false
+                },
+                onConfirmDelete: {
+                    isShowingDeleteAccountSheet = false
+                    Task {
+                        try? await services.auth.deleteAccount()
+                        onSignOut()
+                    }
+                },
+                onExportData: {
+                    isShowingDeleteAccountSheet = false
+                    exportUserData()
+                }
+            )
+        }
+        .sheet(isPresented: $isShowingShareSheet) {
+            if let exportString = exportDataString {
+                ShareSheet(items: [exportString])
+            }
+        }
+    }
+    
+    private func exportUserData() {
+        Task {
+            if let json = try? await services.auth.exportUserData() {
+                self.exportDataString = json
+                self.isShowingShareSheet = true
+            }
         }
     }
     
@@ -183,4 +230,14 @@ struct ProfileView: View {
         AmbientBackground()
         ProfileView(onSignOut: {})
     }
+}
+
+struct ShareSheet: UIViewControllerRepresentable {
+    var items: [Any]
+    
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+    
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }

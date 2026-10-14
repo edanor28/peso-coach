@@ -62,6 +62,8 @@ struct RestTimerDisc: View {
             }
         }
         .frame(width: 264, height: 264)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Temporizador de descanso: quedan \(remainingSeconds) segundos de \(totalSeconds)")
     }
     
     private func formatTotal(_ seconds: Int) -> String {

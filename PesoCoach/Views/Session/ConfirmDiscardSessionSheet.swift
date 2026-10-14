@@ -86,3 +86,4 @@ struct ConfirmDiscardSessionSheet: View {
         onDiscard: {}
     )
 }
+

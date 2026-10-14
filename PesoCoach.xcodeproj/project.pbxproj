@@ -68,6 +68,7 @@
 		1000000000000000000000C5 /* HoyDescansoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000C4 /* HoyDescansoView.swift */; };
 		1000000000000000000000C7 /* ConfirmDiscardSessionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000C6 /* ConfirmDiscardSessionSheet.swift */; };
 		1000000000000000000000C9 /* SessionSummaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000C8 /* SessionSummaryView.swift */; };
+		1000000000000000000000CD /* ConfirmDeleteAccountSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000CC /* ConfirmDeleteAccountSheet.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -132,6 +133,7 @@
 		1000000000000000000000C4 /* HoyDescansoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoyDescansoView.swift; sourceTree = "<group>"; };
 		1000000000000000000000C6 /* ConfirmDiscardSessionSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfirmDiscardSessionSheet.swift; sourceTree = "<group>"; };
 		1000000000000000000000C8 /* SessionSummaryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionSummaryView.swift; sourceTree = "<group>"; };
+		1000000000000000000000CC /* ConfirmDeleteAccountSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfirmDeleteAccountSheet.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -289,6 +291,7 @@
 			isa = PBXGroup;
 			children = (
 				100000000000000000000096 /* ProfileView.swift */,
+				1000000000000000000000CC /* ConfirmDeleteAccountSheet.swift */,
 			);
 			path = Profile;
 			sourceTree = "<group>";
@@ -508,6 +511,7 @@
 				1000000000000000000000C5 /* HoyDescansoView.swift in Sources */,
 				1000000000000000000000C7 /* ConfirmDiscardSessionSheet.swift in Sources */,
 				1000000000000000000000C9 /* SessionSummaryView.swift in Sources */,
+				1000000000000000000000CD /* ConfirmDeleteAccountSheet.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

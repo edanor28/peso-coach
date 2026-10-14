@@ -60,3 +60,4 @@ extension WorkoutSessionRecord {
         perceivedEffort: .justRight
     )
 }
+

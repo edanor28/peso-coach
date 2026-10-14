@@ -25,6 +25,21 @@
 - Proyecto Xcode `PesoCoach.xcodeproj` configurado con dependencias de SPM, `-ObjC` en flags del linker y `GoogleService-Info.plist` enlazado en recursos.
 - Cero acoplamiento entre interfaz y backend: las vistas de SwiftUI consumen exclusivamente protocolos inyectados en `@Environment(\.services)`.
 
+- Implementación de la pantalla 17 (`ConfirmDeleteAccountSheet.swift`, según `docs/design/17-confirmar-eliminar-cuenta.jpg`): diálogo modal de confirmación para eliminación definitiva de cuenta, exigiendo escribir "ELIMINAR" textualmente, con botón destructivo de contorno (`.destructiveButton`) y opción de exportación de datos RGPD previa.
+- Flujo de portabilidad y eliminación RGPD completo en `FirebaseAuthService`:
+  - `exportUserData()`: genera un volcado JSON formateado de perfil, mediciones de peso, rutinas y sesiones completadas para descarga o compartición vía `ShareSheet`.
+  - `deleteAccount()`: borrado atómico/recursivo de todas las subcolecciones de Firestore (`weights`, `plans`, `sessions`), del documento de perfil `/users/{uid}` y de la cuenta en `FirebaseAuth`.
+- Reglas de seguridad estrictas de Cloud Firestore (`firestore.rules`) y configuración en `firebase.json`:
+  - Default Deny en toda la base de datos (`match /{document=**} { allow read, write: if false; }`).
+  - Restricción estricta de propiedad `isOwner(userId)` (`request.auth != null && request.auth.uid == userId`) en `/users/{userId}` y todas sus subcolecciones.
+  - Funciones de validación de esquema, tipos y rangos de datos (`isValidUser`, `isValidWeightEntry`, `isValidWorkoutPlan`, `isValidWorkoutSessionRecord`).
+  - Inmutabilidad de claves primarias y marcas temporales de creación en actualizaciones.
+- Configuración de persistencia y caché offline en Firestore (`PersistentCacheSettings(sizeBytes: 100MB)`) en `PesoCoachApp.swift`.
+- Accesibilidad completa:
+  - Soporte de Dynamic Type en fuentes personalizadas Instrument Serif (`relativeTo: .largeTitle` y `.title`).
+  - Soporte de "Reducir transparencia" adaptando `.glassCard` a `.matteCard`.
+  - Etiquetas descriptivas de VoiceOver en `WeightChart` (evolución de peso) y `RestTimerDisc` (tiempo de descanso).
+
 ## Qué está hecho
 
 - Proyecto Xcode `PesoCoach.xcodeproj` configurado para iOS 17.0+ con SwiftUI y Bundle ID `com.edward.pesocoach`.
@@ -36,16 +51,15 @@
 - Protocolos de servicio y Mocks (`AuthServiceProtocol`, `PlanServiceProtocol`, `WeightServiceProtocol`, `WorkoutSessionServiceProtocol`, `ServiceContainer`).
 - Implementaciones reales de Firebase (`FirebaseAuthService`, `FirestoreService`, `FirestorePlanService`, `FirestoreWorkoutSessionService`).
 - Backend en TypeScript (`functions/`) para Cloud Functions con endpoint `generateWorkoutPlan` que invoca `gemini-2.5-flash` y devuelve rutinas personalizadas estructuradas.
-- Pantallas 1 a 16 implementadas y verificadas contra sus diseños en Figma y `docs/design/`.
-- Diseño de referencia para pantalla 17 (confirmar eliminar cuenta) disponible en `docs/design/17-confirmar-eliminar-cuenta.jpg`.
+- Pantallas 1 a 17 implementadas y verificadas contra sus diseños en Figma y `docs/design/`.
+- Reglas de seguridad `firestore.rules` y enlace en `firebase.json`.
 - Enrutador de navegación `ContentView` con máquina de estados de flujo (incluye resumen de fin de sesión).
 - CI/CD: Workflow de GitHub Actions `.github/workflows/build.yml` con trigger manual para runner `macos-latest` y empaquetado de `.ipa` sin firmar.
 
 ## Qué no existe todavía
 
-- Implementación de la pantalla 17 (diálogo de confirmación para eliminación de cuenta y borrado RGPD) en `ProfileView` (Hito 4).
-- Reglas de seguridad estrictas de Firestore (`firestore.rules`) por usuario autenticado (Hito 4).
 - Primera ejecución del flujo de compilación y empaquetado de `.ipa` en GitHub Actions (Hito 4).
+- Sideloading e instalación del `.ipa` mediante AltStore / SideStore en el dispositivo físico.
 
 ## Decisiones tomadas
 
@@ -55,7 +69,8 @@
 - Distribución por AltStore / SideStore con Bundle Identifier inmutable (`com.edward.pesocoach`).
 - Compilación y CI/CD: GitHub Actions (runner macOS `macos-latest` con Xcode 16) bajo demanda manual (`workflow_dispatch`), descartando la VM macOS local. Generación de `.ipa` sin firmar como artefacto de descarga.
 - Arquitectura desacoplada: vistas 100 % independientes de Firebase; inyección dinámica en `ServiceContainer`.
+- Seguridad y RGPD: exportación de datos en JSON legible y borrado en cascada de subcolecciones antes de eliminar el usuario en Auth. Reglas de Firestore autorizadas mediante subagente especialista.
 
 ## Siguiente
 
-Hito 4 de `ROADMAP.md`: Hardening, RGPD y Optimización (pantalla 17 de confirmación de borrado de cuenta, reglas de seguridad `firestore.rules`, accesibilidad, y primera compilación con sideload del `.ipa` en GitHub Actions).
+Hito 4 de `ROADMAP.md`: Ejecución del workflow de GitHub Actions para compilar el proyecto en macOS y generar el `.ipa` sin firmar para sideloading con AltStore/SideStore.

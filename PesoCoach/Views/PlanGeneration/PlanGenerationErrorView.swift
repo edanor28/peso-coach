@@ -148,3 +148,4 @@ struct PlanGenerationErrorView: View {
 #Preview {
     PlanGenerationErrorView(onRetry: {}, onLater: {})
 }
+
