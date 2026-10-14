@@ -7,6 +7,7 @@ enum AppFlowState {
     case mainTab
     case activeSession(DailyWorkout)
     case activeRest
+    case sessionSummary(WorkoutSessionRecord)
 }
 
 /// Enrutador principal de la aplicación PesoCoach (guia-diseño.md §5 Navegación).
@@ -79,7 +80,6 @@ struct ContentView: View {
                 SessionView(
                     workout: workout,
                     onClose: {
-                        services.session.endSession()
                         withAnimation(.easeInOut(duration: 0.3)) {
                             currentFlow = .mainTab
                         }
@@ -87,6 +87,11 @@ struct ContentView: View {
                     onSetCompleted: {
                         withAnimation(.easeInOut(duration: 0.3)) {
                             currentFlow = .activeRest
+                        }
+                    },
+                    onSessionCompleted: { record in
+                        withAnimation(.easeInOut(duration: 0.3)) {
+                            currentFlow = .sessionSummary(record)
                         }
                     }
                 )
@@ -105,6 +110,17 @@ struct ContentView: View {
                     },
                     onClose: {
                         services.session.endSession()
+                        withAnimation(.easeInOut(duration: 0.3)) {
+                            currentFlow = .mainTab
+                        }
+                    }
+                )
+                .transition(.opacity)
+                
+            case .sessionSummary(let record):
+                SessionSummaryView(
+                    record: record,
+                    onFinish: { perceivedEffort in
                         withAnimation(.easeInOut(duration: 0.3)) {
                             currentFlow = .mainTab
                         }

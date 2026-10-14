@@ -8,17 +8,33 @@ struct SessionView: View {
     var workout: DailyWorkout
     var onClose: () -> Void
     var onSetCompleted: () -> Void
+    var onSessionCompleted: (WorkoutSessionRecord) -> Void
     
-    @State private var currentExerciseIndex: Int = 1 // Ejercicio 2 de 4 (Zancadas alternas)
-    @State private var currentSetIndex: Int = 1      // Serie 2 de 3
     @State private var currentKilos: Double = 14.0
     @State private var currentReps: Int = 12
+    @State private var isShowingDiscardSheet: Bool = false
+    
+    private var currentExerciseIndex: Int {
+        services.session.state?.currentExerciseIndex ?? 0
+    }
+    
+    private var currentSetIndex: Int {
+        services.session.state?.currentSetIndex ?? 0
+    }
     
     private var currentExercise: Exercise {
-        guard currentExerciseIndex < workout.exercises.count else {
-            return workout.exercises[0]
+        let activeWorkout = services.session.state?.workout ?? workout
+        guard currentExerciseIndex < activeWorkout.exercises.count else {
+            return activeWorkout.exercises.first ?? workout.exercises[0]
         }
-        return workout.exercises[currentExerciseIndex]
+        return activeWorkout.exercises[currentExerciseIndex]
+    }
+    
+    private var isFinalSetOfWorkout: Bool {
+        let activeWorkout = services.session.state?.workout ?? workout
+        let isLastExercise = currentExerciseIndex >= activeWorkout.exercises.count - 1
+        let isLastSet = currentSetIndex >= currentExercise.sets.count - 1
+        return isLastExercise && isLastSet
     }
     
     var body: some View {
@@ -31,7 +47,9 @@ struct SessionView: View {
             VStack(alignment: .leading, spacing: 18) {
                 // Barra superior
                 HStack {
-                    Button(action: onClose) {
+                    Button {
+                        isShowingDiscardSheet = true
+                    } label: {
                         Image(systemName: "xmark")
                             .font(.system(size: 15, weight: .bold))
                             .foregroundStyle(Palette.paper)
@@ -126,11 +144,11 @@ struct SessionView: View {
                 
                 // Pie: Aviso de descanso y botón primario
                 VStack(spacing: 12) {
-                    Text("Después descansas 1:30")
+                    Text(isFinalSetOfWorkout ? "Última serie del entrenamiento" : "Después descansas 1:30")
                         .font(.captionText)
                         .foregroundStyle(Palette.textSecondary)
                     
-                    Button("Serie \(currentSetIndex + 1) hecha") {
+                    Button(isFinalSetOfWorkout ? "Finalizar entrenamiento" : "Serie \(currentSetIndex + 1) hecha") {
                         completeSet()
                     }
                     .buttonStyle(.primaryButton)
@@ -149,21 +167,85 @@ struct SessionView: View {
             if !services.session.isSessionActive {
                 services.session.startSession(workout: workout)
             }
+            updateKilosAndReps()
+        }
+        .onChange(of: currentExerciseIndex) { _, _ in
+            updateKilosAndReps()
+        }
+        .onChange(of: currentSetIndex) { _, _ in
+            updateKilosAndReps()
+        }
+        .sheet(isPresented: $isShowingDiscardSheet) {
+            ConfirmDiscardSessionSheet(
+                workoutTitle: workout.title,
+                elapsedMinutes: max(1, (services.session.state?.elapsedSeconds ?? 0) / 60),
+                completedSets: countCompletedSets(),
+                onResume: {
+                    isShowingDiscardSheet = false
+                },
+                onFinishAndSave: {
+                    isShowingDiscardSheet = false
+                    finishSessionAndOpenSummary()
+                },
+                onDiscard: {
+                    isShowingDiscardSheet = false
+                    services.session.discardSession()
+                    onClose()
+                }
+            )
+        }
+    }
+    
+    private func updateKilosAndReps() {
+        if let set = currentExercise.sets[safe: currentSetIndex] {
+            currentKilos = set.targetKilos
+            currentReps = set.targetReps
+        }
+    }
+    
+    private func countCompletedSets() -> Int {
+        let activeWorkout = services.session.state?.workout ?? workout
+        return activeWorkout.exercises.reduce(0) { sum, ex in
+            sum + ex.sets.filter(\.isCompleted).count
         }
     }
     
     private func completeSet() {
-        services.session.completeCurrentSet(actualKilos: currentKilos, actualReps: currentReps)
-        onSetCompleted()
+        if isFinalSetOfWorkout {
+            finishSessionAndOpenSummary()
+        } else {
+            services.session.completeCurrentSet(actualKilos: currentKilos, actualReps: currentReps)
+            onSetCompleted()
+        }
+    }
+    
+    private func finishSessionAndOpenSummary() {
+        Task {
+            if let record = try? await services.session.finishAndSaveSession(perceivedEffort: nil) {
+                onSessionCompleted(record)
+            } else {
+                onSessionCompleted(WorkoutSessionRecord.mockSummary)
+            }
+        }
     }
     
     private func skipExercise() {
-        if currentExerciseIndex + 1 < workout.exercises.count {
-            currentExerciseIndex += 1
-            currentSetIndex = 0
+        let activeWorkout = services.session.state?.workout ?? workout
+        if currentExerciseIndex + 1 < activeWorkout.exercises.count {
+            if var state = services.session.state {
+                state.currentExerciseIndex += 1
+                state.currentSetIndex = 0
+                services.session.state = state
+            }
         } else {
-            onClose()
+            finishSessionAndOpenSummary()
         }
+    }
+}
+
+private extension Array {
+    subscript(safe index: Int) -> Element? {
+        indices.contains(index) ? self[index] : nil
     }
 }
 
@@ -171,6 +253,7 @@ struct SessionView: View {
     SessionView(
         workout: WorkoutPlan.mockWeekPlan.days[0],
         onClose: {},
-        onSetCompleted: {}
+        onSetCompleted: {},
+        onSessionCompleted: { _ in }
     )
 }

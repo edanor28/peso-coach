@@ -35,13 +35,13 @@ El proyecto de Firebase `peso-coach` ya existe, con Auth (correo y anónimo) y F
 
 ## Hito 3: Entrenamiento Diario ("Hoy"), Sesión & Swift Charts (Días 8–10)
 
-- [ ] `HoyView` (pantalla 2) con tarjeta hero, anillo de progreso y lista de ejercicios con check.
-- [ ] `SessionView` (pantalla 7): ejercicio actual, consejo del coach, series editables (kilos y reps), cronómetro y progreso por ejercicio.
-- [ ] `RestView` (pantalla 8): temporizador de descanso con anillo, ajuste ±15 s, siguiente serie y saltar.
-- [ ] Registro histórico de sesiones completadas en subcolección de Firestore.
-- [ ] Pantalla "Progreso" (pantalla 4) con `Swift Charts`: evolución del peso corporal con la línea, el área degradada y el punto final de la guía. Línea de tendencia opcional (propuesta, sin diseñar).
-- [ ] Hoja "Registrar peso" (pantalla 12).
-- [ ] **Pantallas de soporte diseñadas en `docs/design/`:** resumen de fin de sesión (13), confirmación al cerrar una sesión en curso (16) y día de descanso en "Hoy" (14).
+- [x] `HoyView` (pantalla 2) con tarjeta hero, anillo de progreso y lista de ejercicios con check.
+- [x] `SessionView` (pantalla 7): ejercicio actual, consejo del coach, series editables (kilos y reps), cronómetro y progreso por ejercicio.
+- [x] `RestView` (pantalla 8): temporizador de descanso con anillo, ajuste ±15 s, siguiente serie y saltar.
+- [x] Registro histórico de sesiones completadas en subcolección de Firestore.
+- [x] Pantalla "Progreso" (pantalla 4) con `Swift Charts`: evolución del peso corporal con la línea, el área degradada y el punto final de la guía. Línea de tendencia opcional (propuesta, sin diseñar).
+- [x] Hoja "Registrar peso" (pantalla 12).
+- [x] **Pantallas de soporte diseñadas en `docs/design/`:** resumen de fin de sesión (13), confirmación al cerrar una sesión en curso (16) y día de descanso en "Hoy" (14).
 
 ## Hito 4: Hardening, RGPD y Optimización (Días 11–12)
 

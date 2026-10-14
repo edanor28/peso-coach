@@ -21,7 +21,14 @@ struct MainTabView: View {
             Group {
                 switch selectedTab {
                 case .hoy:
-                    HoyView(onStartWorkout: onStartWorkout)
+                    HoyView(
+                        onStartWorkout: onStartWorkout,
+                        onNavigateToPlan: {
+                            withAnimation(.easeInOut(duration: 0.2)) {
+                                selectedTab = .plan
+                            }
+                        }
+                    )
                 case .plan:
                     PlanView(onRegeneratePlan: onRegeneratePlan)
                 case .progreso:

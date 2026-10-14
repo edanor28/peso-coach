@@ -7,8 +7,36 @@ struct HoyView: View {
     @State private var todaysWorkout: DailyWorkout = WorkoutPlan.mockWeekPlan.todaysWorkout ?? WorkoutPlan.mockWeekPlan.days[0]
     
     var onStartWorkout: (DailyWorkout) -> Void
+    var onNavigateToPlan: (() -> Void)?
+    
+    private var completedCount: Int {
+        todaysWorkout.exercises.filter(\.isCompleted).count
+    }
+    
+    private var totalCount: Int {
+        max(1, todaysWorkout.exercises.count)
+    }
+    
+    private var progressRatio: Double {
+        Double(completedCount) / Double(totalCount)
+    }
     
     var body: some View {
+        Group {
+            if todaysWorkout.status == .rest {
+                HoyDescansoView(onSeeTomorrowWorkout: onNavigateToPlan)
+            } else {
+                workoutView
+            }
+        }
+        .onAppear {
+            if let activePlan = services.plan.currentPlan, let today = activePlan.todaysWorkout {
+                todaysWorkout = today
+            }
+        }
+    }
+    
+    private var workoutView: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 // Fecha
@@ -40,7 +68,7 @@ struct HoyView: View {
                             .lineSpacing(3)
                     }
                     
-                    // Progreso de ejercicios
+                    // Progreso de ejercicios dinámico
                     HStack(spacing: 12) {
                         ZStack {
                             Circle()
@@ -48,21 +76,21 @@ struct HoyView: View {
                                 .frame(width: 38, height: 38)
                             
                             Circle()
-                                .trim(from: 0, to: 0.25)
+                                .trim(from: 0, to: CGFloat(progressRatio))
                                 .stroke(Palette.redHi, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                                 .frame(width: 38, height: 38)
                                 .rotationEffect(.degrees(-90))
                             
-                            Text("1/4")
+                            Text("\(completedCount)/\(totalCount)")
                                 .font(.system(size: 11, weight: .bold))
                                 .foregroundStyle(Palette.paper)
                         }
                         
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("1 de 4 ejercicios completados")
+                            Text("\(completedCount) de \(totalCount) ejercicios completados")
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(Palette.paper)
-                            Text("Te quedan unos 25 minutos")
+                            Text("Te quedan unos \(max(5, todaysWorkout.targetMinutes - (completedCount * 8))) minutos")
                                 .font(.captionText)
                                 .foregroundStyle(Palette.textSecondary)
                         }
@@ -85,7 +113,7 @@ struct HoyView: View {
                 
                 // Sección de ejercicios
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("EJERCICIOS · 1 DE 4 HECHO")
+                    Text("EJERCICIOS · \(completedCount) DE \(totalCount) HECHO")
                         .font(.labelTag)
                         .tracking(0.8)
                         .foregroundStyle(Palette.textSecondary)

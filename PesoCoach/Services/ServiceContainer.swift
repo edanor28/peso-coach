@@ -24,13 +24,13 @@ final class ServiceContainer {
         self.session = session
     }
     
-    /// Contenedor en vivo conectado a Firebase y Gemini (Hito 1 y 2).
+    /// Contenedor en vivo conectado a Firebase y Gemini (Hitos 1, 2 y 3).
     static func live() -> ServiceContainer {
         ServiceContainer(
             auth: FirebaseAuthService(),
             plan: FirestorePlanService(),
             weight: FirestoreService(),
-            session: MockWorkoutSessionService()
+            session: FirestoreWorkoutSessionService()
         )
     }
     

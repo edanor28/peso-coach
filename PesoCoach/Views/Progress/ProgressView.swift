@@ -11,8 +11,49 @@ struct ProgressView: View {
         services.weight.entries
     }
     
+    private var filteredEntries: [WeightEntry] {
+        let calendar = Calendar.current
+        let now = Date()
+        let cutoff: Date?
+        switch selectedRange {
+        case .oneWeek:
+            cutoff = calendar.date(byAdding: .day, value: -7, to: now)
+        case .oneMonth:
+            cutoff = calendar.date(byAdding: .month, value: -1, to: now)
+        case .threeMonths:
+            cutoff = calendar.date(byAdding: .month, value: -3, to: now)
+        case .sixMonths:
+            cutoff = calendar.date(byAdding: .month, value: -6, to: now)
+        case .all:
+            cutoff = nil
+        }
+        guard let cutoff = cutoff else { return entries }
+        let result = entries.filter { $0.date >= cutoff }
+        return result.isEmpty ? entries : result
+    }
+    
     private var latestWeight: Double {
         services.weight.latestWeight
+    }
+    
+    private var targetWeight: Double {
+        services.auth.currentUserProfile?.targetWeightKg ?? 73.0
+    }
+    
+    private var variationText: String {
+        let list = filteredEntries
+        guard let first = list.first, let last = list.last, list.count > 1 else {
+            return "Sin cambios"
+        }
+        let diff = last.weightKg - first.weightKg
+        let formatted = String(format: "%.1f", abs(diff)).replacingOccurrences(of: ".", with: ",")
+        if diff < 0 {
+            return "↓ \(formatted) kg este mes"
+        } else if diff > 0 {
+            return "↑ \(formatted) kg este mes"
+        } else {
+            return "0,0 kg este mes"
+        }
     }
     
     var body: some View {
@@ -36,8 +77,8 @@ struct ProgressView: View {
                     }
                     
                     Chip(
-                        text: "↓ 2,1 kg este mes",
-                        icon: "arrow.down",
+                        text: variationText,
+                        icon: variationText.contains("↓") ? "arrow.down" : "arrow.up",
                         style: .redTint
                     )
                     .padding(.bottom, 14)
@@ -56,7 +97,7 @@ struct ProgressView: View {
                         RangeSegmented(selectedRange: $selectedRange)
                     }
                     
-                    WeightChart(entries: entries, targetWeight: 73.0)
+                    WeightChart(entries: filteredEntries, targetWeight: targetWeight)
                 }
                 .glassCard(cornerRadius: 28, padding: 20)
                 
@@ -80,14 +121,14 @@ struct ProgressView: View {
                             .tracking(0.8)
                             .foregroundStyle(Palette.textSecondary)
                         Spacer()
-                        Text("Meta 73,0 kg")
+                        Text("Meta \(String(format: "%.1f", targetWeight).replacingOccurrences(of: ".", with: ",")) kg")
                             .font(.captionText)
                             .foregroundStyle(Palette.redText)
                     }
                     
                     VStack(spacing: 0) {
                         ForEach(Array(entries.reversed().prefix(5).enumerated()), id: \.element.id) { index, entry in
-                            weightHistoryRow(entry)
+                            weightHistoryRow(entry, index: index)
                             
                             if index < min(entries.count, 5) - 1 {
                                 MatteDivider()
@@ -105,9 +146,14 @@ struct ProgressView: View {
         .sheet(isPresented: $isShowingRegisterSheet) {
             RegisterWeightSheet(isPresented: $isShowingRegisterSheet)
         }
+        .onAppear {
+            Task {
+                _ = try? await services.weight.fetchEntries()
+            }
+        }
     }
     
-    private func weightHistoryRow(_ entry: WeightEntry) -> some View {
+    private func weightHistoryRow(_ entry: WeightEntry, index: Int) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(formatDate(entry.date))
@@ -122,12 +168,24 @@ struct ProgressView: View {
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(Palette.paper)
                 
-                Text("−0,3 kg")
+                Text(diffWithNext(index: index))
                     .font(.captionText)
                     .foregroundStyle(Palette.redText)
             }
         }
         .padding(.vertical, 8)
+    }
+    
+    private func diffWithNext(index: Int) -> String {
+        let reversedList = Array(entries.reversed())
+        guard index + 1 < reversedList.count else {
+            return "—"
+        }
+        let current = reversedList[index].weightKg
+        let previous = reversedList[index + 1].weightKg
+        let diff = current - previous
+        let prefix = diff <= 0 ? "−" : "+"
+        return "\(prefix)\(String(format: "%.1f", abs(diff)).replacingOccurrences(of: ".", with: ",")) kg"
     }
     
     private func formatDate(_ date: Date) -> String {

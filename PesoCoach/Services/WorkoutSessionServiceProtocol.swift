@@ -9,19 +9,23 @@ protocol WorkoutSessionServiceProtocol: AnyObject {
     var isResting: Bool { get }
     var formattedElapsed: String { get }
     var formattedRestRemaining: String { get }
+    var recentSessionRecord: WorkoutSessionRecord? { get }
     
     func startSession(workout: DailyWorkout)
     func completeCurrentSet(actualKilos: Double, actualReps: Int)
     func adjustRest(by seconds: Int)
     func skipRest()
+    func finishAndSaveSession(perceivedEffort: PerceivedEffort?) async throws -> WorkoutSessionRecord
+    func discardSession()
     func endSession()
 }
 
-/// Implementación Mock con temporizadores reales para el Hito 0.
+/// Implementación Mock con temporizadores reales para el Hito 0 y pruebas.
 @MainActor
 @Observable
 final class MockWorkoutSessionService: WorkoutSessionServiceProtocol {
     var state: WorkoutSessionState?
+    var recentSessionRecord: WorkoutSessionRecord?
     private var sessionTimer: Timer?
     private var restTimer: Timer?
     
@@ -110,6 +114,17 @@ final class MockWorkoutSessionService: WorkoutSessionServiceProtocol {
         
         currentState.isResting = false
         self.state = currentState
+    }
+    
+    func finishAndSaveSession(perceivedEffort: PerceivedEffort?) async throws -> WorkoutSessionRecord {
+        let record = WorkoutSessionRecord.mockSummary
+        self.recentSessionRecord = record
+        endSession()
+        return record
+    }
+    
+    func discardSession() {
+        endSession()
     }
     
     func endSession() {

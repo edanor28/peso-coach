@@ -63,6 +63,11 @@
 		100000000000000000000099 /* SessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000098 /* SessionView.swift */; };
 		10000000000000000000009B /* RestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000009A /* RestView.swift */; };
 		10000000000000000000009D /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000009C /* MainTabView.swift */; };
+		1000000000000000000000C1 /* WorkoutSessionRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000C0 /* WorkoutSessionRecord.swift */; };
+		1000000000000000000000C3 /* FirestoreWorkoutSessionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000C2 /* FirestoreWorkoutSessionService.swift */; };
+		1000000000000000000000C5 /* HoyDescansoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000C4 /* HoyDescansoView.swift */; };
+		1000000000000000000000C7 /* ConfirmDiscardSessionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000C6 /* ConfirmDiscardSessionSheet.swift */; };
+		1000000000000000000000C9 /* SessionSummaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000C8 /* SessionSummaryView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -122,6 +127,11 @@
 		100000000000000000000098 /* SessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionView.swift; sourceTree = "<group>"; };
 		10000000000000000000009A /* RestView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestView.swift; sourceTree = "<group>"; };
 		10000000000000000000009C /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
+		1000000000000000000000C0 /* WorkoutSessionRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSessionRecord.swift; sourceTree = "<group>"; };
+		1000000000000000000000C2 /* FirestoreWorkoutSessionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirestoreWorkoutSessionService.swift; sourceTree = "<group>"; };
+		1000000000000000000000C4 /* HoyDescansoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoyDescansoView.swift; sourceTree = "<group>"; };
+		1000000000000000000000C6 /* ConfirmDiscardSessionSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfirmDiscardSessionSheet.swift; sourceTree = "<group>"; };
+		1000000000000000000000C8 /* SessionSummaryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionSummaryView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -187,6 +197,7 @@
 				100000000000000000000058 /* WorkoutPlan.swift */,
 				10000000000000000000005A /* WeightEntry.swift */,
 				10000000000000000000005C /* WorkoutSession.swift */,
+				1000000000000000000000C0 /* WorkoutSessionRecord.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -241,6 +252,7 @@
 			isa = PBXGroup;
 			children = (
 				10000000000000000000008E /* HoyView.swift */,
+				1000000000000000000000C4 /* HoyDescansoView.swift */,
 			);
 			path = Home;
 			sourceTree = "<group>";
@@ -250,6 +262,8 @@
 			children = (
 				100000000000000000000098 /* SessionView.swift */,
 				10000000000000000000009A /* RestView.swift */,
+				1000000000000000000000C6 /* ConfirmDiscardSessionSheet.swift */,
+				1000000000000000000000C8 /* SessionSummaryView.swift */,
 			);
 			path = Session;
 			sourceTree = "<group>";
@@ -315,6 +329,7 @@
 				100000000000000000000064 /* WeightServiceProtocol.swift */,
 				1000000000000000000000A2 /* FirestoreService.swift */,
 				100000000000000000000066 /* WorkoutSessionServiceProtocol.swift */,
+				1000000000000000000000C2 /* FirestoreWorkoutSessionService.swift */,
 				100000000000000000000068 /* ServiceContainer.swift */,
 			);
 			path = Services;
@@ -488,6 +503,11 @@
 				100000000000000000000099 /* SessionView.swift in Sources */,
 				10000000000000000000009B /* RestView.swift in Sources */,
 				10000000000000000000009D /* MainTabView.swift in Sources */,
+				1000000000000000000000C1 /* WorkoutSessionRecord.swift in Sources */,
+				1000000000000000000000C3 /* FirestoreWorkoutSessionService.swift in Sources */,
+				1000000000000000000000C5 /* HoyDescansoView.swift in Sources */,
+				1000000000000000000000C7 /* ConfirmDiscardSessionSheet.swift in Sources */,
+				1000000000000000000000C9 /* SessionSummaryView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
