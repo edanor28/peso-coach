@@ -38,7 +38,7 @@ jobs:
         if: ${{ inputs.generate_ipa }}
         run: |
           # Localizar producto compilado
-          BUILD_DIR=$(xcodebuild -scheme PesoCoach -configuration Release -showBuildSettings | grep -m 1 " TARGET_BUILD_DIR =" | awk '{print $3}')
+          BUILD_DIR=$(xcodebuild -scheme PesoCoach -destination 'generic/platform=iOS' -configuration Release -showBuildSettings | grep -m 1 " TARGET_BUILD_DIR =" | awk -F ' = ' '{print $2}')
           echo "Build dir: $BUILD_DIR"
           
           mkdir -p build/Payload
