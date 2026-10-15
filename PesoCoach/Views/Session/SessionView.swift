@@ -38,15 +38,9 @@ struct SessionView: View {
     }
     
     var body: some View {
-        ZStack {
-            AmbientBackground(
-                topSpotOffset: CGSize(width: -100, height: -280),
-                bottomSpotOffset: CGSize(width: 100, height: 260)
-            )
-            
-            VStack(alignment: .leading, spacing: 18) {
-                // Barra superior
-                HStack {
+        VStack(alignment: .leading, spacing: 18) {
+            // Barra superior
+            HStack {
                     Button {
                         isShowingDiscardSheet = true
                     } label: {
@@ -84,7 +78,7 @@ struct SessionView: View {
                     .padding(.vertical, 6)
                     .background(Color.white.opacity(0.08), in: Capsule())
                 }
-                .padding(.top, 16)
+                .padding(.top, 12)
                 
                 // Segmentos de progreso de ejercicios
                 ProgressSegments(totalSegments: workout.exercises.count, currentStep: currentExerciseIndex + 1)
@@ -162,8 +156,13 @@ struct SessionView: View {
                 .padding(.bottom, 24)
             }
             .padding(.horizontal, 20)
-        }
-        .onAppear {
+            .background {
+                AmbientBackground(
+                    topSpotOffset: CGSize(width: -100, height: -280),
+                    bottomSpotOffset: CGSize(width: 100, height: 260)
+                )
+            }
+            .onAppear {
             if !services.session.isSessionActive {
                 services.session.startSession(workout: workout)
             }

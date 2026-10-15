@@ -18,95 +18,97 @@ struct OnboardingStep2View: View {
     }
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            // Progreso
-            ProgressSegments(totalSegments: 3, currentStep: 2)
-                .padding(.top, 16)
-            
-            Text("PASO 2 DE 3")
-                .font(.labelTag)
-                .tracking(1.0)
-                .foregroundStyle(Palette.redText)
-            
-            // Titular
-            VStack(alignment: .leading, spacing: 6) {
-                SerifHeadline(text: "¿Desde dónde *empezamos?*")
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                // Progreso
+                ProgressSegments(totalSegments: 3, currentStep: 2)
+                    .padding(.top, 16)
                 
-                Text("Con estos datos calibramos el volumen y la intensidad.")
-                    .font(.bodyText)
-                    .foregroundStyle(Palette.textSecondary)
-            }
-            .padding(.bottom, 6)
-            
-            // Rejilla 2x2 de NumberCard
-            VStack(spacing: 12) {
-                HStack(spacing: 12) {
-                    NumberCard(
-                        title: "Peso actual",
-                        formattedValue: String(format: "%.1f", currentWeight).replacingOccurrences(of: ".", with: ","),
-                        unit: "kg",
-                        isSelected: activeCard == 0,
-                        onDecrement: { currentWeight = max(40, currentWeight - 0.5) },
-                        onIncrement: { currentWeight += 0.5 },
-                        onTap: { activeCard = 0 }
-                    )
+                Text("PASO 2 DE 3")
+                    .font(.labelTag)
+                    .tracking(1.0)
+                    .foregroundStyle(Palette.redText)
+                
+                // Titular
+                VStack(alignment: .leading, spacing: 6) {
+                    SerifHeadline(text: "¿Desde dónde *empezamos?*")
                     
-                    NumberCard(
-                        title: "Altura",
-                        formattedValue: "\(heightCm)",
-                        unit: "cm",
-                        isSelected: activeCard == 1,
-                        onDecrement: { heightCm = max(120, heightCm - 1) },
-                        onIncrement: { heightCm += 1 },
-                        onTap: { activeCard = 1 }
-                    )
+                    Text("Con estos datos calibramos el volumen y la intensidad.")
+                        .font(.bodyText)
+                        .foregroundStyle(Palette.textSecondary)
                 }
+                .padding(.bottom, 6)
                 
-                HStack(spacing: 12) {
-                    NumberCard(
-                        title: "Edad",
-                        formattedValue: "\(age)",
-                        unit: "años",
-                        isSelected: activeCard == 2,
-                        onDecrement: { age = max(16, age - 1) },
-                        onIncrement: { age += 1 },
-                        onTap: { activeCard = 2 }
-                    )
+                // Rejilla 2x2 de NumberCard
+                VStack(spacing: 12) {
+                    HStack(spacing: 12) {
+                        NumberCard(
+                            title: "Peso actual",
+                            formattedValue: String(format: "%.1f", currentWeight).replacingOccurrences(of: ".", with: ","),
+                            unit: "kg",
+                            isSelected: activeCard == 0,
+                            onDecrement: { currentWeight = max(40, currentWeight - 0.5) },
+                            onIncrement: { currentWeight += 0.5 },
+                            onTap: { activeCard = 0 }
+                        )
+                        
+                        NumberCard(
+                            title: "Altura",
+                            formattedValue: "\(heightCm)",
+                            unit: "cm",
+                            isSelected: activeCard == 1,
+                            onDecrement: { heightCm = max(120, heightCm - 1) },
+                            onIncrement: { heightCm += 1 },
+                            onTap: { activeCard = 1 }
+                        )
+                    }
                     
-                    NumberCard(
-                        title: "Peso objetivo",
-                        formattedValue: String(format: "%.1f", targetWeight).replacingOccurrences(of: ".", with: ","),
-                        unit: "kg",
-                        isSelected: activeCard == 3,
-                        onDecrement: { targetWeight = max(35, targetWeight - 0.5) },
-                        onIncrement: { targetWeight += 0.5 },
-                        onTap: { activeCard = 3 }
-                    )
+                    HStack(spacing: 12) {
+                        NumberCard(
+                            title: "Edad",
+                            formattedValue: "\(age)",
+                            unit: "años",
+                            isSelected: activeCard == 2,
+                            onDecrement: { age = max(16, age - 1) },
+                            onIncrement: { age += 1 },
+                            onTap: { activeCard = 2 }
+                        )
+                        
+                        NumberCard(
+                            title: "Peso objetivo",
+                            formattedValue: String(format: "%.1f", targetWeight).replacingOccurrences(of: ".", with: ","),
+                            unit: "kg",
+                            isSelected: activeCard == 3,
+                            onDecrement: { targetWeight = max(35, targetWeight - 0.5) },
+                            onIncrement: { targetWeight += 0.5 },
+                            onTap: { activeCard = 3 }
+                        )
+                    }
                 }
-            }
-            
-            // CoachTip con cálculo de ritmo saludable
-            CoachTip(
-                tip: "A 0,5 kg por semana tardarás unas \(estimatedWeeks) semanas en alcanzar tu meta con déficit moderado y sin efecto rebote."
-            )
-            .padding(.top, 4)
-            
-            Spacer()
-            
-            // Botones de acción
-            VStack(spacing: 12) {
-                Button("Continuar →") {
-                    onContinue()
-                }
-                .buttonStyle(.primaryButton)
                 
-                Button("Atrás") {
-                    onBack()
+                // CoachTip con cálculo de ritmo saludable
+                CoachTip(
+                    tip: "A 0,5 kg por semana tardarás unas \(estimatedWeeks) semanas en alcanzar tu meta con déficit moderado y sin efecto rebote."
+                )
+                .padding(.top, 4)
+                
+                // Botones de acción
+                VStack(spacing: 12) {
+                    Button("Continuar →") {
+                        onContinue()
+                    }
+                    .buttonStyle(.primaryButton)
+                    
+                    Button("Atrás") {
+                        onBack()
+                    }
+                    .buttonStyle(.secondaryButton)
                 }
-                .buttonStyle(.secondaryButton)
+                .padding(.top, 10)
+                .padding(.bottom, 24)
             }
-            .padding(.bottom, 16)
         }
+        .scrollIndicators(.hidden)
     }
 }
 

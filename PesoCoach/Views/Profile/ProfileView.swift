@@ -11,8 +11,8 @@ struct ProfileView: View {
     }
     
     @State private var isShowingDeleteAccountSheet: Bool = false
-    @State private var exportDataString: String?
-    @State private var isShowingShareSheet: Bool = false
+    @State private var isExporting: Bool = false
+    @State private var exportedItem: ExportFileItem?
     
     var body: some View {
         ScrollView {
@@ -97,13 +97,20 @@ struct ProfileView: View {
                                     .font(.system(size: 15, weight: .medium))
                                     .foregroundStyle(Palette.paper)
                                 Spacer()
-                                Image(systemName: "square.and.arrow.up")
-                                    .font(.system(size: 13))
-                                    .foregroundStyle(Palette.textTertiary)
+                                if isExporting {
+                                    ProgressView()
+                                        .scaleEffect(0.8)
+                                        .tint(Palette.redText)
+                                } else {
+                                    Image(systemName: "square.and.arrow.up")
+                                        .font(.system(size: 13))
+                                        .foregroundStyle(Palette.textTertiary)
+                                }
                             }
                             .padding(.vertical, 8)
                         }
                         .buttonStyle(.plain)
+                        .disabled(isExporting)
                         
                         MatteDivider()
                         
@@ -144,10 +151,30 @@ struct ProfileView: View {
                 }
                 .padding(.top, 8)
                 
-                // Espacio para la tab bar flotante
-                Spacer().frame(height: 90)
+                // Espaciador inferior mínimo para scroll limpio
+                Spacer().frame(height: 20)
             }
             .padding(.horizontal, 20)
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            Color.clear
+                .frame(height: 8)
+                .background {
+                    Rectangle()
+                        .fill(.ultraThinMaterial)
+                        .overlay {
+                            LinearGradient(
+                                colors: [
+                                    Palette.ink.opacity(0.95),
+                                    Palette.ink.opacity(0.50),
+                                    Palette.ink.opacity(0.0)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        }
+                        .ignoresSafeArea(edges: .top)
+                }
         }
         .sheet(isPresented: $isShowingDeleteAccountSheet) {
             ConfirmDeleteAccountSheet(
@@ -167,18 +194,28 @@ struct ProfileView: View {
                 }
             )
         }
-        .sheet(isPresented: $isShowingShareSheet) {
-            if let exportString = exportDataString {
-                ShareSheet(items: [exportString])
-            }
+        .sheet(item: $exportedItem) { item in
+            ShareSheet(items: [item.url])
         }
     }
     
     private func exportUserData() {
+        guard !isExporting else { return }
+        isExporting = true
         Task {
-            if let json = try? await services.auth.exportUserData() {
-                self.exportDataString = json
-                self.isShowingShareSheet = true
+            do {
+                let json = try await services.auth.exportUserData()
+                let tempDir = FileManager.default.temporaryDirectory
+                let fileURL = tempDir.appendingPathComponent("PesoCoach_MisDatos_RGPD.json")
+                try json.write(to: fileURL, atomically: true, encoding: .utf8)
+                await MainActor.run {
+                    self.isExporting = false
+                    self.exportedItem = ExportFileItem(url: fileURL)
+                }
+            } catch {
+                await MainActor.run {
+                    self.isExporting = false
+                }
             }
         }
     }
@@ -230,6 +267,11 @@ struct ProfileView: View {
         AmbientBackground()
         ProfileView(onSignOut: {})
     }
+}
+
+struct ExportFileItem: Identifiable {
+    let id = UUID()
+    let url: URL
 }
 
 struct ShareSheet: UIViewControllerRepresentable {

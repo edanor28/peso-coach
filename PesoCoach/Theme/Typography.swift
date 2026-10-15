@@ -64,22 +64,18 @@ struct SerifHeadline: View {
         // Separa partes marcadas con asterisco para cursiva
         let parts = parseHighlightedText(text)
         
-        HStack(alignment: .firstTextBaseline, spacing: 0) {
-            ForEach(0..<parts.count, id: \.self) { index in
-                let part = parts[index]
-                if part.isHighlighted {
-                    Text(part.content)
-                        .font(.screenHeadlineItalic(size: size))
-                        .foregroundStyle(highlightColor)
-                } else {
-                    Text(part.content)
-                        .font(.screenHeadline(size: size))
-                        .foregroundStyle(textColor)
-                }
-            }
+        parts.reduce(Text("")) { accumulated, part in
+            let font: Font = part.isHighlighted ? .screenHeadlineItalic(size: size) : .screenHeadline(size: size)
+            let color: Color = part.isHighlighted ? highlightColor : textColor
+            return accumulated + Text(part.content)
+                .font(font)
+                .foregroundColor(color)
         }
         .tracking(-0.5)
         .lineSpacing(4)
+        .lineLimit(2)
+        .minimumScaleFactor(0.85)
+        .fixedSize(horizontal: false, vertical: true)
     }
     
     private struct TextPart {

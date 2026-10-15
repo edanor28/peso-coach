@@ -107,10 +107,30 @@ struct PlanView: View {
                 .buttonStyle(.secondaryButton)
                 .padding(.top, 6)
                 
-                // Espacio para la tab bar flotante
-                Spacer().frame(height: 90)
+                // Espaciador inferior mínimo para scroll limpio
+                Spacer().frame(height: 20)
             }
             .padding(.horizontal, 20)
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            Color.clear
+                .frame(height: 8)
+                .background {
+                    Rectangle()
+                        .fill(.ultraThinMaterial)
+                        .overlay {
+                            LinearGradient(
+                                colors: [
+                                    Palette.ink.opacity(0.95),
+                                    Palette.ink.opacity(0.50),
+                                    Palette.ink.opacity(0.0)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        }
+                        .ignoresSafeArea(edges: .top)
+                }
         }
         .onAppear {
             if let current = services.plan.currentPlan {

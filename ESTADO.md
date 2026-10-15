@@ -58,11 +58,22 @@
 
 - Primera compilación en Xcode 16 vía GitHub Actions completada y .ipa generado como artefacto descargable.
 - Sideloading e instalación exitosa del `.ipa` sin firmar mediante AltStore / SideStore en el iPhone físico personal del usuario.
+- **Sprint 1 — Bloque A (A1 a A10 de REVISION-BUILD-1.md) completado y verificado:**
+  - **A1:** `AmbientBackground` encapsulado en `GeometryReader` con `.clipped()`, asegurando que los círculos de 440 pt no ensanchen el layout. Todas las pantallas raíz aplican el fondo en `.background` y respetan `.padding(.horizontal, 20)`.
+  - **A2:** Titulares `Instrument Serif` protegidos de colisiones con la Dynamic Island mediante `.safeAreaInset(edge: .top)` con degradado y `.ultraThinMaterial` en `HoyView`, `HoyDescansoView`, `PlanView`, `ProgressView` y `ProfileView` (sin usar `.navigationTitle`).
+  - **A3 & C8:** `FloatingTabBar` reposicionado dentro de `.safeAreaInset(edge: .bottom)` en `MainTabView` con degradado `Palette.ink`, evitando solapamientos al final de los `ScrollView`.
+  - **A4:** Truncados `...` eliminados por completo: `SerifHeadline` refactorizado con concatenación de `Text` multilínea, `minimumScaleFactor(0.85)` y `fixedSize(horizontal: false, vertical: true)`; `CoachTip`, `ConfirmDeleteAccountSheet` y `ConfirmDiscardSessionSheet` con `lineLimit(nil)`.
+  - **A5:** Márgenes y safe area superior corregidos en `SessionView` y `RestView` (`.padding(.top, 12)` y `.padding(.horizontal, 20)`).
+  - **A6:** `DayStrip` con 7 cápsulas flexibles (`maxWidth: .infinity, minHeight: 78`) en `HStack(spacing: 8)` sin cortar la "D".
+  - **A7:** Paso 3 de Onboarding adaptado a `ScrollView` vertical, botones fijados abajo con `.safeAreaInset(edge: .bottom)` y botón "Atrás" como enlace de texto ligero (`Palette.textSecondary`).
+  - **A8:** `AuthView` optimizado para teclado: `ScrollView` interactivo, `@FocusState` entre email y password, submit labels `.next`/`.go` y flags de autocorrección/tipo de teclado.
+  - **A9:** Eliminada vista fantasma "Tu peso 7 kg 8" y fondos transparentes en transiciones de `ContentView` y `GeneratingPlanView` mediante IDs únicos por flujo y bases opacas `Palette.ink`.
+  - **A10:** Hoja modal de exportación RGPD en `ProfileView` corregida mediante generación asíncrona de archivo temporal JSON, spinner de actividad y presentación exclusiva vía `.sheet(item: $exportedItem)`.
 
 ## Qué no existe todavía
 
-- Ajustes visuales finos tras el primer feedback de uso real en dispositivo físico.
-- Verificación del coste de renderizado del blur y contraste de materiales en uso diario prolongado.
+- Bloque B de `REVISION-BUILD-1.md`: Sincronización de servicios, estado reactivo, coherencia de fechas, datos de usuario entre pestañas y validaciones del onboarding.
+- Bloque C de `REVISION-BUILD-1.md`: Ajustes visuales finos y tokens de `guia-diseño.md` (opacidad de tarjetas, escala de componentes y microinteracciones).
 
 ## Decisiones tomadas
 
@@ -76,4 +87,4 @@
 
 ## Siguiente
 
-Revisión del feedback del usuario tras la primera ejecución en su iPhone físico: ajustes visuales, ergonomía de interacción, contraste del cristal y mejoras detectadas.
+Ejecución del Sprint 2: Bloque B de `REVISION-BUILD-1.md` (Sincronización de Servicios, Estado Reactivo y Lógica B1–B15).

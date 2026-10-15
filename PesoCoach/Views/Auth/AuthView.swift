@@ -11,149 +11,228 @@ struct AuthView: View {
     @State private var isLoading: Bool = false
     @State private var errorMessage: String? = nil
     
+    @FocusState private var focusedField: AuthField?
+    
+    private enum AuthField: Hashable {
+        case email
+        case password
+    }
+    
     var onLoginSuccess: () -> Void
     
     var body: some View {
-        ZStack {
+        ScrollView {
+            VStack(spacing: 28) {
+                // Logo y Marca
+                HStack(spacing: 8) {
+                    ZStack {
+                        Circle()
+                            .fill(
+                                LinearGradient(
+                                    colors: [Palette.redHi, Palette.burgundy],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                            .frame(width: 32, height: 32)
+                        
+                        Image(systemName: "flame.fill")
+                            .font(.system(size: 16))
+                            .foregroundStyle(.white)
+                    }
+                    
+                    Text("PesoCoach")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(Palette.paper)
+                }
+                .padding(.top, 40)
+                
+                // Titular de pantalla
+                VStack(spacing: 8) {
+                    SerifHeadline(text: "Entrena a *tu ritmo.*")
+                    
+                    Text("Planes que se adaptan a tu semana real.\nSin prisas, sin culpa.")
+                        .font(.bodyText)
+                        .foregroundStyle(Palette.textSecondary)
+                        .multilineTextAlignment(.center)
+                        .lineSpacing(3)
+                }
+                
+                // Tarjeta de cristal con formulario
+                VStack(spacing: 20) {
+                    // Selector Entrar / Crear cuenta
+                    HStack(spacing: 4) {
+                        tabSelectorButton("Entrar", active: !isSignUp) {
+                            isSignUp = false
+                        }
+                        tabSelectorButton("Crear cuenta", active: isSignUp) {
+                            isSignUp = true
+                        }
+                    }
+                    .padding(4)
+                    .background(Color.white.opacity(0.06), in: Capsule())
+                    
+                    // Campos
+                    VStack(alignment: .leading, spacing: 14) {
+                        // Campo Correo Electrónico
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("CORREO ELECTRÓNICO")
+                                .font(.labelTag)
+                                .tracking(0.8)
+                                .foregroundStyle(Palette.textSecondary)
+                            
+                            HStack(spacing: 12) {
+                                Image(systemName: "envelope")
+                                    .font(.system(size: 15))
+                                    .foregroundStyle(Palette.textSecondary)
+                                    .frame(width: 20)
+                                
+                                TextField("tu@email.com", text: $email)
+                                    .font(.bodyText)
+                                    .foregroundStyle(Palette.paper)
+                                    .keyboardType(.emailAddress)
+                                    .textContentType(.emailAddress)
+                                    .autocorrectionDisabled(true)
+                                    .textInputAutocapitalization(.never)
+                                    .focused($focusedField, equals: .email)
+                                    .submitLabel(.next)
+                                    .onSubmit {
+                                        focusedField = .password
+                                    }
+                            }
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 14)
+                            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 16)
+                                    .strokeBorder(focusedField == .email ? Palette.redText.opacity(0.6) : Color.white.opacity(0.12), lineWidth: 1)
+                            }
+                        }
+                        
+                        // Campo Contraseña
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("CONTRASEÑA")
+                                .font(.labelTag)
+                                .tracking(0.8)
+                                .foregroundStyle(Palette.textSecondary)
+                            
+                            HStack(spacing: 12) {
+                                Image(systemName: "lock")
+                                    .font(.system(size: 15))
+                                    .foregroundStyle(Palette.textSecondary)
+                                    .frame(width: 20)
+                                
+                                if isPasswordVisible {
+                                    TextField("Mínimo 8 caracteres", text: $password)
+                                        .font(.bodyText)
+                                        .foregroundStyle(Palette.paper)
+                                        .autocorrectionDisabled(true)
+                                        .textInputAutocapitalization(.never)
+                                        .focused($focusedField, equals: .password)
+                                        .submitLabel(.go)
+                                        .onSubmit {
+                                            handleAuthAction()
+                                        }
+                                } else {
+                                    SecureField("Mínimo 8 caracteres", text: $password)
+                                        .font(.bodyText)
+                                        .foregroundStyle(Palette.paper)
+                                        .textContentType(isSignUp ? .newPassword : .password)
+                                        .focused($focusedField, equals: .password)
+                                        .submitLabel(.go)
+                                        .onSubmit {
+                                            handleAuthAction()
+                                        }
+                                }
+                                
+                                Button {
+                                    isPasswordVisible.toggle()
+                                } label: {
+                                    Image(systemName: isPasswordVisible ? "eye.slash" : "eye")
+                                        .font(.system(size: 14))
+                                        .foregroundStyle(Palette.textSecondary)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 14)
+                            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 16)
+                                    .strokeBorder(focusedField == .password ? Palette.redText.opacity(0.6) : Color.white.opacity(0.12), lineWidth: 1)
+                            }
+                        }
+                    }
+                    
+                    // Olvidaste contraseña
+                    if !isSignUp {
+                        HStack {
+                            Spacer()
+                            Button("¿Olvidaste tu contraseña?") {}
+                                .font(.captionText)
+                                .foregroundStyle(Palette.redText)
+                        }
+                    }
+                    
+                    if let error = errorMessage {
+                        HStack(spacing: 6) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .font(.system(size: 12))
+                            Text(error)
+                                .font(.captionText)
+                        }
+                        .foregroundStyle(Palette.redText)
+                        .padding(.top, 2)
+                    }
+                    
+                    // Botón primario
+                    Button {
+                        handleAuthAction()
+                    } label: {
+                        if isLoading {
+                            ProgressView()
+                                .tint(.white)
+                        } else {
+                            Text(isSignUp ? "Crear cuenta" : "Entrar")
+                        }
+                    }
+                    .buttonStyle(.primaryButton)
+                    .disabled(isLoading)
+                }
+                .glassCard(cornerRadius: 28, padding: 22)
+                
+                // Botón Continuar con Apple
+                Button {
+                    handleAppleSignIn()
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "apple.logo")
+                            .font(.system(size: 18, weight: .semibold))
+                        Text("Continuar con Apple")
+                            .font(.buttonText)
+                    }
+                    .foregroundStyle(Palette.ink)
+                    .padding(.vertical, 16)
+                    .frame(maxWidth: .infinity)
+                    .background(Palette.paper, in: Capsule())
+                }
+                
+                // Aviso legal
+                Text("Al continuar aceptas los Términos de uso y la Política de privacidad.")
+                    .font(.captionText)
+                    .foregroundStyle(Palette.textTertiary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 20)
+            }
+            .padding(.horizontal, 20)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background {
             AmbientBackground(
                 topSpotOffset: CGSize(width: -100, height: -280),
                 bottomSpotOffset: CGSize(width: 120, height: 280)
             )
-            
-            ScrollView {
-                VStack(spacing: 28) {
-                    // Logo y Marca
-                    HStack(spacing: 8) {
-                        ZStack {
-                            Circle()
-                                .fill(
-                                    LinearGradient(
-                                        colors: [Palette.redHi, Palette.burgundy],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
-                                .frame(width: 32, height: 32)
-                            
-                            Image(systemName: "flame.fill")
-                                .font(.system(size: 16))
-                                .foregroundStyle(.white)
-                        }
-                        
-                        Text("PesoCoach")
-                            .font(.system(size: 18, weight: .bold))
-                            .foregroundStyle(Palette.paper)
-                    }
-                    .padding(.top, 40)
-                    
-                    // Titular de pantalla
-                    VStack(spacing: 8) {
-                        SerifHeadline(text: "Entrena a *tu ritmo.*")
-                        
-                        Text("Planes que se adaptan a tu semana real.\nSin prisas, sin culpa.")
-                            .font(.bodyText)
-                            .foregroundStyle(Palette.textSecondary)
-                            .multilineTextAlignment(.center)
-                            .lineSpacing(3)
-                    }
-                    
-                    // Tarjeta de cristal con formulario
-                    VStack(spacing: 20) {
-                        // Selector Entrar / Crear cuenta
-                        HStack(spacing: 4) {
-                            tabSelectorButton("Entrar", active: !isSignUp) {
-                                isSignUp = false
-                            }
-                            tabSelectorButton("Crear cuenta", active: isSignUp) {
-                                isSignUp = true
-                            }
-                        }
-                        .padding(4)
-                        .background(Color.white.opacity(0.06), in: Capsule())
-                        
-                        // Campos
-                        VStack(alignment: .leading, spacing: 14) {
-                            formField(
-                                label: "CORREO ELECTRÓNICO",
-                                icon: "envelope",
-                                placeholder: "tu@email.com",
-                                text: $email,
-                                isSecure: false
-                            )
-                            
-                            formField(
-                                label: "CONTRASEÑA",
-                                icon: "lock",
-                                placeholder: "Mínimo 8 caracteres",
-                                text: $password,
-                                isSecure: !isPasswordVisible,
-                                showEyeToggle: true
-                            )
-                        }
-                        
-                        // Olvidaste contraseña
-                        if !isSignUp {
-                            HStack {
-                                Spacer()
-                                Button("¿Olvidaste tu contraseña?") {}
-                                    .font(.captionText)
-                                    .foregroundStyle(Palette.redText)
-                            }
-                        }
-                        
-                        if let error = errorMessage {
-                            HStack(spacing: 6) {
-                                Image(systemName: "exclamationmark.triangle.fill")
-                                    .font(.system(size: 12))
-                                Text(error)
-                                    .font(.captionText)
-                            }
-                            .foregroundStyle(Palette.redText)
-                            .padding(.top, 2)
-                        }
-                        
-                        // Botón primario
-                        Button {
-                            handleAuthAction()
-                        } label: {
-                            if isLoading {
-                                ProgressView()
-                                    .tint(.white)
-                            } else {
-                                Text(isSignUp ? "Crear cuenta" : "Entrar")
-                            }
-                        }
-                        .buttonStyle(.primaryButton)
-                        .disabled(isLoading)
-                    }
-                    .glassCard(cornerRadius: 28, padding: 22)
-                    
-                    // Botón Continuar con Apple
-                    Button {
-                        handleAppleSignIn()
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "apple.logo")
-                                .font(.system(size: 18, weight: .semibold))
-                            Text("Continuar con Apple")
-                                .font(.buttonText)
-                        }
-                        .foregroundStyle(Palette.ink)
-                        .padding(.vertical, 16)
-                        .frame(maxWidth: .infinity)
-                        .background(Palette.paper, in: Capsule())
-                    }
-                    
-                    // Aviso legal
-                    Text("Al continuar aceptas los Términos de uso y la Política de privacidad.")
-                        .font(.captionText)
-                        .foregroundStyle(Palette.textTertiary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 20)
-                        .padding(.bottom, 20)
-                }
-                .padding(.horizontal, 20)
-            }
         }
     }
     
@@ -174,59 +253,6 @@ struct AuthView: View {
                 }
         }
         .buttonStyle(.plain)
-    }
-    
-    private func formField(
-        label: String,
-        icon: String,
-        placeholder: String,
-        text: Binding<String>,
-        isSecure: Bool,
-        showEyeToggle: Bool = false
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label)
-                .font(.labelTag)
-                .tracking(0.8)
-                .foregroundStyle(Palette.textSecondary)
-            
-            HStack(spacing: 12) {
-                Image(systemName: icon)
-                    .font(.system(size: 15))
-                    .foregroundStyle(Palette.textSecondary)
-                    .frame(width: 20)
-                
-                if isSecure {
-                    SecureField(placeholder, text: text)
-                        .font(.bodyText)
-                        .foregroundStyle(Palette.paper)
-                } else {
-                    TextField(placeholder, text: text)
-                        .font(.bodyText)
-                        .foregroundStyle(Palette.paper)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
-                }
-                
-                if showEyeToggle {
-                    Button {
-                        isPasswordVisible.toggle()
-                    } label: {
-                        Image(systemName: isPasswordVisible ? "eye.slash" : "eye")
-                            .font(.system(size: 14))
-                            .foregroundStyle(Palette.textSecondary)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 14)
-            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
-            .overlay {
-                RoundedRectangle(cornerRadius: 16)
-                    .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
-            }
-        }
     }
     
     private func handleAuthAction() {

@@ -10,37 +10,46 @@ struct MainTabView: View {
     var onSignOut: () -> Void
     
     var body: some View {
-        ZStack(alignment: .bottom) {
-            // Fondo ambiental persistente en toda la app principal
+        Group {
+            switch selectedTab {
+            case .hoy:
+                HoyView(
+                    onStartWorkout: onStartWorkout,
+                    onNavigateToPlan: {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            selectedTab = .plan
+                        }
+                    }
+                )
+            case .plan:
+                PlanView(onRegeneratePlan: onRegeneratePlan)
+            case .progreso:
+                ProgressView()
+            case .perfil:
+                ProfileView(onSignOut: onSignOut)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            FloatingTabBar(selectedTab: $selectedTab)
+                .background {
+                    LinearGradient(
+                        colors: [
+                            Palette.ink.opacity(0.0),
+                            Palette.ink.opacity(0.65),
+                            Palette.ink.opacity(0.85)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .ignoresSafeArea(edges: .bottom)
+                }
+        }
+        .background {
             AmbientBackground(
                 topSpotOffset: CGSize(width: -120, height: -300),
                 bottomSpotOffset: CGSize(width: 110, height: 260)
             )
-            
-            // Contenido de la pestaña activa
-            Group {
-                switch selectedTab {
-                case .hoy:
-                    HoyView(
-                        onStartWorkout: onStartWorkout,
-                        onNavigateToPlan: {
-                            withAnimation(.easeInOut(duration: 0.2)) {
-                                selectedTab = .plan
-                            }
-                        }
-                    )
-                case .plan:
-                    PlanView(onRegeneratePlan: onRegeneratePlan)
-                case .progreso:
-                    ProgressView()
-                case .perfil:
-                    ProfileView(onSignOut: onSignOut)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            
-            // Tab Bar flotante de cristal
-            FloatingTabBar(selectedTab: $selectedTab)
         }
     }
 }

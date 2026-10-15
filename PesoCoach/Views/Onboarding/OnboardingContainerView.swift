@@ -18,52 +18,51 @@ struct OnboardingContainerView: View {
     var onGoToAuth: () -> Void
     
     var body: some View {
-        ZStack {
+        VStack {
+            switch currentStep {
+            case 1:
+                OnboardingStep1View(
+                    selectedGoal: $goal,
+                    onContinue: {
+                        withAnimation(.easeInOut(duration: 0.25)) { currentStep = 2 }
+                    },
+                    onGoToAuth: onGoToAuth
+                )
+            case 2:
+                OnboardingStep2View(
+                    currentWeight: $currentWeight,
+                    heightCm: $heightCm,
+                    age: $age,
+                    targetWeight: $targetWeight,
+                    onContinue: {
+                        withAnimation(.easeInOut(duration: 0.25)) { currentStep = 3 }
+                    },
+                    onBack: {
+                        withAnimation(.easeInOut(duration: 0.25)) { currentStep = 1 }
+                    }
+                )
+            case 3:
+                OnboardingStep3View(
+                    daysPerWeek: $daysPerWeek,
+                    experienceLevel: $experienceLevel,
+                    selectedEquipment: $selectedEquipment,
+                    onCreatePlan: {
+                        finishOnboarding()
+                    },
+                    onBack: {
+                        withAnimation(.easeInOut(duration: 0.25)) { currentStep = 2 }
+                    }
+                )
+            default:
+                EmptyView()
+            }
+        }
+        .padding(.horizontal, 20)
+        .background {
             AmbientBackground(
                 topSpotOffset: CGSize(width: -120, height: -300),
                 bottomSpotOffset: CGSize(width: 100, height: 260)
             )
-            
-            VStack {
-                switch currentStep {
-                case 1:
-                    OnboardingStep1View(
-                        selectedGoal: $goal,
-                        onContinue: {
-                            withAnimation(.easeInOut(duration: 0.25)) { currentStep = 2 }
-                        },
-                        onGoToAuth: onGoToAuth
-                    )
-                case 2:
-                    OnboardingStep2View(
-                        currentWeight: $currentWeight,
-                        heightCm: $heightCm,
-                        age: $age,
-                        targetWeight: $targetWeight,
-                        onContinue: {
-                            withAnimation(.easeInOut(duration: 0.25)) { currentStep = 3 }
-                        },
-                        onBack: {
-                            withAnimation(.easeInOut(duration: 0.25)) { currentStep = 1 }
-                        }
-                    )
-                case 3:
-                    OnboardingStep3View(
-                        daysPerWeek: $daysPerWeek,
-                        experienceLevel: $experienceLevel,
-                        selectedEquipment: $selectedEquipment,
-                        onCreatePlan: {
-                            finishOnboarding()
-                        },
-                        onBack: {
-                            withAnimation(.easeInOut(duration: 0.25)) { currentStep = 2 }
-                        }
-                    )
-                default:
-                    EmptyView()
-                }
-            }
-            .padding(.horizontal, 20)
         }
     }
     

@@ -18,15 +18,9 @@ struct RestView: View {
     }
     
     var body: some View {
-        ZStack {
-            AmbientBackground(
-                topSpotOffset: CGSize(width: 80, height: -240),
-                bottomSpotOffset: CGSize(width: -100, height: 260)
-            )
-            
-            VStack(spacing: 20) {
-                // Barra superior
-                HStack {
+        VStack(spacing: 20) {
+            // Barra superior
+            HStack {
                     Button(action: onClose) {
                         Image(systemName: "xmark")
                             .font(.system(size: 15, weight: .bold))
@@ -61,7 +55,7 @@ struct RestView: View {
                     .padding(.vertical, 6)
                     .background(Color.white.opacity(0.08), in: Capsule())
                 }
-                .padding(.top, 16)
+                .padding(.top, 12)
                 
                 // Progreso de ejercicios
                 ProgressSegments(
@@ -146,12 +140,17 @@ struct RestView: View {
                 .padding(.bottom, 24)
             }
             .padding(.horizontal, 20)
-        }
-        .onChange(of: services.session.isResting) { _, isResting in
-            if !isResting {
-                onRestFinished()
+            .background {
+                AmbientBackground(
+                    topSpotOffset: CGSize(width: 80, height: -240),
+                    bottomSpotOffset: CGSize(width: -100, height: 260)
+                )
             }
-        }
+            .onChange(of: services.session.isResting) { _, isResting in
+                if !isResting {
+                    onRestFinished()
+                }
+            }
     }
 }
 

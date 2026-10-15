@@ -15,31 +15,27 @@ struct ConfirmDeleteAccountSheet: View {
     }
     
     var body: some View {
-        ZStack {
-            AmbientBackground(
-                topSpotOffset: CGSize(width: -60, height: -140),
-                bottomSpotOffset: CGSize(width: 60, height: 140)
-            )
+        VStack(spacing: 20) {
+            // Asa superior de arrastre
+            Capsule()
+                .fill(Color.white.opacity(0.20))
+                .frame(width: 38, height: 5)
+                .padding(.top, 14)
             
-            VStack(spacing: 20) {
-                // Asa superior de arrastre
-                Capsule()
-                    .fill(Color.white.opacity(0.20))
-                    .frame(width: 38, height: 5)
-                    .padding(.top, 14)
-                
-                Spacer().frame(height: 6)
-                
-                // Titular serif
-                SerifHeadline(text: "Eliminar *tu cuenta*", size: 36)
-                
-                // Texto explicativo de consecuencias
-                Text("Se borrarán de forma inmediata tu perfil, planes semanales, sesiones registradas e historial de peso. Esta acción es definitiva y no se puede deshacer.")
-                    .font(.bodyText)
-                    .foregroundStyle(Palette.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(3)
-                    .padding(.horizontal, 14)
+            Spacer().frame(height: 6)
+            
+            // Titular serif
+            SerifHeadline(text: "Eliminar *tu cuenta*", size: 36)
+            
+            // Texto explicativo de consecuencias
+            Text("Se borrarán de forma inmediata tu perfil, planes semanales, sesiones registradas e historial de peso. Esta acción es definitiva y no se puede deshacer.")
+                .font(.bodyText)
+                .foregroundStyle(Palette.textSecondary)
+                .multilineTextAlignment(.center)
+                .lineSpacing(3)
+                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 14)
                 
                 // Campo de texto de confirmación
                 VStack(alignment: .leading, spacing: 8) {
@@ -103,8 +99,13 @@ struct ConfirmDeleteAccountSheet: View {
                     .buttonStyle(.plain)
                 }
                 .padding(.bottom, 20)
-            }
-            .padding(.horizontal, 20)
+        }
+        .padding(.horizontal, 20)
+        .background {
+            AmbientBackground(
+                topSpotOffset: CGSize(width: -60, height: -140),
+                bottomSpotOffset: CGSize(width: 60, height: 140)
+            )
         }
         .presentationDetents([.fraction(0.68), .large])
         .presentationDragIndicator(.hidden)

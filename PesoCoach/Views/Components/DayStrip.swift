@@ -33,22 +33,22 @@ struct DayStrip: View {
                                     .foregroundStyle(Palette.redText)
                             } else if isRest {
                                 Image(systemName: "moon.fill")
-                                    .font(.system(size: 10))
+                                    .font(.system(size: 11))
                                     .foregroundStyle(Palette.textTertiary)
                             } else if isToday {
                                 Circle()
                                     .fill(Palette.redHi)
-                                    .frame(width: 6, height: 6)
+                                    .frame(width: 7, height: 7)
                             } else {
                                 Circle()
-                                    .fill(Color.white.opacity(0.20))
-                                    .frame(width: 5, height: 5)
+                                    .fill(Color.white.opacity(0.28))
+                                    .frame(width: 6, height: 6)
                             }
                         }
                         .frame(height: 14)
                     }
                     .frame(maxWidth: .infinity)
-                    .frame(height: 64)
+                    .frame(minHeight: 78)
                     .background {
                         if isSelected {
                             RoundedRectangle(cornerRadius: 18, style: .continuous)

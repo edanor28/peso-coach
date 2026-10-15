@@ -13,31 +13,27 @@ struct ConfirmDiscardSessionSheet: View {
     var onDiscard: () -> Void
     
     var body: some View {
-        ZStack {
-            AmbientBackground(
-                topSpotOffset: CGSize(width: -60, height: -140),
-                bottomSpotOffset: CGSize(width: 60, height: 140)
-            )
+        VStack(spacing: 22) {
+            // Asa de arrastre superior
+            Capsule()
+                .fill(Color.white.opacity(0.20))
+                .frame(width: 38, height: 5)
+                .padding(.top, 14)
             
-            VStack(spacing: 22) {
-                // Asa de arrastre superior
-                Capsule()
-                    .fill(Color.white.opacity(0.20))
-                    .frame(width: 38, height: 5)
-                    .padding(.top, 14)
-                
-                Spacer().frame(height: 10)
-                
-                // Titular serif
-                SerifHeadline(text: "¿Dejar la *sesión?*", size: 38)
-                
-                // Descripción explicativa
-                Text("Llevas \(elapsedMinutes) minutos y \(completedSets) series completadas de \(workoutTitle). ¿Qué quieres hacer con el progreso de hoy?")
-                    .font(.bodyText)
-                    .foregroundStyle(Palette.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(4)
-                    .padding(.horizontal, 16)
+            Spacer().frame(height: 10)
+            
+            // Titular serif
+            SerifHeadline(text: "¿Dejar la *sesión?*", size: 38)
+            
+            // Descripción explicativa
+            Text("Llevas \(elapsedMinutes) minutos y \(completedSets) series completadas de \(workoutTitle). ¿Qué quieres hacer con el progreso de hoy?")
+                .font(.bodyText)
+                .foregroundStyle(Palette.textSecondary)
+                .multilineTextAlignment(.center)
+                .lineSpacing(4)
+                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 16)
                 
                 Spacer()
                 
@@ -68,8 +64,13 @@ struct ConfirmDiscardSessionSheet: View {
                     .buttonStyle(.destructiveButton)
                 }
                 .padding(.bottom, 24)
-            }
-            .padding(.horizontal, 20)
+        }
+        .padding(.horizontal, 20)
+        .background {
+            AmbientBackground(
+                topSpotOffset: CGSize(width: -60, height: -140),
+                bottomSpotOffset: CGSize(width: 60, height: 140)
+            )
         }
         .presentationDetents([.fraction(0.55), .medium])
         .presentationDragIndicator(.hidden)

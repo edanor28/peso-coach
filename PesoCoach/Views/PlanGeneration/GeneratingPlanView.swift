@@ -15,7 +15,7 @@ struct GeneratingPlanView: View {
     var onPlanReady: () -> Void
     
     var body: some View {
-        ZStack {
+        Group {
             if hasError {
                 PlanGenerationErrorView(
                     onRetry: {
@@ -35,11 +35,6 @@ struct GeneratingPlanView: View {
                 )
                 .transition(.opacity)
             } else {
-                AmbientBackground(
-                    topSpotOffset: CGSize(width: -100, height: -260),
-                    bottomSpotOffset: CGSize(width: 90, height: 240)
-                )
-                
                 VStack(alignment: .leading, spacing: 22) {
                     // Etiqueta superior
                     Text("ÚLTIMO PASO")
@@ -135,6 +130,12 @@ struct GeneratingPlanView: View {
             }
             .padding(.horizontal, 20)
         }
+    }
+    .background {
+        AmbientBackground(
+            topSpotOffset: CGSize(width: -100, height: -260),
+            bottomSpotOffset: CGSize(width: 90, height: 240)
+        )
     }
     .onAppear {
         simulatePlanGeneration()

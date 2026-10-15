@@ -156,21 +156,37 @@ struct OnboardingStep3View: View {
                         }
                     }
                 }
-                .padding(.bottom, 10)
-                
-                // Botones
-                VStack(spacing: 12) {
-                    Button("Crear mi plan") {
-                        onCreatePlan()
-                    }
-                    .buttonStyle(.primaryButton)
-                    
-                    Button("Atrás") {
-                        onBack()
-                    }
-                    .buttonStyle(.secondaryButton)
+                .padding(.bottom, 16)
+            }
+        }
+        .scrollIndicators(.hidden)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 12) {
+                Button("Crear mi plan") {
+                    onCreatePlan()
                 }
-                .padding(.bottom, 24)
+                .buttonStyle(.primaryButton)
+                
+                Button("Atrás") {
+                    onBack()
+                }
+                .font(.bodyMedium)
+                .foregroundStyle(Palette.textSecondary)
+                .frame(minHeight: 44)
+            }
+            .padding(.top, 12)
+            .padding(.bottom, 16)
+            .background {
+                LinearGradient(
+                    colors: [
+                        Palette.ink.opacity(0.0),
+                        Palette.ink.opacity(0.85),
+                        Palette.ink
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea(edges: .bottom)
             }
         }
     }
