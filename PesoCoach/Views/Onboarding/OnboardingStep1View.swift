@@ -33,7 +33,9 @@ struct OnboardingStep1View: View {
                     let isSelected = selectedGoal == goal
                     
                     Button {
-                        selectedGoal = goal
+                        withAnimation(.easeOut(duration: 0.18)) {
+                            selectedGoal = goal
+                        }
                     } label: {
                         HStack(alignment: .top, spacing: 14) {
                             VStack(alignment: .leading, spacing: 4) {

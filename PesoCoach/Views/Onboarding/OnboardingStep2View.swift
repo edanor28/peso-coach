@@ -17,6 +17,14 @@ struct OnboardingStep2View: View {
         return max(1, Int(ceil(diff / 0.5)))
     }
     
+    private var coachTipText: String {
+        if estimatedWeeks > 52 {
+            return "Al ser una meta a largo plazo (\(estimatedWeeks) semanas), estructuraremos fases intermedias de pérdida y mantenimiento para cuidar tu metabolismo."
+        } else {
+            return "A 0,5 kg por semana tardarás unas \(estimatedWeeks) semanas en alcanzar tu meta con déficit moderado y sin efecto rebote."
+        }
+    }
+    
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
@@ -47,8 +55,14 @@ struct OnboardingStep2View: View {
                             formattedValue: String(format: "%.1f", currentWeight).replacingOccurrences(of: ".", with: ","),
                             unit: "kg",
                             isSelected: activeCard == 0,
-                            onDecrement: { currentWeight = max(40, currentWeight - 0.5) },
-                            onIncrement: { currentWeight += 0.5 },
+                            onDecrement: {
+                                activeCard = 0
+                                currentWeight = max(35.0, currentWeight - 0.5)
+                            },
+                            onIncrement: {
+                                activeCard = 0
+                                currentWeight = min(250.0, currentWeight + 0.5)
+                            },
                             onTap: { activeCard = 0 }
                         )
                         
@@ -57,8 +71,14 @@ struct OnboardingStep2View: View {
                             formattedValue: "\(heightCm)",
                             unit: "cm",
                             isSelected: activeCard == 1,
-                            onDecrement: { heightCm = max(120, heightCm - 1) },
-                            onIncrement: { heightCm += 1 },
+                            onDecrement: {
+                                activeCard = 1
+                                heightCm = max(120, heightCm - 1)
+                            },
+                            onIncrement: {
+                                activeCard = 1
+                                heightCm = min(230, heightCm + 1)
+                            },
                             onTap: { activeCard = 1 }
                         )
                     }
@@ -69,8 +89,14 @@ struct OnboardingStep2View: View {
                             formattedValue: "\(age)",
                             unit: "años",
                             isSelected: activeCard == 2,
-                            onDecrement: { age = max(16, age - 1) },
-                            onIncrement: { age += 1 },
+                            onDecrement: {
+                                activeCard = 2
+                                age = max(16, age - 1)
+                            },
+                            onIncrement: {
+                                activeCard = 2
+                                age = min(100, age + 1)
+                            },
                             onTap: { activeCard = 2 }
                         )
                         
@@ -79,17 +105,21 @@ struct OnboardingStep2View: View {
                             formattedValue: String(format: "%.1f", targetWeight).replacingOccurrences(of: ".", with: ","),
                             unit: "kg",
                             isSelected: activeCard == 3,
-                            onDecrement: { targetWeight = max(35, targetWeight - 0.5) },
-                            onIncrement: { targetWeight += 0.5 },
+                            onDecrement: {
+                                activeCard = 3
+                                targetWeight = max(35.0, targetWeight - 0.5)
+                            },
+                            onIncrement: {
+                                activeCard = 3
+                                targetWeight = min(250.0, targetWeight + 0.5)
+                            },
                             onTap: { activeCard = 3 }
                         )
                     }
                 }
                 
                 // CoachTip con cálculo de ritmo saludable
-                CoachTip(
-                    tip: "A 0,5 kg por semana tardarás unas \(estimatedWeeks) semanas en alcanzar tu meta con déficit moderado y sin efecto rebote."
-                )
+                CoachTip(tip: coachTipText)
                 .padding(.top, 4)
                 
                 // Botones de acción

@@ -12,6 +12,24 @@ struct ConfirmDiscardSessionSheet: View {
     var onFinishAndSave: () -> Void
     var onDiscard: () -> Void
     
+    private var timeString: String {
+        if elapsedMinutes <= 0 {
+            return "menos de 1 minuto"
+        } else if elapsedMinutes == 1 {
+            return "1 minuto"
+        } else {
+            return "\(elapsedMinutes) minutos"
+        }
+    }
+    
+    private var setsString: String {
+        if completedSets == 1 {
+            return "1 serie completada"
+        } else {
+            return "\(completedSets) series completadas"
+        }
+    }
+    
     var body: some View {
         VStack(spacing: 22) {
             // Asa de arrastre superior
@@ -26,7 +44,7 @@ struct ConfirmDiscardSessionSheet: View {
             SerifHeadline(text: "¿Dejar la *sesión?*", size: 38)
             
             // Descripción explicativa
-            Text("Llevas \(elapsedMinutes) minutos y \(completedSets) series completadas de \(workoutTitle). ¿Qué quieres hacer con el progreso de hoy?")
+            Text("Llevas \(timeString) y \(setsString) de \(workoutTitle). ¿Qué quieres hacer con el progreso de hoy?")
                 .font(.bodyText)
                 .foregroundStyle(Palette.textSecondary)
                 .multilineTextAlignment(.center)

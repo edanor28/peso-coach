@@ -31,7 +31,10 @@ struct NumberCard: View {
                 }
                 
                 HStack(spacing: 8) {
-                    Button(action: onDecrement) {
+                    Button(action: {
+                        onTap()
+                        onDecrement()
+                    }) {
                         Image(systemName: "minus")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(Palette.paper)
@@ -39,8 +42,12 @@ struct NumberCard: View {
                             .background(Color.white.opacity(0.08), in: Circle())
                     }
                     .buttonStyle(.plain)
+                    .buttonRepeatBehavior(.enabled)
                     
-                    Button(action: onIncrement) {
+                    Button(action: {
+                        onTap()
+                        onIncrement()
+                    }) {
                         Image(systemName: "plus")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(Palette.paper)
@@ -48,6 +55,7 @@ struct NumberCard: View {
                             .background(Color.white.opacity(0.08), in: Circle())
                     }
                     .buttonStyle(.plain)
+                    .buttonRepeatBehavior(.enabled)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

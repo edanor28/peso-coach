@@ -5,8 +5,8 @@ struct AuthView: View {
     @Environment(\.services) private var services
     
     @State private var isSignUp: Bool = false
-    @State private var email: String = "eduardo@pesocoach.app"
-    @State private var password: String = "••••••••"
+    @State private var email: String = ""
+    @State private var password: String = ""
     @State private var isPasswordVisible: Bool = false
     @State private var isLoading: Bool = false
     @State private var errorMessage: String? = nil
@@ -64,9 +64,11 @@ struct AuthView: View {
                     HStack(spacing: 4) {
                         tabSelectorButton("Entrar", active: !isSignUp) {
                             isSignUp = false
+                            errorMessage = nil
                         }
                         tabSelectorButton("Crear cuenta", active: isSignUp) {
                             isSignUp = true
+                            errorMessage = nil
                         }
                     }
                     .padding(4)
@@ -262,8 +264,8 @@ struct AuthView: View {
             errorMessage = "Introduce un correo electrónico válido."
             return
         }
-        guard password.count >= 6 else {
-            errorMessage = "La contraseña debe tener al menos 6 caracteres."
+        guard password.count >= 8 else {
+            errorMessage = "La contraseña debe tener al menos 8 caracteres."
             return
         }
         
@@ -279,7 +281,11 @@ struct AuthView: View {
                 onLoginSuccess()
             } catch {
                 isLoading = false
-                errorMessage = "No pudimos iniciar sesión. Revisa tus credenciales."
+                if isSignUp {
+                    errorMessage = "No pudimos crear la cuenta. Revisa los datos o si el correo ya existe."
+                } else {
+                    errorMessage = "No pudimos iniciar sesión. Revisa tu correo y contraseña."
+                }
             }
         }
     }

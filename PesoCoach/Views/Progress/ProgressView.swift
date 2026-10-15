@@ -40,19 +40,61 @@ struct ProgressView: View {
         services.auth.currentUser?.targetWeight ?? 73.0
     }
     
-    private var variationText: String {
+    private var variationDiff: Double? {
         let list = filteredEntries
         guard let first = list.first, let last = list.last, list.count > 1 else {
+            return nil
+        }
+        return last.weightKg - first.weightKg
+    }
+    
+    private var variationChipText: String {
+        guard let diff = variationDiff, abs(diff) >= 0.05 else {
             return "Sin cambios"
         }
-        let diff = last.weightKg - first.weightKg
         let formatted = String(format: "%.1f", abs(diff)).replacingOccurrences(of: ".", with: ",")
         if diff < 0 {
-            return "↓ \(formatted) kg este mes"
-        } else if diff > 0 {
-            return "↑ \(formatted) kg este mes"
+            return "↓ −\(formatted) kg"
         } else {
-            return "0,0 kg este mes"
+            return "↑ +\(formatted) kg"
+        }
+    }
+    
+    private var variationChipStyle: ChipStyle {
+        guard let diff = variationDiff, abs(diff) >= 0.05 else {
+            return .neutral
+        }
+        return .redTint
+    }
+    
+    private var variationIcon: String? {
+        guard let diff = variationDiff, abs(diff) >= 0.05 else {
+            return nil
+        }
+        return diff < 0 ? "arrow.down" : "arrow.up"
+    }
+    
+    private var currentRangeDomain: ClosedRange<Date>? {
+        let now = Date()
+        let calendar = Calendar.current
+        switch selectedRange {
+        case .oneWeek:
+            let start = calendar.date(byAdding: .day, value: -7, to: now) ?? now
+            return start...now
+        case .oneMonth:
+            let start = calendar.date(byAdding: .month, value: -1, to: now) ?? now
+            return start...now
+        case .threeMonths:
+            let start = calendar.date(byAdding: .month, value: -3, to: now) ?? now
+            return start...now
+        case .sixMonths:
+            let start = calendar.date(byAdding: .month, value: -6, to: now) ?? now
+            return start...now
+        case .all:
+            if let first = entries.map(\.date).min() {
+                return min(first, now)...now
+            }
+            return nil
         }
     }
     
@@ -77,9 +119,9 @@ struct ProgressView: View {
                     }
                     
                     Chip(
-                        text: variationText,
-                        icon: variationText.contains("↓") ? "arrow.down" : "arrow.up",
-                        style: .redTint
+                        text: variationChipText,
+                        icon: variationIcon,
+                        style: variationChipStyle
                     )
                     .padding(.bottom, 14)
                     
@@ -97,7 +139,11 @@ struct ProgressView: View {
                         RangeSegmented(selectedRange: $selectedRange)
                     }
                     
-                    WeightChart(entries: filteredEntries, targetWeight: targetWeight)
+                    WeightChart(
+                        entries: filteredEntries,
+                        targetWeight: targetWeight,
+                        dateRange: currentRangeDomain
+                    )
                 }
                 .glassCard(cornerRadius: 28, padding: 20)
                 

@@ -127,6 +127,9 @@ final class FirestoreService: WeightServiceProtocol {
             "currentWeight": weightKg
         ], merge: true)
         
+        // 3. Inserción inmediata en memoria local (@MainActor) para reactividad instantánea en ProgressView y ProfileView
+        self.entries.append(savedEntry)
+        
         return savedEntry
     }
 }

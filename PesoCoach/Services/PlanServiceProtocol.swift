@@ -33,11 +33,11 @@ final class MockPlanService: PlanServiceProtocol {
     
     func regeneratePlan(profile: UserProfile) async throws -> WorkoutPlan {
         self.isGenerating = true
+        defer { self.isGenerating = false }
         // Simulación de retardo de la IA creando el plan
         try await Task.sleep(nanoseconds: 2_500_000_000)
-        let plan = WorkoutPlan.mockWeekPlan
+        let plan = WorkoutPlan.generateCustomPlan(for: profile)
         self.currentPlan = plan
-        self.isGenerating = false
         return plan
     }
 }

@@ -4,65 +4,114 @@ import SwiftUI
 struct HoyView: View {
     @Environment(\.services) private var services
     
-    @State private var todaysWorkout: DailyWorkout = WorkoutPlan.mockWeekPlan.todaysWorkout ?? WorkoutPlan.mockWeekPlan.days[0]
+    @State private var localWorkout: DailyWorkout?
     
     var onStartWorkout: (DailyWorkout) -> Void
     var onNavigateToPlan: (() -> Void)?
     
+    private var currentDailyWorkout: DailyWorkout {
+        if let local = localWorkout {
+            return local
+        }
+        let todayId = WorkoutPlan.currentDayId()
+        if let plan = services.plan.currentPlan, let found = plan.days.first(where: { $0.id == todayId }) {
+            return found
+        }
+        return WorkoutPlan.mockWeekPlan.todaysWorkout ?? WorkoutPlan.mockWeekPlan.days[0]
+    }
+    
     private var completedCount: Int {
-        todaysWorkout.exercises.filter(\.isCompleted).count
+        currentDailyWorkout.exercises.filter(\.isCompleted).count
     }
     
     private var totalCount: Int {
-        max(1, todaysWorkout.exercises.count)
+        max(1, currentDailyWorkout.exercises.count)
     }
     
     private var progressRatio: Double {
         Double(completedCount) / Double(totalCount)
     }
     
+    private var isWorkoutComplete: Bool {
+        completedCount == totalCount && !currentDailyWorkout.exercises.isEmpty
+    }
+    
+    private var hasPartialProgress: Bool {
+        completedCount > 0 && completedCount < totalCount
+    }
+    
+    private var remainingMinutesText: String {
+        if isWorkoutComplete {
+            return "¡Entrenamiento completado!"
+        } else {
+            let perExercise = max(6, currentDailyWorkout.targetMinutes / max(1, totalCount))
+            let remaining = currentDailyWorkout.targetMinutes - (completedCount * perExercise)
+            return "Te quedan unos \(max(5, remaining)) minutos"
+        }
+    }
+    
+    private var headlineText: String {
+        let titleLower = currentDailyWorkout.title.lowercased()
+        if titleLower.contains("pierna") {
+            return "Hoy toca *pierna.*"
+        } else if titleLower.contains("torso") || titleLower.contains("empuje") {
+            return "Hoy toca *torso.*"
+        } else if titleLower.contains("tracción") || titleLower.contains("espalda") {
+            return "Hoy toca *tracción.*"
+        } else if titleLower.contains("cuerpo completo") || titleLower.contains("acondicionamiento") || titleLower.contains("full body") {
+            return "Hoy toca *cuerpo completo.*"
+        } else {
+            return "Hoy toca *entrenar.*"
+        }
+    }
+    
     var body: some View {
         Group {
-            if todaysWorkout.status == .rest {
+            if currentDailyWorkout.status == .rest || currentDailyWorkout.exercises.isEmpty {
                 HoyDescansoView(onSeeTomorrowWorkout: onNavigateToPlan)
             } else {
                 workoutView
             }
         }
         .onAppear {
-            if let activePlan = services.plan.currentPlan, let today = activePlan.todaysWorkout {
-                todaysWorkout = today
-            }
+            syncWorkoutFromPlan()
+        }
+    }
+    
+    private func syncWorkoutFromPlan() {
+        let todayId = WorkoutPlan.currentDayId()
+        if let plan = services.plan.currentPlan, let found = plan.days.first(where: { $0.id == todayId }) {
+            localWorkout = found
         }
     }
     
     private var workoutView: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                // Fecha
+                // Fecha dinámica en español
                 Text(formattedDateString())
                     .font(.captionText)
                     .foregroundStyle(Palette.textSecondary)
                     .padding(.top, 16)
                 
-                // Titular de pantalla
-                SerifHeadline(text: "Hoy toca *pierna.*")
+                // Titular de pantalla dinámico
+                SerifHeadline(text: headlineText)
                     .padding(.bottom, 2)
                 
                 // Tarjeta Hero en Cristal
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(spacing: 8) {
                         Chip(text: "TU COACH", icon: "sparkles", style: .redTint)
-                        Chip(text: "\(todaysWorkout.targetMinutes) MIN", style: .neutral)
+                        Chip(text: "\(currentDailyWorkout.targetMinutes) MIN", style: .neutral)
                         Spacer()
                     }
                     
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(todaysWorkout.title)
+                        Text(currentDailyWorkout.title)
                             .font(.cardHeadline(size: 32))
                             .foregroundStyle(Palette.paper)
                         
-                        Text(todaysWorkout.summary)
+                        Text(currentDailyWorkout.summary)
                             .font(.bodyText)
                             .foregroundStyle(Palette.textSecondary)
                             .lineSpacing(3)
@@ -90,21 +139,31 @@ struct HoyView: View {
                             Text("\(completedCount) de \(totalCount) ejercicios completados")
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(Palette.paper)
-                            Text("Te quedan unos \(max(5, todaysWorkout.targetMinutes - (completedCount * 8))) minutos")
+                            Text(remainingMinutesText)
                                 .font(.captionText)
-                                .foregroundStyle(Palette.textSecondary)
+                                .foregroundStyle(isWorkoutComplete ? Palette.redText : Palette.textSecondary)
                         }
                     }
                     .padding(.vertical, 4)
                     
-                    // Botón primario
+                    // Botón primario reactivo al estado
                     Button {
-                        onStartWorkout(todaysWorkout)
+                        onStartWorkout(currentDailyWorkout)
                     } label: {
                         HStack(spacing: 8) {
-                            Text("Empezar entrenamiento")
-                            Image(systemName: "arrow.right")
-                                .font(.system(size: 15, weight: .semibold))
+                            if isWorkoutComplete {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.system(size: 16))
+                                Text("Entrenamiento completado")
+                            } else if hasPartialProgress {
+                                Text("Continuar entrenamiento")
+                                Image(systemName: "arrow.right")
+                                    .font(.system(size: 15, weight: .semibold))
+                            } else {
+                                Text("Empezar entrenamiento")
+                                Image(systemName: "arrow.right")
+                                    .font(.system(size: 15, weight: .semibold))
+                            }
                         }
                     }
                     .buttonStyle(.primaryButton)
@@ -119,7 +178,7 @@ struct HoyView: View {
                         .foregroundStyle(Palette.textSecondary)
                     
                     VStack(spacing: 0) {
-                        ForEach(Array(todaysWorkout.exercises.enumerated()), id: \.element.id) { index, exercise in
+                        ForEach(Array(currentDailyWorkout.exercises.enumerated()), id: \.element.id) { index, exercise in
                             ExerciseRow(
                                 exercise: exercise,
                                 onToggleCheck: {
@@ -127,7 +186,7 @@ struct HoyView: View {
                                 }
                             )
                             
-                            if index < todaysWorkout.exercises.count - 1 {
+                            if index < currentDailyWorkout.exercises.count - 1 {
                                 MatteDivider()
                             }
                         }
@@ -163,7 +222,10 @@ struct HoyView: View {
     }
     
     private func toggleExercise(at index: Int) {
-        todaysWorkout.exercises[index].isCompleted.toggle()
+        if var updated = localWorkout ?? services.plan.currentPlan?.days.first(where: { $0.id == WorkoutPlan.currentDayId() }) {
+            updated.exercises[index].isCompleted.toggle()
+            localWorkout = updated
+        }
     }
     
     private func formattedDateString() -> String {

@@ -70,9 +70,18 @@
   - **A9:** Eliminada vista fantasma "Tu peso 7 kg 8" y fondos transparentes en transiciones de `ContentView` y `GeneratingPlanView` mediante IDs únicos por flujo y bases opacas `Palette.ink`.
   - **A10:** Hoja modal de exportación RGPD en `ProfileView` corregida mediante generación asíncrona de archivo temporal JSON, spinner de actividad y presentación exclusiva vía `.sheet(item: $exportedItem)`.
 
+- **Sprint 2 — Bloque B (B1 a B15 de REVISION-BUILD-1.md) completado y verificado:**
+  - **B1 & B2:** Fuente única de verdad reactiva para el peso corporal entre `ProfileView`, `ProgressView` y `OnboardingView`. Actualización inmediata en `@MainActor` en `FirestoreService.addEntry`, creando el primer `WeightEntry` en `OnboardingView` y eliminando desincronizaciones entre pestañas.
+  - **B3:** Fechas dinámicas coherentes con `Calendar.current` y `Locale(identifier: "es_ES")`. Día de la semana real marcado como `HOY` en `PlanView` y `HoyView`, y selector de fecha dinámico en `RegisterWeightSheet`.
+  - **B4 & B5:** Respeto estricto del perfil de usuario en `GeneratingPlanView`, `WorkoutPlan` y servicios: soporte para planes de 2 a 6 días, nivel de experiencia y rutinas estrictamente con ejercicios corporales (`"Corporal"`) si se selecciona "Solo peso corporal". Todos los días cuentan con ejercicios (eliminados días con "0 ejercicios") y la sección "DESPUÉS" lista únicamente días posteriores con selección interactiva.
+  - **B6 & B8:** `HoyView` sincronizado con el entrenamiento del día según el plan activo. Minutos restantes recalculados dinámicamente según ejercicios pendientes y botón CTA adaptativo ("Empezar entrenamiento ->", "Continuar entrenamiento ->", "¡Entrenamiento completado!").
+  - **B7 & B9:** Todo plan inicia con `isCompleted = false` en todos sus ejercicios y series. `SessionView` arranca en la primera serie no completada. `ConfirmDiscardSessionSheet` recibe minutos reales (`max(0, ...)`) y series completadas con gramática singular/plural exacta ("menos de 1 minuto", "1 minuto", "X minutos", "1 serie completada", "Y series completadas").
+  - **B10 & B11:** `RegisterWeightSheet` acotado entre 30,0 y 250,0 kg, con feedback háptico, cálculo dinámico de variación respecto al último registro y alerta de confirmación para saltos > 5,0 kg. En `ProgressView`, chip neutral "Sin cambios" sin flecha para variación cero o menos de 2 registros, y escala dinámica en `WeightChart`.
+  - **B12 & B13:** Validaciones completas en los 3 pasos de Onboarding: Paso 1 con selección obligatoria y checkmark visible; Paso 2 con selección reactiva al tocar `+` o `-`, `.buttonRepeatBehavior(.enabled)`, advertencia en `CoachTip` si el plazo supera 52 semanas y estado inicial limpio (75 kg, 170 cm, 30 años, meta 70 kg); Paso 3 con exclusividad mutua para "Solo peso corporal" e impedimento de avance sin equipamiento.
+  - **B14 & B15:** Validaciones de credenciales en `AuthView` (contraseña >= 8 caracteres), diferenciación clara de errores entre registro e inicio de sesión sin borrar la contraseña, limpieza de error al cambiar pestaña y diálogo de confirmación para cerrar sesión en `ProfileView` y para "Rehacer la semana" en `PlanView`.
+
 ## Qué no existe todavía
 
-- Bloque B de `REVISION-BUILD-1.md`: Sincronización de servicios, estado reactivo, coherencia de fechas, datos de usuario entre pestañas y validaciones del onboarding.
 - Bloque C de `REVISION-BUILD-1.md`: Ajustes visuales finos y tokens de `guia-diseño.md` (opacidad de tarjetas, escala de componentes y microinteracciones).
 
 ## Decisiones tomadas
@@ -87,4 +96,4 @@
 
 ## Siguiente
 
-Ejecución del Sprint 2: Bloque B de `REVISION-BUILD-1.md` (Sincronización de Servicios, Estado Reactivo y Lógica B1–B15).
+Ejecución del Sprint 3: Bloque C de `REVISION-BUILD-1.md` (Estilo, Tokens y Fidelidad a guia-diseño.md C1–C9).

@@ -112,26 +112,8 @@ final class FirestorePlanService: PlanServiceProtocol {
         do {
             try await Task.sleep(nanoseconds: 2_400_000_000)
             
-            // Adaptar días según profile.daysPerWeek
-            var adaptedDays = WorkoutPlan.mockWeekPlan.days
-            if profile.daysPerWeek < 4 {
-                // Ajustar días a descanso
-                for i in profile.daysPerWeek..<adaptedDays.count {
-                    adaptedDays[i].status = .rest
-                    adaptedDays[i].title = "Descanso"
-                    adaptedDays[i].exercises = []
-                    adaptedDays[i].targetMinutes = 0
-                    adaptedDays[i].targetCalories = 0
-                }
-            }
-            
-            let newPlan = WorkoutPlan(
-                id: "plan_\(UUID().uuidString.prefix(8))",
-                title: "Tu semana",
-                weekNumber: 1,
-                days: adaptedDays,
-                createdAt: Date()
-            )
+            // Generar rutina adaptada exactamente al perfil (días y material)
+            let newPlan = WorkoutPlan.generateCustomPlan(for: profile)
             
             // Persistir en Firestore
             let encoder = JSONEncoder()

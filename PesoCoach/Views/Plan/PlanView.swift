@@ -5,7 +5,8 @@ struct PlanView: View {
     @Environment(\.services) private var services
     
     @State private var plan: WorkoutPlan = WorkoutPlan.mockWeekPlan
-    @State private var selectedDayId: String = "day_lunes"
+    @State private var selectedDayId: String = WorkoutPlan.currentDayId()
+    @State private var isShowingRegenerateDialog: Bool = false
     
     var onRegeneratePlan: () -> Void
     
@@ -13,8 +14,14 @@ struct PlanView: View {
         plan.days.first { $0.id == selectedDayId } ?? plan.days[0]
     }
     
+    /// Muestra únicamente los días posteriores al seleccionado en la semana
     private var upcomingDays: [DailyWorkout] {
-        plan.days.filter { $0.id != selectedDayId && $0.status != .rest }
+        guard let currentIndex = plan.days.firstIndex(where: { $0.id == selectedDayId }) else {
+            return []
+        }
+        return plan.days.enumerated()
+            .filter { $0.offset > currentIndex && $0.element.status != .rest }
+            .map { $0.element }
     }
     
     var body: some View {
@@ -62,7 +69,7 @@ struct PlanView: View {
                 }
                 .glassCard(cornerRadius: 28, padding: 22)
                 
-                // Sección: Próximos entrenamientos
+                // Sección: Próximos entrenamientos (solo días posteriores)
                 if !upcomingDays.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("DESPUÉS")
@@ -72,40 +79,59 @@ struct PlanView: View {
                         
                         VStack(spacing: 10) {
                             ForEach(upcomingDays) { day in
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text(day.dayOfWeekName)
-                                            .font(.labelTag)
-                                            .foregroundStyle(Palette.redText)
-                                        Text(day.title)
-                                            .font(.system(size: 16, weight: .semibold))
-                                            .foregroundStyle(Palette.paper)
+                                Button {
+                                    withAnimation(.easeInOut(duration: 0.18)) {
+                                        selectedDayId = day.id
                                     }
-                                    
-                                    Spacer()
-                                    
-                                    HStack(spacing: 8) {
-                                        Text("\(day.targetMinutes) min")
-                                            .font(.system(size: 14, weight: .medium))
-                                            .foregroundStyle(Palette.textSecondary)
-                                        Image(systemName: "chevron.right")
-                                            .font(.system(size: 13))
-                                            .foregroundStyle(Palette.textTertiary)
+                                } label: {
+                                    HStack {
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            Text(day.dayOfWeekName)
+                                                .font(.labelTag)
+                                                .foregroundStyle(Palette.redText)
+                                            Text(day.title)
+                                                .font(.system(size: 16, weight: .semibold))
+                                                .foregroundStyle(Palette.paper)
+                                        }
+                                        
+                                        Spacer()
+                                        
+                                        HStack(spacing: 8) {
+                                            Text("\(day.targetMinutes) min")
+                                                .font(.system(size: 14, weight: .medium))
+                                                .foregroundStyle(Palette.textSecondary)
+                                            Image(systemName: "chevron.right")
+                                                .font(.system(size: 13))
+                                                .foregroundStyle(Palette.textTertiary)
+                                        }
                                     }
+                                    .padding(16)
+                                    .matteCard(cornerRadius: 18, padding: 0)
                                 }
-                                .padding(16)
-                                .matteCard(cornerRadius: 18, padding: 0)
+                                .buttonStyle(.plain)
                             }
                         }
                     }
                 }
                 
-                // Botón Rehacer la semana
+                // Botón Rehacer la semana con diálogo de confirmación
                 Button("Rehacer la semana") {
-                    onRegeneratePlan()
+                    isShowingRegenerateDialog = true
                 }
                 .buttonStyle(.secondaryButton)
                 .padding(.top, 6)
+                .confirmationDialog(
+                    "¿Rehacer tu semana?",
+                    isPresented: $isShowingRegenerateDialog,
+                    titleVisibility: .visible
+                ) {
+                    Button("Generar nueva rutina", role: .destructive) {
+                        onRegeneratePlan()
+                    }
+                    Button("Cancelar", role: .cancel) {}
+                } message: {
+                    Text("Se diseñará un nuevo plan adaptado a tu perfil y se reiniciará el progreso de los ejercicios de esta semana.")
+                }
                 
                 // Espaciador inferior mínimo para scroll limpio
                 Spacer().frame(height: 20)
@@ -135,16 +161,12 @@ struct PlanView: View {
         .onAppear {
             if let current = services.plan.currentPlan {
                 self.plan = current
-                if let today = current.todaysWorkout {
-                    self.selectedDayId = today.id
-                }
+                self.selectedDayId = WorkoutPlan.currentDayId()
             } else {
                 Task {
                     if let loaded = try? await services.plan.fetchPlan() {
                         self.plan = loaded
-                        if let today = loaded.todaysWorkout {
-                            self.selectedDayId = today.id
-                        }
+                        self.selectedDayId = WorkoutPlan.currentDayId()
                     }
                 }
             }
@@ -153,7 +175,9 @@ struct PlanView: View {
     
     private func chipTextFor(_ day: DailyWorkout) -> String {
         if day.status == .today {
-            return "HOY · DÍA 1 DE 4"
+            let totalTrainingDays = plan.days.filter { $0.dayNumberInPlan != nil }.count
+            let currentNum = day.dayNumberInPlan ?? 1
+            return "HOY · DÍA \(currentNum) DE \(totalTrainingDays)"
         } else if day.status == .rest {
             return "RECUPERACIÓN"
         } else {

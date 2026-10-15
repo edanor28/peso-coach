@@ -6,6 +6,51 @@ struct RegisterWeightSheet: View {
     @Binding var isPresented: Bool
     
     @State private var weight: Double = 78.4
+    @State private var initialWeight: Double = 78.4
+    @State private var dragAccumulator: CGFloat = 0
+    @State private var isShowingJumpAlert: Bool = false
+    
+    private let hapticFeedback = UIImpactFeedbackGenerator(style: .light)
+    
+    private var lastEntry: WeightEntry? {
+        services.weight.entries.last
+    }
+    
+    private var lastRecordedWeight: Double {
+        lastEntry?.weightKg ?? services.weight.latestWeight
+    }
+    
+    private var weightDelta: Double {
+        weight - lastRecordedWeight
+    }
+    
+    private var todayChipText: String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "es_ES")
+        formatter.dateFormat = "d 'de' MMM"
+        return "Hoy · \(formatter.string(from: Date()))"
+    }
+    
+    private var deltaSubtitle: String {
+        guard let entry = lastEntry else {
+            return "Primer registro de peso"
+        }
+        let diff = weightDelta
+        let dateForm = DateFormatter()
+        dateForm.locale = Locale(identifier: "es_ES")
+        dateForm.dateFormat = "d 'de' MMMM"
+        let dateStr = dateForm.string(from: entry.date)
+        
+        if abs(diff) < 0.05 {
+            return "Sin cambios desde el \(dateStr)"
+        }
+        let formattedDiff = String(format: "%.1f", abs(diff)).replacingOccurrences(of: ".", with: ",")
+        if diff < 0 {
+            return "−\(formattedDiff) kg desde el último registro (\(dateStr))"
+        } else {
+            return "+\(formattedDiff) kg desde el último registro (\(dateStr))"
+        }
+    }
     
     var body: some View {
         ZStack {
@@ -21,15 +66,15 @@ struct RegisterWeightSheet: View {
                     .frame(width: 38, height: 5)
                     .padding(.top, 14)
                 
-                // Encabezado
+                // Encabezado con fecha dinámica en español
                 HStack {
                     SerifHeadline(text: "Registrar *peso*", size: 36)
                     Spacer()
-                    Chip(text: "Hoy · 14 oct", style: .neutral)
+                    Chip(text: todayChipText, style: .neutral)
                 }
                 .padding(.top, 4)
                 
-                // Cifra central grande
+                // Cifra central grande y delta en tiempo real
                 VStack(spacing: 4) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(String(format: "%.1f", weight).replacingOccurrences(of: ".", with: ","))
@@ -42,46 +87,65 @@ struct RegisterWeightSheet: View {
                             .foregroundStyle(Palette.textSecondary)
                     }
                     
-                    Text("−0,3 kg desde el último registro")
+                    Text(deltaSubtitle)
                         .font(.captionText)
-                        .foregroundStyle(Palette.redText)
+                        .foregroundStyle(abs(weightDelta) < 0.05 ? Palette.textSecondary : Palette.redText)
                 }
                 .padding(.vertical, 16)
                 
-                // Regla interactiva simulada
-                VStack(spacing: 8) {
+                // Regla interactiva con arrastre fluido y háptico
+                VStack(spacing: 12) {
                     ZStack(alignment: .center) {
-                        // Marcas de la regla
+                        // Marcas de la regla con desplazamiento visual
+                        let offsetMod = CGFloat(Int(weight * 10) % 10) * -4.0
                         HStack(spacing: 8) {
-                            ForEach(0..<25, id: \.self) { i in
+                            ForEach(-12...12, id: \.self) { i in
                                 Rectangle()
-                                    .fill(i == 12 ? Palette.redHi : Color.white.opacity(i % 5 == 0 ? 0.40 : 0.15))
-                                    .frame(width: i == 12 ? 3 : (i % 5 == 0 ? 2 : 1), height: i == 12 ? 46 : (i % 5 == 0 ? 32 : 18))
+                                    .fill(i == 0 ? Palette.redHi : Color.white.opacity(i % 5 == 0 ? 0.40 : 0.15))
+                                    .frame(width: i == 0 ? 3 : (i % 5 == 0 ? 2 : 1), height: i == 0 ? 46 : (i % 5 == 0 ? 32 : 18))
                             }
                         }
+                        .offset(x: offsetMod)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                         
-                        // Selector central
+                        // Selector central fijo
                         Circle()
                             .fill(Palette.redHi)
                             .frame(width: 8, height: 8)
                             .offset(y: -28)
                     }
+                    .contentShape(Rectangle())
+                    .gesture(
+                        DragGesture()
+                            .onChanged { value in
+                                let dragStep = value.translation.width - dragAccumulator
+                                if abs(dragStep) >= 12 {
+                                    let step = dragStep > 0 ? -0.1 : 0.1
+                                    adjustWeight(by: step)
+                                    dragAccumulator = value.translation.width
+                                }
+                            }
+                            .onEnded { _ in
+                                dragAccumulator = 0
+                            }
+                    )
                     
                     // Botones de microajuste rápido
                     HStack(spacing: 24) {
                         Button("−0,1 kg") {
-                            weight = max(30, weight - 0.1)
+                            adjustWeight(by: -0.1)
                         }
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Palette.textSecondary)
+                        .buttonRepeatBehavior(.enabled)
                         
                         Button("+0,1 kg") {
-                            weight += 0.1
+                            adjustWeight(by: 0.1)
                         }
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Palette.textSecondary)
+                        .buttonRepeatBehavior(.enabled)
                     }
                 }
                 .matteCard(padding: 16)
@@ -91,7 +155,7 @@ struct RegisterWeightSheet: View {
                 // Botones Guardar y Cancelar
                 VStack(spacing: 12) {
                     Button("Guardar") {
-                        saveWeight()
+                        handleSaveWeight()
                     }
                     .buttonStyle(.primaryButton)
                     
@@ -106,11 +170,46 @@ struct RegisterWeightSheet: View {
         }
         .presentationDetents([.fraction(0.80), .large])
         .presentationDragIndicator(.hidden)
+        .onAppear {
+            let current = services.weight.latestWeight
+            weight = current
+            initialWeight = current
+            hapticFeedback.prepare()
+        }
+        .alert("¿Confirmar variación de peso?", isPresented: $isShowingJumpAlert) {
+            Button("Guardar de todos modos") {
+                commitSaveWeight()
+            }
+            Button("Revisar", role: .cancel) {}
+        } message: {
+            let diffFormatted = String(format: "%.1f", abs(weightDelta)).replacingOccurrences(of: ".", with: ",")
+            Text("Has seleccionado una variación de \(diffFormatted) kg respecto a tu último dato registrado. ¿Deseas confirmarlo?")
+        }
     }
     
-    private func saveWeight() {
+    private func adjustWeight(by delta: Double) {
+        let newWeight = max(30.0, min(250.0, (weight + delta * 10).rounded() / 10))
+        if newWeight != weight {
+            weight = newWeight
+            hapticFeedback.impactOccurred()
+        }
+    }
+    
+    private func handleSaveWeight() {
+        if abs(weightDelta) > 5.0 && lastEntry != nil {
+            isShowingJumpAlert = true
+        } else {
+            commitSaveWeight()
+        }
+    }
+    
+    private func commitSaveWeight() {
         Task {
             _ = try? await services.weight.addEntry(weightKg: weight, date: Date(), note: nil)
+            if var user = services.auth.currentUser {
+                user.currentWeight = weight
+                services.auth.currentUser = user
+            }
             isPresented = false
         }
     }

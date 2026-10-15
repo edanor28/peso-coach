@@ -147,10 +147,21 @@ struct OnboardingStep3View: View {
                             let isSelected = selectedEquipment.contains(item)
                             
                             OptionChip(title: item, isSelected: isSelected) {
-                                if isSelected {
-                                    selectedEquipment.removeAll { $0 == item }
-                                } else {
-                                    selectedEquipment.append(item)
+                                withAnimation(.easeInOut(duration: 0.18)) {
+                                    if item == "Solo peso corporal" {
+                                        if isSelected {
+                                            selectedEquipment.removeAll { $0 == item }
+                                        } else {
+                                            selectedEquipment = ["Solo peso corporal"]
+                                        }
+                                    } else {
+                                        selectedEquipment.removeAll { $0 == "Solo peso corporal" }
+                                        if isSelected {
+                                            selectedEquipment.removeAll { $0 == item }
+                                        } else {
+                                            selectedEquipment.append(item)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -166,6 +177,8 @@ struct OnboardingStep3View: View {
                     onCreatePlan()
                 }
                 .buttonStyle(.primaryButton)
+                .disabled(selectedEquipment.isEmpty)
+                .opacity(selectedEquipment.isEmpty ? 0.45 : 1.0)
                 
                 Button("Atrás") {
                     onBack()

@@ -6,10 +6,10 @@ struct OnboardingContainerView: View {
     
     @State private var currentStep: Int = 1
     @State private var goal: UserProfile.FitnessGoal = .fatLoss
-    @State private var currentWeight: Double = 78.4
-    @State private var heightCm: Int = 178
-    @State private var age: Int = 32
-    @State private var targetWeight: Double = 73.0
+    @State private var currentWeight: Double = 75.0
+    @State private var heightCm: Int = 170
+    @State private var age: Int = 30
+    @State private var targetWeight: Double = 70.0
     @State private var daysPerWeek: Int = 4
     @State private var experienceLevel: UserProfile.ExperienceLevel = .intermediate
     @State private var selectedEquipment: [String] = ["Mancuernas", "Barra", "Banco regulable"]
@@ -68,12 +68,12 @@ struct OnboardingContainerView: View {
     
     private func finishOnboarding() {
         let currentUserId = services.auth.currentUser?.id ?? "user_\(UUID().uuidString.prefix(8))"
-        let currentUserEmail = services.auth.currentUser?.email ?? "eduardo@pesocoach.app"
+        let currentUserEmail = services.auth.currentUser?.email ?? "usuario@pesocoach.app"
         
         let profile = UserProfile(
             id: currentUserId,
             email: currentUserEmail,
-            name: "Eduardo",
+            name: services.auth.currentUser?.name ?? "Eduardo",
             currentWeight: currentWeight,
             targetWeight: targetWeight,
             heightCm: heightCm,
@@ -87,6 +87,9 @@ struct OnboardingContainerView: View {
         )
         
         Task {
+            // Guardar peso inicial en el servicio de pesos para que ProgressView y ProfileView arranquen sincronizados
+            _ = try? await services.weight.addEntry(weightKg: currentWeight, date: Date(), note: "Peso inicial de onboarding")
+            
             do {
                 try await services.auth.completeOnboarding(profile: profile)
                 onFinishedOnboarding()

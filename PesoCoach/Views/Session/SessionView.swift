@@ -177,7 +177,7 @@ struct SessionView: View {
         .sheet(isPresented: $isShowingDiscardSheet) {
             ConfirmDiscardSessionSheet(
                 workoutTitle: workout.title,
-                elapsedMinutes: max(1, (services.session.state?.elapsedSeconds ?? 0) / 60),
+                elapsedMinutes: max(0, (services.session.state?.elapsedSeconds ?? 0) / 60),
                 completedSets: countCompletedSets(),
                 onResume: {
                     isShowingDiscardSheet = false

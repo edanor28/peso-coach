@@ -52,14 +52,23 @@ final class MockWorkoutSessionService: WorkoutSessionServiceProtocol {
     }
     
     func startSession(workout: DailyWorkout) {
-        // En los diseños de Figma: empieza en el ejercicio 2 (Zancadas alternas) con la serie 1 hecha y la 2 activa
+        var initialExIndex = 0
+        var initialSetIndex = 0
+        for (eIndex, ex) in workout.exercises.enumerated() {
+            if let sIndex = ex.sets.firstIndex(where: { !$0.isCompleted }) {
+                initialExIndex = eIndex
+                initialSetIndex = sIndex
+                break
+            }
+        }
+        
         self.state = WorkoutSessionState(
             workout: workout,
-            currentExerciseIndex: 1, // Ejercicio 2 de 4
-            currentSetIndex: 1,      // Serie 2 de 3
-            elapsedSeconds: 765,     // 12:45
+            currentExerciseIndex: initialExIndex,
+            currentSetIndex: initialSetIndex,
+            elapsedSeconds: 0,
             isResting: false,
-            restRemainingSeconds: 42,
+            restRemainingSeconds: 90,
             restTotalSeconds: 90
         )
         

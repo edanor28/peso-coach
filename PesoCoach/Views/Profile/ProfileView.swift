@@ -11,8 +11,13 @@ struct ProfileView: View {
     }
     
     @State private var isShowingDeleteAccountSheet: Bool = false
+    @State private var isShowingSignOutDialog: Bool = false
     @State private var isExporting: Bool = false
     @State private var exportedItem: ExportFileItem?
+    
+    private var currentWeightValue: Double {
+        services.weight.entries.last?.weightKg ?? user.currentWeight
+    }
     
     var body: some View {
         ScrollView {
@@ -57,7 +62,7 @@ struct ProfileView: View {
                     // 3 Cifras
                     HStack(spacing: 24) {
                         statColumn(value: "\(user.completedSessionsCount)", label: "sesiones")
-                        statColumn(value: String(format: "%.1f kg", user.currentWeight).replacingOccurrences(of: ".", with: ","), label: "ahora")
+                        statColumn(value: String(format: "%.1f kg", currentWeightValue).replacingOccurrences(of: ".", with: ","), label: "ahora")
                         statColumn(value: String(format: "%.1f kg", user.targetWeight).replacingOccurrences(of: ".", with: ","), label: "meta")
                     }
                     .frame(maxWidth: .infinity)
@@ -115,10 +120,7 @@ struct ProfileView: View {
                         MatteDivider()
                         
                         Button {
-                            Task {
-                                try? await services.auth.signOut()
-                                onSignOut()
-                            }
+                            isShowingSignOutDialog = true
                         } label: {
                             HStack {
                                 Text("Cerrar sesión")
@@ -132,6 +134,21 @@ struct ProfileView: View {
                             .padding(.vertical, 8)
                         }
                         .buttonStyle(.plain)
+                        .confirmationDialog(
+                            "¿Cerrar sesión?",
+                            isPresented: $isShowingSignOutDialog,
+                            titleVisibility: .visible
+                        ) {
+                            Button("Cerrar sesión", role: .destructive) {
+                                Task {
+                                    try? await services.auth.signOut()
+                                    onSignOut()
+                                }
+                            }
+                            Button("Cancelar", role: .cancel) {}
+                        } message: {
+                            Text("Podrás volver a entrar con tu correo y contraseña en cualquier momento.")
+                        }
                     }
                     .matteCard(cornerRadius: 20, padding: 14)
                 }

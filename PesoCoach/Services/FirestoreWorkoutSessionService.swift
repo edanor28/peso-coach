@@ -39,10 +39,20 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
     }
     
     func startSession(workout: DailyWorkout) {
+        var initialExIndex = 0
+        var initialSetIndex = 0
+        for (eIndex, ex) in workout.exercises.enumerated() {
+            if let sIndex = ex.sets.firstIndex(where: { !$0.isCompleted }) {
+                initialExIndex = eIndex
+                initialSetIndex = sIndex
+                break
+            }
+        }
+        
         self.state = WorkoutSessionState(
             workout: workout,
-            currentExerciseIndex: 0,
-            currentSetIndex: 0,
+            currentExerciseIndex: initialExIndex,
+            currentSetIndex: initialSetIndex,
             elapsedSeconds: 0,
             isResting: false,
             restRemainingSeconds: 90,

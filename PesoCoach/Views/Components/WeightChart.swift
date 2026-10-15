@@ -5,27 +5,71 @@ import Charts
 /// - LineMark en `paper` (2.4 pt)
 /// - AreaMark degradado `redHi` 42% -> 0%
 /// - PointMark en el último dato con halo y borde rojo
-/// - Eje Y ajustado al rango de los datos
+/// - Eje Y ajustado al rango de los datos y la meta
 struct WeightChart: View {
     let entries: [WeightEntry]
     var targetWeight: Double = 73.0
+    var dateRange: ClosedRange<Date>? = nil
     
     private var sortedEntries: [WeightEntry] {
         entries.sorted { $0.date < $1.date }
     }
     
     private var minY: Double {
-        let minWeight = entries.map(\.weightKg).min() ?? 75.0
+        let values = entries.map(\.weightKg) + [targetWeight]
+        let minWeight = values.min() ?? 70.0
         return floor(minWeight - 1.5)
     }
     
     private var maxY: Double {
-        let maxWeight = entries.map(\.weightKg).max() ?? 82.0
+        let values = entries.map(\.weightKg) + [targetWeight]
+        let maxWeight = values.max() ?? 82.0
         return ceil(maxWeight + 1.0)
     }
     
     var body: some View {
+        Group {
+            if let dateRange {
+                chartContent
+                    .chartXScale(domain: dateRange)
+            } else {
+                chartContent
+            }
+        }
+        .chartYScale(domain: minY...maxY)
+        .chartXAxis {
+            AxisMarks(values: .automatic(desiredCount: 5)) { value in
+                AxisValueLabel(format: .dateTime.day().month())
+                    .foregroundStyle(Palette.textSecondary)
+                    .font(.captionText)
+            }
+        }
+        .chartYAxis {
+            AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { value in
+                AxisGridLine(stroke: StrokeStyle(lineWidth: 1))
+                    .foregroundStyle(Color.white.opacity(0.07))
+                AxisValueLabel {
+                    if let val = value.as(Double.self) {
+                        Text(String(format: "%.0f kg", val))
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(Palette.textSecondary)
+                    }
+                }
+            }
+        }
+        .frame(height: 190)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Gráfica de evolución de peso. Último peso registrado: \(String(format: "%.1f", sortedEntries.last?.weightKg ?? targetWeight).replacingOccurrences(of: ".", with: ",")) kilos")
+    }
+    
+    @ViewBuilder
+    private var chartContent: some View {
         Chart {
+            // Línea meta de referencia discontinua
+            RuleMark(y: .value("Meta", targetWeight))
+                .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                .foregroundStyle(Palette.redText.opacity(0.35))
+            
             // Área degradada bajo la curva
             ForEach(sortedEntries) { entry in
                 AreaMark(
@@ -75,30 +119,6 @@ struct WeightChart: View {
                 }
             }
         }
-        .chartYScale(domain: minY...maxY)
-        .chartXAxis {
-            AxisMarks(values: .stride(by: .day, count: 7)) { value in
-                AxisValueLabel(format: .dateTime.day().month())
-                    .foregroundStyle(Palette.textSecondary)
-                    .font(.captionText)
-            }
-        }
-        .chartYAxis {
-            AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { value in
-                AxisGridLine(stroke: StrokeStyle(lineWidth: 1))
-                    .foregroundStyle(Color.white.opacity(0.07))
-                AxisValueLabel {
-                    if let val = value.as(Double.self) {
-                        Text(String(format: "%.0f kg", val))
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(Palette.textSecondary)
-                    }
-                }
-            }
-        }
-        .frame(height: 190)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Gráfica de evolución de peso. Último peso registrado: \(String(format: "%.1f", sortedEntries.last?.weightKg ?? targetWeight).replacingOccurrences(of: ".", with: ",")) kilos")
     }
 }
 
