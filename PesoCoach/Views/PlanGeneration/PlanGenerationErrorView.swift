@@ -58,7 +58,7 @@ struct PlanGenerationErrorView: View {
                         MatteDivider()
                         dayStatusRow(day: "DÍA 3", title: "Tracción y core", status: .pending)
                         MatteDivider()
-                        dayStatusRow(day: "DÍA 4", title: "Full body acondicionamiento", status: .pending)
+                        dayStatusRow(day: "DÍA 4", title: "Cuerpo completo y acondicionamiento", status: .pending)
                     }
                     
                     // Aviso de guardado parcial

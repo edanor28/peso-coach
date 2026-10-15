@@ -337,7 +337,7 @@ extension WorkoutPlan {
         let dayTemplates: [(id: String, letter: String, name: String, title: String, muscles: [String], mins: Int, cals: Int)] = [
             ("day_lunes", "L", "Lunes", onlyBodyweight ? "Piernas y glúteos peso corporal" : "Pierna y glúteo", ["Cuádriceps", "Glúteos"], 35, 300),
             ("day_martes", "M", "Martes", onlyBodyweight ? "Empuje y core" : "Torso y empuje", ["Pectoral", "Hombros"], 40, 330),
-            ("day_miercoles", "X", "Miércoles", onlyBodyweight ? "Acondicionamiento metabólico" : "Full body fuerza", ["Cuerpo completo"], 35, 290),
+            ("day_miercoles", "X", "Miércoles", onlyBodyweight ? "Acondicionamiento metabólico" : "Cuerpo completo y fuerza", ["Cuerpo completo"], 35, 290),
             ("day_jueves", "J", "Jueves", onlyBodyweight ? "Tracción y espalda funcional" : "Tracción y core", ["Espalda", "Core"], 38, 310),
             ("day_viernes", "V", "Viernes", onlyBodyweight ? "Circuito alta intensidad" : "Cuerpo completo y acondicionamiento", ["Cuerpo completo"], 42, 360),
             ("day_sabado", "S", "Sábado", onlyBodyweight ? "Movilidad y resistencia" : "Torso y brazos", ["Brazos", "Hombros"], 30, 250),

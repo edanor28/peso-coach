@@ -80,9 +80,21 @@
   - **B12 & B13:** Validaciones completas en los 3 pasos de Onboarding: Paso 1 con selección obligatoria y checkmark visible; Paso 2 con selección reactiva al tocar `+` o `-`, `.buttonRepeatBehavior(.enabled)`, advertencia en `CoachTip` si el plazo supera 52 semanas y estado inicial limpio (75 kg, 170 cm, 30 años, meta 70 kg); Paso 3 con exclusividad mutua para "Solo peso corporal" e impedimento de avance sin equipamiento.
   - **B14 & B15:** Validaciones de credenciales en `AuthView` (contraseña >= 8 caracteres), diferenciación clara de errores entre registro e inicio de sesión sin borrar la contraseña, limpieza de error al cambiar pestaña y diálogo de confirmación para cerrar sesión en `ProfileView` y para "Rehacer la semana" en `PlanView`.
 
+- **Sprint 3 — Bloque C (C1 a C9 de REVISION-BUILD-1.md) completado y verificado:**
+  - **C1:** Eliminado el uso de rojo en elementos pasivos: valores de peso en `ExerciseRow` y etiquetas de paso ("PASO 1 DE 3", "PASO 2 DE 3", "PASO 3 DE 3") pasados a `Palette.textSecondary`. El chip sin variación en `ProgressView` se mantiene en estilo neutro sin flecha.
+  - **C2:** Tarjetas del Paso 1 de `OnboardingView` enriquecidas con contenedor de icono SF Symbol a la izquierda (llama para perder grasa, mancuerna para ganar fuerza, corazón para sentirse mejor). La opción seleccionada cuenta con `.glassCard` con borde `Palette.red` al 95 % (1,5 pt) y resplandor `Palette.red` al 28 %.
+  - **C3:** Eliminado el traslúcido de `RegisterWeightSheet` mediante base sólida `Palette.ink`, `.presentationBackground` opaco y `.presentationCornerRadius(34)`, bloqueando la visibilidad del "78,4 kg" de `ProgressView` al abrir la hoja modal.
+  - **C4:** Calibradas las manchas difuminadas de `AmbientBackground` (mancha burdeos a 0.90 en `-100, -120` y mancha roja a 0.28 en `100, 220`, junto con tercera mancha de apoyo a 0.45 en `-70, 70`) para dotar de profundidad y resplandor cálido a las tarjetas `.glassCard` hero en todas las pantallas.
+  - **C5:** `NumberCard` adaptada con tipografía de 12 pt en mayúsculas (`Palette.textSecondary`) y botones `− / +` con área táctil accesible mínima de `44 x 44 pt` (`.contentShape(Rectangle())`).
+  - **C6:** Corregido copy en inglés ("Full body fuerza" / "Full body acondicionamiento") a `"Cuerpo completo y fuerza"` y `"Cuerpo completo y acondicionamiento"` en plantillas, mocks y prompt estricto en español de `functions/src/index.ts`.
+  - **C7:** Transiciones de onboarding suavizadas con `easeInOut(0.22)`, selección de opciones fluida con `easeOut(0.18)`, feedback háptico táctil (`.sensoryFeedback`) y respeto de `accessibilityReduceMotion`.
+  - **C8:** `FloatingTabBar` en `MainTabView` cuenta con degradado suave de `Palette.ink` (`0% -> 50% -> 85% -> 100%`) en su `.safeAreaInset(edge: .bottom)` para preservar la legibilidad del texto durante el scroll.
+  - **C9:** Enlace "Ya tengo cuenta" en el Paso 1 de `OnboardingView` optimizado con área táctil mínima de 44 pt y navegación reactiva hacia `AuthView` en modo "Entrar" (`authInitialSignUp = false`).
+
 ## Qué no existe todavía
 
-- Bloque C de `REVISION-BUILD-1.md`: Ajustes visuales finos y tokens de `guia-diseño.md` (opacidad de tarjetas, escala de componentes y microinteracciones).
+- Auditoría profunda de seguridad y rendimiento en dispositivo real bajo red inestable.
+- Widget para iOS 17 / Smart Stack en watchOS (fuera de alcance del PMV).
 
 ## Decisiones tomadas
 
@@ -96,4 +108,4 @@
 
 ## Siguiente
 
-Ejecución del Sprint 3: Bloque C de `REVISION-BUILD-1.md` (Estilo, Tokens y Fidelidad a guia-diseño.md C1–C9).
+Push de los commits de los Sprints 1, 2 y 3 (Bloques A, B y C) a `origin/main` y disparo de la build en GitHub Actions para generar el nuevo `.ipa` y realizar sideloading en el iPhone.

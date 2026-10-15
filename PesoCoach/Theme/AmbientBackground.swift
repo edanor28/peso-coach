@@ -4,10 +4,10 @@ import SwiftUI
 /// Negro cálido (`ink`) con manchas circulares estáticas desenfocadas de burdeos y rojo.
 /// Mantiene el blur estático para garantizar 60/120 fps y dar base al glassmorphism.
 struct AmbientBackground: View {
-    var topSpotOffset: CGSize = CGSize(width: -120, height: -300)
-    var bottomSpotOffset: CGSize = CGSize(width: 110, height: 260)
-    var showThirdSpot: Bool = false
-    var thirdSpotOffset: CGSize = CGSize(width: -80, height: 100)
+    var topSpotOffset: CGSize = CGSize(width: -100, height: -120)
+    var bottomSpotOffset: CGSize = CGSize(width: 100, height: 220)
+    var showThirdSpot: Bool = true
+    var thirdSpotOffset: CGSize = CGSize(width: -70, height: 70)
     
     var body: some View {
         ZStack {

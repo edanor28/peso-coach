@@ -32,12 +32,14 @@ struct MainTabView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             FloatingTabBar(selectedTab: $selectedTab)
+                .padding(.top, 10)
                 .background {
                     LinearGradient(
-                        colors: [
-                            Palette.ink.opacity(0.0),
-                            Palette.ink.opacity(0.65),
-                            Palette.ink.opacity(0.85)
+                        stops: [
+                            .init(color: Palette.ink.opacity(0.0), location: 0.0),
+                            .init(color: Palette.ink.opacity(0.50), location: 0.35),
+                            .init(color: Palette.ink.opacity(0.85), location: 0.75),
+                            .init(color: Palette.ink, location: 1.0)
                         ],
                         startPoint: .top,
                         endPoint: .bottom
@@ -47,8 +49,10 @@ struct MainTabView: View {
         }
         .background {
             AmbientBackground(
-                topSpotOffset: CGSize(width: -120, height: -300),
-                bottomSpotOffset: CGSize(width: 110, height: 260)
+                topSpotOffset: CGSize(width: -100, height: -120),
+                bottomSpotOffset: CGSize(width: 100, height: 220),
+                showThirdSpot: true,
+                thirdSpotOffset: CGSize(width: -70, height: 70)
             )
         }
     }

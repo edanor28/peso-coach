@@ -2,6 +2,8 @@ import SwiftUI
 
 /// Pantalla 11 · Onboarding Paso 3 (guia-diseño.md §4 Pantalla 11 y docs/design/11-onboarding-03.png).
 struct OnboardingStep3View: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    
     @Binding var daysPerWeek: Int
     @Binding var experienceLevel: UserProfile.ExperienceLevel
     @Binding var selectedEquipment: [String]
@@ -27,7 +29,7 @@ struct OnboardingStep3View: View {
                 Text("PASO 3 DE 3")
                     .font(.labelTag)
                     .tracking(1.0)
-                    .foregroundStyle(Palette.redText)
+                    .foregroundStyle(Palette.textSecondary)
                 
                 // Titular
                 VStack(alignment: .leading, spacing: 6) {
@@ -202,6 +204,9 @@ struct OnboardingStep3View: View {
                 .ignoresSafeArea(edges: .bottom)
             }
         }
+        .sensoryFeedback(.selection, trigger: daysPerWeek)
+        .sensoryFeedback(.selection, trigger: experienceLevel)
+        .sensoryFeedback(.selection, trigger: selectedEquipment.count)
     }
 }
 

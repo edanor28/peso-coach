@@ -112,6 +112,7 @@ Reglas:
 - Los días de descanso tienen status "Descanso", targetMinutes 0, targetCalories 0, title "Descanso" y summary con consejo de recuperación.
 - Por cada ejercicio, incluye un "coachTip" técnico y conciso (máximo 1-2 frases) que aporte valor real sobre la ejecución (ej. "Pie adelantado firme, torso ligeramente inclinado para enfatizar glúteo.").
 - Ajusta el volumen, kilos y repeticiones a su experiencia (${profile.experienceLevel}), objetivo (${profile.primaryGoal}) y material disponible (${profile.availableEquipment ? profile.availableEquipment.join(", ") : "peso corporal"}).
+- Usa siempre títulos en español para las sesiones (ej. "Cuerpo completo y acondicionamiento", "Tracción y core", "Pierna y glúteo", "Torso y empuje"), nunca términos en inglés como "Full body".
 - Devuelve exclusivamente el JSON según el esquema especificado.`;
 
     const userPrompt = `Genera la rutina semanal para el siguiente usuario:

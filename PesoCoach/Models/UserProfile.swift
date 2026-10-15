@@ -32,6 +32,17 @@ struct UserProfile: Identifiable, Codable, Equatable {
                 return "Consistencia, salud articular y hábitos duraderos."
             }
         }
+        
+        var iconName: String {
+            switch self {
+            case .fatLoss:
+                return "flame"
+            case .buildStrength:
+                return "dumbbell"
+            case .feelBetter:
+                return "heart"
+            }
+        }
     }
     
     enum ExperienceLevel: String, Codable, CaseIterable {

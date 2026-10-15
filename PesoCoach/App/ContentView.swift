@@ -16,6 +16,7 @@ struct ContentView: View {
     
     @State private var currentFlow: AppFlowState = .mainTab
     @State private var activeWorkout: DailyWorkout?
+    @State private var authInitialSignUp: Bool = false
     
     var body: some View {
         ZStack {
@@ -25,16 +26,19 @@ struct ContentView: View {
             Group {
                 switch currentFlow {
                 case .auth:
-                    AuthView(onLoginSuccess: {
-                        withAnimation(.easeInOut(duration: 0.3)) {
-                            if services.auth.hasCompletedOnboarding {
-                                currentFlow = .mainTab
-                            } else {
-                                currentFlow = .onboarding
+                    AuthView(
+                        initialIsSignUp: authInitialSignUp,
+                        onLoginSuccess: {
+                            withAnimation(.easeInOut(duration: 0.3)) {
+                                if services.auth.hasCompletedOnboarding {
+                                    currentFlow = .mainTab
+                                } else {
+                                    currentFlow = .onboarding
+                                }
                             }
                         }
-                    })
-                    .id("flow_auth")
+                    )
+                    .id("flow_auth_\(authInitialSignUp)")
                     .transition(.opacity)
                     
                 case .onboarding:
@@ -45,6 +49,7 @@ struct ContentView: View {
                             }
                         },
                         onGoToAuth: {
+                            authInitialSignUp = false
                             withAnimation(.easeInOut(duration: 0.3)) {
                                 currentFlow = .auth
                             }

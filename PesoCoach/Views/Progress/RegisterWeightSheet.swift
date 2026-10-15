@@ -54,6 +54,10 @@ struct RegisterWeightSheet: View {
     
     var body: some View {
         ZStack {
+            // Fondo base opaco para evitar que se transparente la pantalla trasera (guia-diseño.md §3 y C3)
+            Palette.ink
+                .ignoresSafeArea()
+            
             AmbientBackground(
                 topSpotOffset: CGSize(width: -80, height: -180),
                 bottomSpotOffset: CGSize(width: 80, height: 180)
@@ -170,6 +174,13 @@ struct RegisterWeightSheet: View {
         }
         .presentationDetents([.fraction(0.80), .large])
         .presentationDragIndicator(.hidden)
+        .presentationCornerRadius(34)
+        .presentationBackground {
+            ZStack {
+                Palette.ink.opacity(0.85)
+                Rectangle().fill(.ultraThinMaterial)
+            }
+        }
         .onAppear {
             let current = services.weight.latestWeight
             weight = current

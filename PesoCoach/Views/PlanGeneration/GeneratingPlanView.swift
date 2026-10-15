@@ -45,7 +45,7 @@ struct GeneratingPlanView: View {
             return [
                 "Pierna y glúteo",
                 "Torso y empuje",
-                "Full body fuerza",
+                "Cuerpo completo y fuerza",
                 "Tracción y core",
                 "Cuerpo completo y acondicionamiento",
                 "Torso y brazos"

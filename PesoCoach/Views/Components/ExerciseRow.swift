@@ -49,7 +49,7 @@ struct ExerciseRow: View {
             // Valor objetivo / kilos a la derecha
             Text(exercise.targetValueText)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(exercise.isCompleted ? Palette.textTertiary : Palette.redText)
+                .foregroundStyle(exercise.isCompleted ? Palette.textTertiary : Palette.textSecondary)
         }
         .padding(.vertical, 8)
     }

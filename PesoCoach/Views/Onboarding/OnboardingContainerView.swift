@@ -4,6 +4,8 @@ import SwiftUI
 struct OnboardingContainerView: View {
     @Environment(\.services) private var services
     
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    
     @State private var currentStep: Int = 1
     @State private var goal: UserProfile.FitnessGoal = .fatLoss
     @State private var currentWeight: Double = 75.0
@@ -24,7 +26,7 @@ struct OnboardingContainerView: View {
                 OnboardingStep1View(
                     selectedGoal: $goal,
                     onContinue: {
-                        withAnimation(.easeInOut(duration: 0.25)) { currentStep = 2 }
+                        goToStep(2)
                     },
                     onGoToAuth: onGoToAuth
                 )
@@ -35,10 +37,10 @@ struct OnboardingContainerView: View {
                     age: $age,
                     targetWeight: $targetWeight,
                     onContinue: {
-                        withAnimation(.easeInOut(duration: 0.25)) { currentStep = 3 }
+                        goToStep(3)
                     },
                     onBack: {
-                        withAnimation(.easeInOut(duration: 0.25)) { currentStep = 1 }
+                        goToStep(1)
                     }
                 )
             case 3:
@@ -50,7 +52,7 @@ struct OnboardingContainerView: View {
                         finishOnboarding()
                     },
                     onBack: {
-                        withAnimation(.easeInOut(duration: 0.25)) { currentStep = 2 }
+                        goToStep(2)
                     }
                 )
             default:
@@ -60,9 +62,21 @@ struct OnboardingContainerView: View {
         .padding(.horizontal, 20)
         .background {
             AmbientBackground(
-                topSpotOffset: CGSize(width: -120, height: -300),
-                bottomSpotOffset: CGSize(width: 100, height: 260)
+                topSpotOffset: CGSize(width: -100, height: -120),
+                bottomSpotOffset: CGSize(width: 100, height: 220),
+                showThirdSpot: true,
+                thirdSpotOffset: CGSize(width: -70, height: 70)
             )
+        }
+    }
+    
+    private func goToStep(_ step: Int) {
+        if reduceMotion {
+            currentStep = step
+        } else {
+            withAnimation(.easeInOut(duration: 0.22)) {
+                currentStep = step
+            }
         }
     }
     

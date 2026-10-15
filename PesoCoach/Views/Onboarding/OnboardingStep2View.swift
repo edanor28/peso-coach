@@ -35,7 +35,7 @@ struct OnboardingStep2View: View {
                 Text("PASO 2 DE 3")
                     .font(.labelTag)
                     .tracking(1.0)
-                    .foregroundStyle(Palette.redText)
+                    .foregroundStyle(Palette.textSecondary)
                 
                 // Titular
                 VStack(alignment: .leading, spacing: 6) {

@@ -15,7 +15,7 @@ struct NumberCard: View {
         Button(action: onTap) {
             VStack(alignment: .leading, spacing: 12) {
                 Text(title.uppercased())
-                    .font(.labelTag)
+                    .font(.system(size: 12, weight: .semibold))
                     .tracking(0.8)
                     .foregroundStyle(isSelected ? Palette.redText : Palette.textSecondary)
                 
@@ -38,8 +38,10 @@ struct NumberCard: View {
                         Image(systemName: "minus")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(Palette.paper)
-                            .frame(width: 36, height: 36)
+                            .frame(width: 34, height: 34)
                             .background(Color.white.opacity(0.08), in: Circle())
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .buttonRepeatBehavior(.enabled)
@@ -51,8 +53,10 @@ struct NumberCard: View {
                         Image(systemName: "plus")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(Palette.paper)
-                            .frame(width: 36, height: 36)
+                            .frame(width: 34, height: 34)
                             .background(Color.white.opacity(0.08), in: Circle())
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .buttonRepeatBehavior(.enabled)

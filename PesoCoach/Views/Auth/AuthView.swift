@@ -4,7 +4,7 @@ import SwiftUI
 struct AuthView: View {
     @Environment(\.services) private var services
     
-    @State private var isSignUp: Bool = false
+    @State private var isSignUp: Bool
     @State private var email: String = ""
     @State private var password: String = ""
     @State private var isPasswordVisible: Bool = false
@@ -19,6 +19,11 @@ struct AuthView: View {
     }
     
     var onLoginSuccess: () -> Void
+    
+    init(initialIsSignUp: Bool = false, onLoginSuccess: @escaping () -> Void) {
+        _isSignUp = State(initialValue: initialIsSignUp)
+        self.onLoginSuccess = onLoginSuccess
+    }
     
     var body: some View {
         ScrollView {
