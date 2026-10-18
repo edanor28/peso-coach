@@ -34,4 +34,20 @@ Registro de decisiones arquitectónicas y técnicas según `CONVENCIONES.md` y r
 - **Alternativas descartadas:** Dejar que las sesiones interrumpidas se pierdan silenciosamente o requieran llamadas a backend obligatorio en cada segundo; usar bibliotecas de terceros para notificaciones.
 - **Por qué:** Permite recuperar el entrenamiento tras cierre accidental o suspensión de la app, mejora la experiencia del usuario nuevo sin registros con explicaciones motivacionales y ofrece recordatorios locales y alerta de fin de descanso en segundo plano sin dependencias externas.
 
+### DEC-007: Exclusión Permanente de Chat de Voz en Streaming y Pagos/Suscripciones In-App
+- **Qué:** Descartar definitivamente el chat de voz en tiempo real con WebSockets/WebRTC y las pasarelas de suscripción (StoreKit 2 / RevenueCat).
+- **Alternativas descartadas:** Integrar Gemini Live API en streaming de audio y compras dentro de la app.
+- **Por qué:** La app está diseñada exclusivamente para uso personal del desarrollador mediante instalación sideloaded (AltStore / SideStore). No hay modelo comercial ni cobro a terceros, y el chat de voz introducía sobrecostes de infraestructura y complejidad de audio innecesarios frente a la orientación concisa en pantalla.
+
+### DEC-008: Icono Oficial de la Aplicación ("La Elipse de Recomposición")
+- **Qué:** Adopción de la Propuesta 5 ("La Elipse de Recomposición") como icono oficial del bundle iOS (1024×1024 px en `Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`).
+- **Alternativas descartadas:** Monogramas con la letra P, iconos de mancuernas literales, diales olímpicos y metáforas de fuego/ceniza.
+- **Por qué:** Representa la geometría de adaptabilidad y cambio corporal continuo mediante dos órbitas entrelazadas (cristal burdeos translúcido y filamento de luz cálida blush con destello focal central), encajando con la estética *Quiet Luxury* y editorial de PesoCoach sobre fondo carbón abisal (`#191211`).
+
+### DEC-009: Metrónomo de Cadencia Háptica (Tempo 3-1-1) y Motor de Sobrecarga RPE/RIR
+- **Qué:** Guía técnica en hoja modal (`ExerciseGuideSheet`) con 3 puntos clave y aviso de error común; metrónomo sensorial físico (`TempoMetronome`) con cadencia excéntrico-isométrico-concéntrico de 3-1-1; y cálculo de progresiones adaptativas en `AdaptiveProgressionEngine`.
+- **Alternativas descartadas:** Carga pesada de archivos de vídeo o animaciones 3D en el bundle de la app; progresión algorítmica opaca basada en fórmulas teóricas de 1RM sin validar adherencia ni RPE del usuario.
+- **Por qué:** Mantiene la app liviana y rápida sin descargas de red, guía al usuario en el ritmo óptimo de hipertrofia/fuerza sin obligarle a mirar la pantalla todo el tiempo gracias a los haptics, y adapta las cargas semanalmente con transparencia total sobre el plan en Firestore.
+
+
 

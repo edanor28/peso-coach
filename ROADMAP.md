@@ -51,6 +51,11 @@ El proyecto de Firebase `peso-coach` ya existe, con Auth (correo y anónimo) y F
 - [x] Accesibilidad: Reducir transparencia (cristal a mate), Reducir movimiento, Dynamic Type en titulares serif (`relativeTo: .largeTitle` / `.title`), etiquetas de VoiceOver en anillos y gráfica.
 - [x] Primera compilación en Xcode 16 vía GitHub Actions (runner macOS con trigger manual) y generación del .ipa sin firmar como artefacto.
 - [x] Sideloading y firma con AltStore/SideStore en el iPhone físico desde el .ipa descargado de GitHub Actions.
+- [x] **Icono oficial de la app:** "La Elipse de Recomposición" (1024×1024 px) en `Assets.xcassets/AppIcon.appiconset`.
+- [x] **Coach de Técnica interactivo:** `ExerciseGuideSheet` con músculos diana, 3 pasos esenciales y errores comunes, integrado en `SessionView`.
+- [x] **Metrónomo Háptico de Ritmo (Tempo 3-1-1):** `TempoMetronome` con cadencia sensorial física y modo isométrico con cuenta regresiva.
+- [x] **Sobrecarga Progresiva Adaptativa:** `AdaptiveProgressionEngine` con cálculo de deltas por RPE/RIR (*Fácil*, *Justo*, *Duro*) y actualización reactiva en Firestore.
+- [x] **Casos borde y estabilización:** Recuperación de contraseña (`AuthView`), estados vacíos (`ProgressView`), recuperación de sesión interrumpida (`WorkoutSessionState`), notificaciones locales (`NotificationService`), áreas táctiles $\ge 44\times 44\text{ pt}$ y `AppError` tipado.
 - [ ] Verificar el cristal en el dispositivo real contra el Figma y ajustar blur y opacidades de las manchas.
 - [ ] Pruebas finales de estabilidad y rendimiento en el dispositivo físico (coste del blur del fondo y de los materiales).
 
@@ -58,5 +63,6 @@ El proyecto de Firebase `peso-coach` ya existe, con Auth (correo y anónimo) y F
 
 - [x] `AuthView` (pantalla 9), onboarding pasos 2 y 3 (10, 11) y hoja "Registrar peso" (12): diseñadas en Figma.
 - [x] Diseños de las pantallas 13 (resumen de sesión), 14 (día de descanso), 15 (error del plan), 16 (dejar la sesión) y 17 (eliminar cuenta) disponibles en `docs/design/`.
-- [x] Estados vacíos, recuperación de contraseña y permisos/notificaciones.
-- [ ] Modo claro (fuera del PMV).
+- [x] Estados vacíos, recuperación de contraseña y permisos/notificaciones locales.
+- [ ] Modo claro (fuera del PMV / investigado).
+

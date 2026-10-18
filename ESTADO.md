@@ -1,6 +1,6 @@
 # Estado - PesoCoach iOS
 
-Última actualización: 2026-10-14
+Última actualización: 2026-10-18
 
 ## Qué funciona de verdad
 
@@ -143,4 +143,5 @@
 
 ## Siguiente
 
-Hacer commit de todos los cambios de estabilización, nuevas funcionalidades e icono, y disparar el workflow de GitHub Actions (`build.yml`) para compilar el nuevo `.ipa` e instalarlo en el iPhone físico.
+1. Disparar el workflow de GitHub Actions (`Build PesoCoach iOS` en `build.yml` con `generate_ipa: true`) para compilar en runner `macos-latest` y descargar el artefacto `.ipa`.
+2. Instalar el `.ipa` en el iPhone físico mediante AltStore o SideStore y verificar en dispositivo real la respuesta táctil del metrónomo, el renderizado del icono oficial y la fluidez del glassmorphism.

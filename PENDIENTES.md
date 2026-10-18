@@ -12,15 +12,19 @@
 ## Diseño pendiente
 
 - [x] Diseños de las pantallas 13 (resumen de sesión), 14 (Hoy en día de descanso), 15 (error al crear el plan), 16 (dejar la sesión) y 17 (eliminar cuenta) disponibles en `docs/design/`.
-- [ ] Estados vacíos (Progreso sin datos, sin sesiones).
-- [ ] Recuperación de contraseña.
-- [ ] Permisos y notificaciones.
-- [ ] Modo claro (fuera del PMV).
+- [x] Estados vacíos (Progreso sin datos, sin sesiones con tarjeta `chart.xyaxis.line` y `scalemass`).
+- [x] Recuperación de contraseña (`sendPasswordReset` en AuthService y modal sheet en `AuthView`).
+- [x] Permisos y notificaciones (`NotificationService` con `UNUserNotificationCenter` para aviso de fin de descanso y recordatorio diario).
+- [ ] Modo claro (fuera del PMV / investigado).
 
-## Decisiones de producto abiertas
+## Decisiones de producto y funciones
 
-- [ ] Control de edición de kilos y reps en `SetRow` (teclado numérico, rueda o ± ).
-- [ ] Háptico y sonido al terminar el descanso.
+- [x] **Háptico y aviso al terminar el descanso:** Resuelto con `.sensoryFeedback` y notificación local en `RestView`.
+- [x] **Interrupción y cierre de la app en sesión:** Resuelto con persistencia de `WorkoutSessionState` y diálogo interactivo de recuperación/descarte al reabrir en `ContentView`.
+- [x] **Coach de Técnica y Metrónomo de Ritmo:** Implementada hoja técnica `ExerciseGuideSheet` y metrónomo háptico `TempoMetronome` (tempo 3-1-1 con `UIImpactFeedbackGenerator`).
+- [x] **Sobrecarga Progresiva Adaptativa:** Implementado `AdaptiveProgressionEngine` con cálculo de incrementos según RPE/RIR (*Fácil*, *Justo*, *Duro*) y actualización reactiva en `SessionSummaryView` y Firestore.
+- [x] **Icono oficial de la app:** Elegida e integrada la Propuesta 5 ("La Elipse de Recomposición") en 1024×1024 px en `Assets.xcassets`.
+- [x] **Chat de voz en tiempo real y suscripciones/pagos in-app:** Descartados permanentemente (DEC-007; app de uso personal exclusivo vía AltStore / SideStore).
+- [ ] Control de edición directa de kilos y reps en `SetRow` (teclado numérico rápido opcional para cambiar objetivo prefijado en vivo).
 - [ ] Línea de tendencia en la gráfica de peso (propuesta, sin diseñar).
-- [ ] Qué pasa si se cierra la app a mitad de una sesión (hoy solo está diseñado terminar o descartar).
 - [ ] Criterio del plazo que muestra el consejo del onboarding paso 2 ("0,5 kg por semana") y qué hacer con metas poco realistas. Revisarlo antes de lanzar.
