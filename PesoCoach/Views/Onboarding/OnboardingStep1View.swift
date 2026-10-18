@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Pantalla 1 · Onboarding Paso 1 (guia-diseño.md §4 Pantalla 1 y docs/design/01-onboarding.png).
 struct OnboardingStep1View: View {
+    @Environment(\.services) private var services
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     @Binding var selectedGoal: UserProfile.FitnessGoal
@@ -10,9 +11,32 @@ struct OnboardingStep1View: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            // Progreso
-            ProgressSegments(totalSegments: 3, currentStep: 1)
-                .padding(.top, 16)
+            // Progreso y acción opcional de cerrar sesión si ya está autenticado
+            HStack(alignment: .center) {
+                ProgressSegments(totalSegments: 3, currentStep: 1)
+                
+                if services.auth.isAuthenticated {
+                    Button {
+                        Task {
+                            do {
+                                try await services.auth.signOut()
+                                onGoToAuth()
+                            } catch {
+                                onGoToAuth()
+                            }
+                        }
+                    } label: {
+                        Text("Cerrar sesión")
+                            .font(.captionText)
+                            .foregroundStyle(Palette.textTertiary)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.leading, 8)
+                }
+            }
+            .padding(.top, 16)
             
             Text("PASO 1 DE 3")
                 .font(.labelTag)
@@ -131,22 +155,26 @@ struct OnboardingStep1View: View {
             }
             .buttonStyle(.primaryButton)
             
-            // Enlace ya tengo cuenta con área táctil accesible de 44 pt mínima
-            HStack {
-                Spacer()
-                Button {
-                    onGoToAuth()
-                } label: {
-                    Text("Ya tengo cuenta")
-                        .font(.bodyMedium)
-                        .foregroundStyle(Palette.textSecondary)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
+            // Enlace ya tengo cuenta con área táctil accesible de 44 pt mínima (solo si NO está autenticado)
+            if !services.auth.isAuthenticated {
+                HStack {
+                    Spacer()
+                    Button {
+                        onGoToAuth()
+                    } label: {
+                        Text("Ya tengo cuenta")
+                            .font(.bodyMedium)
+                            .foregroundStyle(Palette.textSecondary)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    Spacer()
                 }
-                .buttonStyle(.plain)
-                Spacer()
+                .padding(.bottom, 16)
+            } else {
+                Spacer().frame(height: 16)
             }
-            .padding(.bottom, 16)
         }
     }
 }

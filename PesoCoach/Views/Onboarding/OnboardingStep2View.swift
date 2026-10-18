@@ -8,6 +8,7 @@ struct OnboardingStep2View: View {
     @Binding var targetWeight: Double
     
     @State private var activeCard: Int = 0 // 0: peso, 1: altura, 2: edad, 3: meta
+    @State private var editingMetric: OnboardingMetric?
     
     var onContinue: () -> Void
     var onBack: () -> Void
@@ -47,7 +48,7 @@ struct OnboardingStep2View: View {
                 }
                 .padding(.bottom, 6)
                 
-                // Rejilla 2x2 de NumberCard
+                // Rejilla 2x2 de NumberCard con soporte de tap directo en número y ajuste rápido
                 VStack(spacing: 12) {
                     HStack(spacing: 12) {
                         NumberCard(
@@ -57,13 +58,17 @@ struct OnboardingStep2View: View {
                             isSelected: activeCard == 0,
                             onDecrement: {
                                 activeCard = 0
-                                currentWeight = max(35.0, currentWeight - 0.5)
+                                currentWeight = max(30.0, currentWeight - 0.5)
                             },
                             onIncrement: {
                                 activeCard = 0
                                 currentWeight = min(250.0, currentWeight + 0.5)
                             },
-                            onTap: { activeCard = 0 }
+                            onTap: { activeCard = 0 },
+                            onNumberTap: {
+                                activeCard = 0
+                                editingMetric = .currentWeight
+                            }
                         )
                         
                         NumberCard(
@@ -73,13 +78,17 @@ struct OnboardingStep2View: View {
                             isSelected: activeCard == 1,
                             onDecrement: {
                                 activeCard = 1
-                                heightCm = max(120, heightCm - 1)
+                                heightCm = max(100, heightCm - 1)
                             },
                             onIncrement: {
                                 activeCard = 1
-                                heightCm = min(230, heightCm + 1)
+                                heightCm = min(240, heightCm + 1)
                             },
-                            onTap: { activeCard = 1 }
+                            onTap: { activeCard = 1 },
+                            onNumberTap: {
+                                activeCard = 1
+                                editingMetric = .height
+                            }
                         )
                     }
                     
@@ -91,13 +100,17 @@ struct OnboardingStep2View: View {
                             isSelected: activeCard == 2,
                             onDecrement: {
                                 activeCard = 2
-                                age = max(16, age - 1)
+                                age = max(14, age - 1)
                             },
                             onIncrement: {
                                 activeCard = 2
                                 age = min(100, age + 1)
                             },
-                            onTap: { activeCard = 2 }
+                            onTap: { activeCard = 2 },
+                            onNumberTap: {
+                                activeCard = 2
+                                editingMetric = .age
+                            }
                         )
                         
                         NumberCard(
@@ -107,13 +120,17 @@ struct OnboardingStep2View: View {
                             isSelected: activeCard == 3,
                             onDecrement: {
                                 activeCard = 3
-                                targetWeight = max(35.0, targetWeight - 0.5)
+                                targetWeight = max(30.0, targetWeight - 0.5)
                             },
                             onIncrement: {
                                 activeCard = 3
                                 targetWeight = min(250.0, targetWeight + 0.5)
                             },
-                            onTap: { activeCard = 3 }
+                            onTap: { activeCard = 3 },
+                            onNumberTap: {
+                                activeCard = 3
+                                editingMetric = .targetWeight
+                            }
                         )
                     }
                 }
@@ -139,6 +156,155 @@ struct OnboardingStep2View: View {
             }
         }
         .scrollIndicators(.hidden)
+        .sheet(item: $editingMetric) { metric in
+            DirectNumberInputSheet(
+                metric: metric,
+                initialValue: initialStringValue(for: metric),
+                onSave: { newValue in
+                    saveValue(newValue, for: metric)
+                },
+                onDismiss: {
+                    editingMetric = nil
+                }
+            )
+            .presentationDetents([.height(260)])
+            .presentationDragIndicator(.visible)
+        }
+    }
+    
+    private func initialStringValue(for metric: OnboardingMetric) -> String {
+        switch metric {
+        case .currentWeight:
+            return String(format: "%.1f", currentWeight).replacingOccurrences(of: ".", with: ",")
+        case .height:
+            return "\(heightCm)"
+        case .age:
+            return "\(age)"
+        case .targetWeight:
+            return String(format: "%.1f", targetWeight).replacingOccurrences(of: ".", with: ",")
+        }
+    }
+    
+    private func saveValue(_ val: Double, for metric: OnboardingMetric) {
+        switch metric {
+        case .currentWeight:
+            currentWeight = max(30.0, min(250.0, val))
+        case .height:
+            heightCm = Int(max(100.0, min(240.0, val)))
+        case .age:
+            age = Int(max(14.0, min(100.0, val)))
+        case .targetWeight:
+            targetWeight = max(30.0, min(250.0, val))
+        }
+    }
+}
+
+enum OnboardingMetric: String, Identifiable {
+    case currentWeight
+    case height
+    case age
+    case targetWeight
+    
+    var id: String { rawValue }
+    
+    var title: String {
+        switch self {
+        case .currentWeight: return "Peso actual"
+        case .height: return "Altura"
+        case .age: return "Edad"
+        case .targetWeight: return "Peso objetivo"
+        }
+    }
+    
+    var unit: String {
+        switch self {
+        case .currentWeight, .targetWeight: return "kg"
+        case .height: return "cm"
+        case .age: return "años"
+        }
+    }
+    
+    var isDecimal: Bool {
+        switch self {
+        case .currentWeight, .targetWeight: return true
+        case .height, .age: return false
+        }
+    }
+}
+
+private struct DirectNumberInputSheet: View {
+    let metric: OnboardingMetric
+    let initialValue: String
+    var onSave: (Double) -> Void
+    var onDismiss: () -> Void
+    
+    @State private var text: String = ""
+    @FocusState private var isFocused: Bool
+    
+    var body: some View {
+        VStack(spacing: 20) {
+            // Header
+            HStack {
+                Text("EDITAR \(metric.title.uppercased())")
+                    .font(.labelTag)
+                    .tracking(0.8)
+                    .foregroundStyle(Palette.textSecondary)
+                
+                Spacer()
+                
+                Button {
+                    onDismiss()
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 20))
+                        .foregroundStyle(Palette.textTertiary)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.top, 20)
+            
+            // Large Input field
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                TextField("", text: $text)
+                    .font(.system(size: 40, weight: .bold))
+                    .foregroundStyle(Palette.paper)
+                    .keyboardType(metric.isDecimal ? .decimalPad : .numberPad)
+                    .focused($isFocused)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity)
+                
+                Text(metric.unit)
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(Palette.textSecondary)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(Palette.matte, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(Palette.red.opacity(0.8), lineWidth: 1.5)
+            }
+            
+            // Action button
+            Button("Aceptar") {
+                let clean = text.replacingOccurrences(of: ",", with: ".")
+                if let val = Double(clean), val > 0 {
+                    onSave(val)
+                }
+                onDismiss()
+            }
+            .buttonStyle(.primaryButton)
+            
+            Spacer()
+        }
+        .padding(.horizontal, 24)
+        .background(Palette.ink.ignoresSafeArea())
+        .onAppear {
+            text = initialValue
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                isFocused = true
+            }
+        }
     }
 }
 

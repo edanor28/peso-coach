@@ -2,10 +2,52 @@ import SwiftUI
 
 /// Pantalla 15 · Error al crear el plan (guia-diseño.md §4 Pantalla 15 y docs/design/15-error-plan.jpg).
 /// Muestra un estado amigable si falla la conexión con el servicio de IA o Firestore,
-/// conservando el progreso parcial y ofreciendo reintento.
+/// conservando el progreso parcial y ofreciendo reintento con datos reales del perfil.
 struct PlanGenerationErrorView: View {
+    @Environment(\.services) private var services
+    
+    var profile: UserProfile? = nil
     var onRetry: () -> Void
     var onLater: () -> Void
+    
+    private var resolvedProfile: UserProfile {
+        profile ?? services.auth.currentUser ?? UserProfile.mockEduardo
+    }
+    
+    private var daysText: String {
+        "\(resolvedProfile.daysPerWeek) días/sem"
+    }
+    
+    private var goalText: String {
+        resolvedProfile.primaryGoal.rawValue
+    }
+    
+    private var experienceText: String {
+        resolvedProfile.experienceLevel.rawValue
+    }
+    
+    private var trainingTitles: [String] {
+        let onlyBw = resolvedProfile.availableEquipment.contains("Solo peso corporal") || resolvedProfile.availableEquipment.isEmpty
+        if onlyBw {
+            return [
+                "Piernas y glúteos peso corporal",
+                "Empuje y core",
+                "Acondicionamiento metabólico",
+                "Tracción y espalda funcional",
+                "Circuito alta intensidad",
+                "Movilidad y resistencia"
+            ]
+        } else {
+            return [
+                "Pierna y glúteo",
+                "Torso y empuje",
+                "Cuerpo completo y fuerza",
+                "Tracción y core",
+                "Cuerpo completo y acondicionamiento",
+                "Torso y brazos"
+            ]
+        }
+    }
     
     var body: some View {
         ZStack {
@@ -22,20 +64,20 @@ struct PlanGenerationErrorView: View {
                     .foregroundStyle(Palette.redText)
                     .padding(.top, 40)
                 
-                // Titular
+                // Titular sin barra literal
                 VStack(alignment: .leading, spacing: 6) {
-                    SerifHeadline(text: "Se nos ha / *atascado.*")
+                    SerifHeadline(text: "Se nos ha *atascado.*")
                     
                     Text("Parece que se ha cortado la conexión. Tus datos están a salvo.")
                         .font(.bodyText)
                         .foregroundStyle(Palette.textSecondary)
                 }
                 
-                // Chips con datos usados
+                // Chips con datos reales del perfil que falló
                 HStack(spacing: 8) {
-                    Chip(text: "4 días/sem", style: .redTint)
-                    Chip(text: "Perder grasa", style: .neutral)
-                    Chip(text: "Intermedio", style: .neutral)
+                    Chip(text: daysText, style: .redTint)
+                    Chip(text: goalText, style: .neutral)
+                    Chip(text: experienceText, style: .neutral)
                 }
                 
                 // Tarjeta de cristal: semana con estado del fallo
@@ -51,14 +93,18 @@ struct PlanGenerationErrorView: View {
                             .foregroundStyle(Palette.redText)
                     }
                     
+                    let totalDays = min(6, max(2, resolvedProfile.daysPerWeek))
                     VStack(spacing: 12) {
-                        dayStatusRow(day: "DÍA 1", title: "Pierna y glúteo", status: .success)
-                        MatteDivider()
-                        dayStatusRow(day: "DÍA 2", title: "Torso y empuje", status: .failed)
-                        MatteDivider()
-                        dayStatusRow(day: "DÍA 3", title: "Tracción y core", status: .pending)
-                        MatteDivider()
-                        dayStatusRow(day: "DÍA 4", title: "Cuerpo completo y acondicionamiento", status: .pending)
+                        ForEach(0..<totalDays, id: \.self) { idx in
+                            let dayNum = idx + 1
+                            let title = (idx < trainingTitles.count) ? trainingTitles[idx] : "Entrenamiento \(dayNum)"
+                            let status: RowStatus = idx == 0 ? .success : (idx == 1 ? .failed : .pending)
+                            dayStatusRow(day: "DÍA \(dayNum)", title: title, status: status)
+                            
+                            if idx < totalDays - 1 {
+                                MatteDivider()
+                            }
+                        }
                     }
                     
                     // Aviso de guardado parcial
@@ -148,4 +194,3 @@ struct PlanGenerationErrorView: View {
 #Preview {
     PlanGenerationErrorView(onRetry: {}, onLater: {})
 }
-

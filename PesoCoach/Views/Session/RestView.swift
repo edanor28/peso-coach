@@ -9,6 +9,8 @@ struct RestView: View {
     var onRestFinished: () -> Void
     var onClose: () -> Void
     
+    @State private var restCompletedTrigger: Int = 0
+    
     private var state: WorkoutSessionState? {
         services.session.state
     }
@@ -21,7 +23,10 @@ struct RestView: View {
         VStack(spacing: 20) {
             // Barra superior
             HStack {
-                    Button(action: onClose) {
+                    Button {
+                        services.notifications.cancelRestTimerNotification()
+                        onClose()
+                    } label: {
                         Image(systemName: "xmark")
                             .font(.system(size: 15, weight: .bold))
                             .foregroundStyle(Palette.paper)
@@ -80,10 +85,12 @@ struct RestView: View {
                 )
                 .padding(.vertical, 6)
                 
-                // Botones de ajuste de tiempo ±15 s
+                // Botones de ajuste de tiempo ±15 s con área táctil accesible de 44x44 pt
                 HStack(spacing: 16) {
                     Button {
                         services.session.adjustRest(by: -15)
+                        let remaining = services.session.state?.restRemainingSeconds ?? 0
+                        services.notifications.scheduleRestTimerNotification(seconds: remaining, nextExerciseName: nextPreview.exerciseName)
                     } label: {
                         Text("−15 s")
                             .font(.system(size: 14, weight: .semibold))
@@ -91,11 +98,15 @@ struct RestView: View {
                             .padding(.horizontal, 18)
                             .padding(.vertical, 10)
                             .background(Color.white.opacity(0.08), in: Capsule())
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     
                     Button {
                         services.session.adjustRest(by: 15)
+                        let remaining = services.session.state?.restRemainingSeconds ?? 0
+                        services.notifications.scheduleRestTimerNotification(seconds: remaining, nextExerciseName: nextPreview.exerciseName)
                     } label: {
                         Text("+15 s")
                             .font(.system(size: 14, weight: .semibold))
@@ -103,6 +114,8 @@ struct RestView: View {
                             .padding(.horizontal, 18)
                             .padding(.vertical, 10)
                             .background(Color.white.opacity(0.08), in: Capsule())
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
@@ -133,6 +146,7 @@ struct RestView: View {
                 
                 // Botón primario Saltar descanso
                 Button("Saltar descanso") {
+                    services.notifications.cancelRestTimerNotification()
                     services.session.skipRest()
                     onRestFinished()
                 }
@@ -148,8 +162,19 @@ struct RestView: View {
             }
             .onChange(of: services.session.isResting) { _, isResting in
                 if !isResting {
+                    services.notifications.cancelRestTimerNotification()
                     onRestFinished()
                 }
+            }
+            .onChange(of: state?.restRemainingSeconds) { oldValue, newValue in
+                if newValue == 0 && (oldValue ?? 0) > 0 {
+                    restCompletedTrigger += 1
+                }
+            }
+            .sensoryFeedback(.success, trigger: restCompletedTrigger)
+            .onAppear {
+                let remaining = state?.restRemainingSeconds ?? 90
+                services.notifications.scheduleRestTimerNotification(seconds: remaining, nextExerciseName: nextPreview.exerciseName)
             }
     }
 }

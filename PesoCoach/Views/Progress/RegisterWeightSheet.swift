@@ -1,23 +1,30 @@
 import SwiftUI
 
-/// Pantalla 12 · Hoja Registrar peso (guia-diseño.md §4 Pantalla 12 y docs/design/12-registrar-peso.png).
+/// Pantalla 12 · Hoja Registrar peso (guia-diseño.md §4 Pantalla 12 y BUG-20).
+/// Selector híbrido de 3 vías:
+/// 1. Regla deslizante horizontal continua con háptico suave cada 0,1 kg.
+/// 2. Entrada directa por teclado numérico decimal al tocar la cifra grande.
+/// 3. Botones de microajuste (-0,1 kg / +0,1 kg) con área táctil accesible de 44 pt y repeat.
 struct RegisterWeightSheet: View {
     @Environment(\.services) private var services
     @Binding var isPresented: Bool
     
-    @State private var weight: Double = 78.4
-    @State private var initialWeight: Double = 78.4
-    @State private var dragAccumulator: CGFloat = 0
+    @State private var weight: Double = 75.0
+    @State private var initialWeight: Double = 75.0
+    @State private var dragStartWeight: Double = 75.0
+    @State private var isDragging: Bool = false
+    @State private var isShowingDirectInput: Bool = false
     @State private var isShowingJumpAlert: Bool = false
     
     private let hapticFeedback = UIImpactFeedbackGenerator(style: .light)
+    private let stepWidth: CGFloat = 8.5
     
     private var lastEntry: WeightEntry? {
         services.weight.entries.last
     }
     
     private var lastRecordedWeight: Double {
-        lastEntry?.weightKg ?? services.weight.latestWeight
+        lastEntry?.weightKg ?? services.auth.currentUser?.currentWeight ?? services.weight.latestWeight
     }
     
     private var weightDelta: Double {
@@ -54,7 +61,7 @@ struct RegisterWeightSheet: View {
     
     var body: some View {
         ZStack {
-            // Fondo base opaco para evitar que se transparente la pantalla trasera (guia-diseño.md §3 y C3)
+            // Fondo base opaco para evitar que se transparente la pantalla trasera
             Palette.ink
                 .ignoresSafeArea()
             
@@ -63,7 +70,7 @@ struct RegisterWeightSheet: View {
                 bottomSpotOffset: CGSize(width: 80, height: 180)
             )
             
-            VStack(spacing: 24) {
+            VStack(spacing: 20) {
                 // Asa superior
                 Capsule()
                     .fill(Color.white.opacity(0.20))
@@ -78,77 +85,114 @@ struct RegisterWeightSheet: View {
                 }
                 .padding(.top, 4)
                 
-                // Cifra central grande y delta en tiempo real
-                VStack(spacing: 4) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(String(format: "%.1f", weight).replacingOccurrences(of: ".", with: ","))
-                            .font(.system(size: 84, weight: .bold, design: .default))
-                            .foregroundStyle(Palette.paper)
-                            .tracking(-4)
-                        
-                        Text("kg")
-                            .font(.statNumber(size: 32))
-                            .foregroundStyle(Palette.textSecondary)
+                // Cifra central grande interactiva (Vía 2: Tocar para editar con teclado)
+                VStack(spacing: 6) {
+                    Button {
+                        isShowingDirectInput = true
+                    } label: {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(String(format: "%.1f", weight).replacingOccurrences(of: ".", with: ","))
+                                .font(.system(size: 84, weight: .bold, design: .default))
+                                .foregroundStyle(Palette.paper)
+                                .tracking(-4)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                            
+                            Text("kg")
+                                .font(.statNumber(size: 32))
+                                .foregroundStyle(Palette.textSecondary)
+                            
+                            Image(systemName: "pencil")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(Palette.blush)
+                                .offset(y: -24)
+                        }
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                     
                     Text(deltaSubtitle)
                         .font(.captionText)
                         .foregroundStyle(abs(weightDelta) < 0.05 ? Palette.textSecondary : Palette.redText)
                 }
-                .padding(.vertical, 16)
+                .padding(.vertical, 8)
                 
-                // Regla interactiva con arrastre fluido y háptico
-                VStack(spacing: 12) {
+                // Regla interactiva continua y botones de ajuste (Vía 1 y Vía 3)
+                VStack(spacing: 16) {
+                    // Contenedor de la regla deslizante con indicador central fijo
                     ZStack(alignment: .center) {
-                        // Marcas de la regla con desplazamiento visual
-                        let offsetMod = CGFloat(Int(weight * 10) % 10) * -4.0
-                        HStack(spacing: 8) {
-                            ForEach(-12...12, id: \.self) { i in
-                                Rectangle()
-                                    .fill(i == 0 ? Palette.redHi : Color.white.opacity(i % 5 == 0 ? 0.40 : 0.15))
-                                    .frame(width: i == 0 ? 3 : (i % 5 == 0 ? 2 : 1), height: i == 0 ? 46 : (i % 5 == 0 ? 32 : 18))
-                            }
-                        }
-                        .offset(x: offsetMod)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
+                        // Marcas de la regla calculadas en ventana alrededor del peso actual
+                        rulerMarksView
+                            .frame(height: 70)
+                            .clipped()
+                            .contentShape(Rectangle())
+                            .gesture(
+                                DragGesture(minimumDistance: 0)
+                                    .onChanged { value in
+                                        if !isDragging {
+                                            isDragging = true
+                                            dragStartWeight = weight
+                                        }
+                                        let deltaKg = -Double(value.translation.width / stepWidth) * 0.1
+                                        let rawNew = max(30.0, min(250.0, (dragStartWeight + deltaKg * 10).rounded() / 10))
+                                        if rawNew != weight {
+                                            weight = rawNew
+                                            hapticFeedback.impactOccurred()
+                                        }
+                                    }
+                                    .onEnded { _ in
+                                        isDragging = false
+                                        dragStartWeight = weight
+                                    }
+                            )
                         
-                        // Selector central fijo
-                        Circle()
-                            .fill(Palette.redHi)
-                            .frame(width: 8, height: 8)
-                            .offset(y: -28)
-                    }
-                    .contentShape(Rectangle())
-                    .gesture(
-                        DragGesture()
-                            .onChanged { value in
-                                let dragStep = value.translation.width - dragAccumulator
-                                if abs(dragStep) >= 12 {
-                                    let step = dragStep > 0 ? -0.1 : 0.1
-                                    adjustWeight(by: step)
-                                    dragAccumulator = value.translation.width
-                                }
-                            }
-                            .onEnded { _ in
-                                dragAccumulator = 0
-                            }
-                    )
-                    
-                    // Botones de microajuste rápido
-                    HStack(spacing: 24) {
-                        Button("−0,1 kg") {
-                            adjustWeight(by: -0.1)
+                        // Indicador central fijo rojo
+                        VStack(spacing: 2) {
+                            Circle()
+                                .fill(Palette.redHi)
+                                .frame(width: 8, height: 8)
+                            
+                            Rectangle()
+                                .fill(Palette.redHi)
+                                .frame(width: 3, height: 46)
                         }
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Palette.textSecondary)
+                        .allowsHitTesting(false)
+                    }
+                    
+                    // Vía 3: Botones de microajuste rápido (-0,1 kg y +0,1 kg) con área táctil 44pt
+                    HStack(spacing: 24) {
+                        Button {
+                            adjustWeight(by: -0.1)
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "minus")
+                                    .font(.system(size: 13, weight: .bold))
+                                Text("0,1 kg")
+                                    .font(.system(size: 15, weight: .semibold))
+                            }
+                            .foregroundStyle(Palette.paper)
+                            .frame(minWidth: 100, minHeight: 44)
+                            .background(Capsule().fill(Color.white.opacity(0.08)))
+                            .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
                         .buttonRepeatBehavior(.enabled)
                         
-                        Button("+0,1 kg") {
+                        Button {
                             adjustWeight(by: 0.1)
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "plus")
+                                    .font(.system(size: 13, weight: .bold))
+                                Text("0,1 kg")
+                                    .font(.system(size: 15, weight: .semibold))
+                            }
+                            .foregroundStyle(Palette.paper)
+                            .frame(minWidth: 100, minHeight: 44)
+                            .background(Capsule().fill(Color.white.opacity(0.08)))
+                            .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
                         }
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Palette.textSecondary)
+                        .buttonStyle(.plain)
                         .buttonRepeatBehavior(.enabled)
                     }
                 }
@@ -172,7 +216,7 @@ struct RegisterWeightSheet: View {
             }
             .padding(.horizontal, 20)
         }
-        .presentationDetents([.fraction(0.80), .large])
+        .presentationDetents([.fraction(0.85), .large])
         .presentationDragIndicator(.hidden)
         .presentationCornerRadius(34)
         .presentationBackground {
@@ -181,11 +225,20 @@ struct RegisterWeightSheet: View {
                 Rectangle().fill(.ultraThinMaterial)
             }
         }
+        .sheet(isPresented: $isShowingDirectInput) {
+            DirectWeightInputSheet(
+                initialWeight: weight,
+                onSave: { newWeight in
+                    weight = newWeight
+                    dragStartWeight = newWeight
+                },
+                onDismiss: {
+                    isShowingDirectInput = false
+                }
+            )
+        }
         .onAppear {
-            let current = services.weight.latestWeight
-            weight = current
-            initialWeight = current
-            hapticFeedback.prepare()
+            initializeWeight()
         }
         .alert("¿Confirmar variación de peso?", isPresented: $isShowingJumpAlert) {
             Button("Guardar de todos modos") {
@@ -198,10 +251,57 @@ struct RegisterWeightSheet: View {
         }
     }
     
+    private var rulerMarksView: some View {
+        GeometryReader { proxy in
+            let centerX = proxy.size.width / 2.0
+            let baseKg = Int(floor(weight))
+            let fraction = weight - Double(baseKg)
+            let fineOffset = -CGFloat(fraction * 10) * stepWidth
+            
+            HStack(spacing: 0) {
+                ForEach(-35...35, id: \.self) { offsetFromBase in
+                    let tickVal = Double(baseKg) + Double(offsetFromBase) * 0.1
+                    let isWithinRange = tickVal >= 30.0 && tickVal <= 250.0
+                    let isMajor = (offsetFromBase % 10 == 0)
+                    let isMedium = (offsetFromBase % 5 == 0)
+                    
+                    VStack(spacing: 4) {
+                        Rectangle()
+                            .fill(isWithinRange ? Color.white.opacity(isMajor ? 0.60 : (isMedium ? 0.35 : 0.18)) : Color.clear)
+                            .frame(width: isMajor ? 2.5 : (isMedium ? 1.5 : 1.0), height: isMajor ? 36 : (isMedium ? 24 : 15))
+                        
+                        if isMajor && isWithinRange {
+                            Text("\(Int(tickVal.rounded()))")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(Palette.textSecondary)
+                        } else {
+                            Text("")
+                                .font(.system(size: 11))
+                        }
+                    }
+                    .frame(width: stepWidth)
+                }
+            }
+            .offset(x: centerX - (CGFloat(0) * stepWidth) + fineOffset)
+        }
+    }
+    
+    private func initializeWeight() {
+        let current = services.weight.entries.last?.weightKg
+            ?? services.auth.currentUser?.currentWeight
+            ?? services.weight.latestWeight
+        let clamped = max(30.0, min(250.0, (current * 10).rounded() / 10))
+        self.weight = clamped
+        self.initialWeight = clamped
+        self.dragStartWeight = clamped
+        self.hapticFeedback.prepare()
+    }
+    
     private func adjustWeight(by delta: Double) {
         let newWeight = max(30.0, min(250.0, (weight + delta * 10).rounded() / 10))
         if newWeight != weight {
             weight = newWeight
+            dragStartWeight = newWeight
             hapticFeedback.impactOccurred()
         }
     }
@@ -222,6 +322,109 @@ struct RegisterWeightSheet: View {
                 services.auth.currentUser = user
             }
             isPresented = false
+        }
+    }
+}
+
+/// Hoja modal de edición directa de peso por teclado numérico decimal (BUG-20 Vía 2).
+private struct DirectWeightInputSheet: View {
+    let initialWeight: Double
+    var onSave: (Double) -> Void
+    var onDismiss: () -> Void
+    
+    @State private var text: String = ""
+    @FocusState private var isFieldFocused: Bool
+    
+    var body: some View {
+        ZStack {
+            Palette.ink.ignoresSafeArea()
+            
+            VStack(spacing: 24) {
+                Capsule()
+                    .fill(Color.white.opacity(0.20))
+                    .frame(width: 38, height: 5)
+                    .padding(.top, 14)
+                
+                HStack {
+                    Text("EDITAR PESO")
+                        .font(.labelTag)
+                        .tracking(0.8)
+                        .foregroundStyle(Palette.textSecondary)
+                    Spacer()
+                    Button("Cancelar") {
+                        onDismiss()
+                    }
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Palette.blush)
+                }
+                .padding(.horizontal, 20)
+                
+                VStack(spacing: 8) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        TextField("75,0", text: $text)
+                            .keyboardType(.decimalPad)
+                            .focused($isFieldFocused)
+                            .font(.system(size: 56, weight: .bold))
+                            .foregroundStyle(Palette.paper)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: 220)
+                        
+                        Text("kg")
+                            .font(.system(size: 24, weight: .semibold))
+                            .foregroundStyle(Palette.textSecondary)
+                    }
+                    
+                    Text("Escribe directamente tu peso con teclado decimal.")
+                        .font(.captionText)
+                        .foregroundStyle(Palette.textTertiary)
+                }
+                .padding(.vertical, 16)
+                
+                // Botones de acceso rápido
+                HStack(spacing: 10) {
+                    ForEach([65.0, 70.0, 75.0, 80.0, 85.0, 90.0, 100.0], id: \.self) { quickVal in
+                        Button {
+                            text = String(format: "%.1f", quickVal).replacingOccurrences(of: ".", with: ",")
+                        } label: {
+                            Text("\(Int(quickVal))")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(Palette.paper)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 8)
+                                .background(Capsule().fill(Color.white.opacity(0.08)))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 20)
+                
+                Button("Aplicar peso") {
+                    applyInput()
+                }
+                .buttonStyle(.primaryButton)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 24)
+            }
+        }
+        .presentationDetents([.height(340)])
+        .presentationDragIndicator(.hidden)
+        .presentationCornerRadius(28)
+        .onAppear {
+            text = String(format: "%.1f", initialWeight).replacingOccurrences(of: ".", with: ",")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                isFieldFocused = true
+            }
+        }
+    }
+    
+    private func applyInput() {
+        let clean = text.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespacesAndNewlines)
+        if let val = Double(clean) {
+            let clamped = max(30.0, min(250.0, (val * 10).rounded() / 10))
+            onSave(clamped)
+            onDismiss()
+        } else {
+            onDismiss()
         }
     }
 }

@@ -181,8 +181,8 @@ struct HoyView: View {
                         ForEach(Array(currentDailyWorkout.exercises.enumerated()), id: \.element.id) { index, exercise in
                             ExerciseRow(
                                 exercise: exercise,
-                                onToggleCheck: {
-                                    toggleExercise(at: index)
+                                onRowTap: {
+                                    onStartWorkout(currentDailyWorkout)
                                 }
                             )
                             
@@ -198,33 +198,6 @@ struct HoyView: View {
                 Spacer().frame(height: 20)
             }
             .padding(.horizontal, 20)
-        }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            Color.clear
-                .frame(height: 8)
-                .background {
-                    Rectangle()
-                        .fill(.ultraThinMaterial)
-                        .overlay {
-                            LinearGradient(
-                                colors: [
-                                    Palette.ink.opacity(0.95),
-                                    Palette.ink.opacity(0.50),
-                                    Palette.ink.opacity(0.0)
-                                ],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        }
-                        .ignoresSafeArea(edges: .top)
-                }
-        }
-    }
-    
-    private func toggleExercise(at index: Int) {
-        if var updated = localWorkout ?? services.plan.currentPlan?.days.first(where: { $0.id == WorkoutPlan.currentDayId() }) {
-            updated.exercises[index].isCompleted.toggle()
-            localWorkout = updated
         }
     }
     

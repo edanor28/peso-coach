@@ -5,22 +5,30 @@ struct AuthView: View {
     @Environment(\.services) private var services
     
     @State private var isSignUp: Bool
+    @State private var name: String = ""
     @State private var email: String = ""
     @State private var password: String = ""
     @State private var isPasswordVisible: Bool = false
     @State private var isLoading: Bool = false
     @State private var errorMessage: String? = nil
     
+    @State private var isShowingResetPasswordSheet: Bool = false
+    @State private var resetEmail: String = ""
+    @State private var resetPasswordSuccess: Bool = false
+    @State private var resetPasswordErrorMessage: String? = nil
+    @State private var isSendingReset: Bool = false
+    
     @FocusState private var focusedField: AuthField?
     
     private enum AuthField: Hashable {
+        case name
         case email
         case password
     }
     
-    var onLoginSuccess: () -> Void
+    var onLoginSuccess: (Bool) -> Void
     
-    init(initialIsSignUp: Bool = false, onLoginSuccess: @escaping () -> Void) {
+    init(initialIsSignUp: Bool = false, onLoginSuccess: @escaping (Bool) -> Void) {
         _isSignUp = State(initialValue: initialIsSignUp)
         self.onLoginSuccess = onLoginSuccess
     }
@@ -81,6 +89,41 @@ struct AuthView: View {
                     
                     // Campos
                     VStack(alignment: .leading, spacing: 14) {
+                        // Campo Nombre (solo en Crear cuenta)
+                        if isSignUp {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("NOMBRE")
+                                    .font(.labelTag)
+                                    .tracking(0.8)
+                                    .foregroundStyle(Palette.textSecondary)
+                                
+                                HStack(spacing: 12) {
+                                    Image(systemName: "person")
+                                        .font(.system(size: 15))
+                                        .foregroundStyle(Palette.textSecondary)
+                                        .frame(width: 20)
+                                    
+                                    TextField("Tu nombre", text: $name)
+                                        .font(.bodyText)
+                                        .foregroundStyle(Palette.paper)
+                                        .autocorrectionDisabled(true)
+                                        .textInputAutocapitalization(.words)
+                                        .focused($focusedField, equals: .name)
+                                        .submitLabel(.next)
+                                        .onSubmit {
+                                            focusedField = .email
+                                        }
+                                }
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 14)
+                                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 16)
+                                        .strokeBorder(focusedField == .name ? Palette.redText.opacity(0.6) : Color.white.opacity(0.12), lineWidth: 1)
+                                }
+                            }
+                        }
+                        
                         // Campo Correo Electrónico
                         VStack(alignment: .leading, spacing: 6) {
                             Text("CORREO ELECTRÓNICO")
@@ -175,9 +218,14 @@ struct AuthView: View {
                     if !isSignUp {
                         HStack {
                             Spacer()
-                            Button("¿Olvidaste tu contraseña?") {}
-                                .font(.captionText)
-                                .foregroundStyle(Palette.redText)
+                            Button("¿Olvidaste tu contraseña?") {
+                                resetEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+                                resetPasswordErrorMessage = nil
+                                resetPasswordSuccess = false
+                                isShowingResetPasswordSheet = true
+                            }
+                            .font(.captionText)
+                            .foregroundStyle(Palette.redText)
                         }
                     }
                     
@@ -235,11 +283,23 @@ struct AuthView: View {
             .padding(.horizontal, 20)
         }
         .scrollDismissesKeyboard(.interactively)
+        .onChange(of: email) { _, _ in
+            if errorMessage != nil { errorMessage = nil }
+        }
+        .onChange(of: password) { _, _ in
+            if errorMessage != nil { errorMessage = nil }
+        }
+        .onChange(of: name) { _, _ in
+            if errorMessage != nil { errorMessage = nil }
+        }
         .background {
             AmbientBackground(
                 topSpotOffset: CGSize(width: -100, height: -280),
                 bottomSpotOffset: CGSize(width: 120, height: 280)
             )
+        }
+        .sheet(isPresented: $isShowingResetPasswordSheet) {
+            resetPasswordSheet
         }
     }
     
@@ -278,12 +338,16 @@ struct AuthView: View {
         Task {
             do {
                 if isSignUp {
-                    try await services.auth.signUp(email: cleanEmail, password: password)
+                    try await services.auth.signUp(email: cleanEmail, password: password, name: name)
                 } else {
                     try await services.auth.signIn(email: cleanEmail, password: password)
                 }
+                if let uid = services.auth.currentUser?.id {
+                    services.weight.startObserving(userId: uid)
+                    services.plan.startObserving(userId: uid)
+                }
                 isLoading = false
-                onLoginSuccess()
+                onLoginSuccess(services.auth.hasCompletedOnboarding)
             } catch {
                 isLoading = false
                 if isSignUp {
@@ -301,16 +365,165 @@ struct AuthView: View {
         Task {
             do {
                 try await services.auth.signInWithApple()
+                if let uid = services.auth.currentUser?.id {
+                    services.weight.startObserving(userId: uid)
+                    services.plan.startObserving(userId: uid)
+                }
                 isLoading = false
-                onLoginSuccess()
+                onLoginSuccess(services.auth.hasCompletedOnboarding)
             } catch {
                 isLoading = false
                 errorMessage = "Acceso con Apple no disponible en este dispositivo."
             }
         }
     }
+    
+    // MARK: - Recuperación de contraseña
+    
+    private var resetPasswordSheet: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            // Cabecera modal
+            HStack {
+                HStack(spacing: 8) {
+                    Image(systemName: "key.fill")
+                        .font(.system(size: 16))
+                        .foregroundStyle(Palette.blush)
+                    Text("Recuperar contraseña")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(Palette.paper)
+                }
+                Spacer()
+                Button {
+                    isShowingResetPasswordSheet = false
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(Palette.paper)
+                        .frame(width: 32, height: 32)
+                        .background(Color.white.opacity(0.08), in: Circle())
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.top, 8)
+            
+            if resetPasswordSuccess {
+                VStack(spacing: 14) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 44))
+                        .foregroundStyle(Palette.redHi)
+                    
+                    Text("Correo enviado")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(Palette.paper)
+                    
+                    Text("Hemos enviado un enlace de recuperación a \(resetEmail). Revisa tu bandeja de entrada o spam para restablecer tu contraseña.")
+                        .font(.bodyText)
+                        .foregroundStyle(Palette.textSecondary)
+                        .multilineTextAlignment(.center)
+                        .lineSpacing(3)
+                    
+                    Button("Entendido") {
+                        isShowingResetPasswordSheet = false
+                    }
+                    .buttonStyle(.primaryButton)
+                    .padding(.top, 10)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 16)
+            } else {
+                Text("Introduce tu correo electrónico asociado y te enviaremos las instrucciones para restablecer tu contraseña.")
+                    .font(.bodyText)
+                    .foregroundStyle(Palette.textSecondary)
+                    .lineSpacing(3)
+                
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("CORREO ELECTRÓNICO")
+                        .font(.labelTag)
+                        .tracking(0.8)
+                        .foregroundStyle(Palette.textSecondary)
+                    
+                    HStack(spacing: 12) {
+                        Image(systemName: "envelope")
+                            .font(.system(size: 15))
+                            .foregroundStyle(Palette.textSecondary)
+                            .frame(width: 20)
+                        
+                        TextField("tu@email.com", text: $resetEmail)
+                            .font(.bodyText)
+                            .foregroundStyle(Palette.paper)
+                            .keyboardType(.emailAddress)
+                            .textContentType(.emailAddress)
+                            .autocorrectionDisabled(true)
+                            .textInputAutocapitalization(.never)
+                            .submitLabel(.send)
+                            .onSubmit {
+                                handleSendPasswordReset()
+                            }
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 14)
+                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 16)
+                            .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+                    }
+                }
+                
+                if let err = resetPasswordErrorMessage {
+                    HStack(spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 12))
+                        Text(err)
+                            .font(.captionText)
+                    }
+                    .foregroundStyle(Palette.redText)
+                }
+                
+                Button {
+                    handleSendPasswordReset()
+                } label: {
+                    if isSendingReset {
+                        ProgressView()
+                            .tint(.white)
+                    } else {
+                        Text("Enviar enlace")
+                    }
+                }
+                .buttonStyle(.primaryButton)
+                .disabled(isSendingReset || resetEmail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .padding(.top, 4)
+            }
+            
+            Spacer()
+        }
+        .padding(24)
+        .presentationBackground(Palette.ink)
+        .presentationDetents([.fraction(0.50), .medium])
+        .presentationCornerRadius(32)
+    }
+    
+    private func handleSendPasswordReset() {
+        let cleanEmail = resetEmail.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard cleanEmail.contains("@"), cleanEmail.contains(".") else {
+            resetPasswordErrorMessage = "Introduce un correo electrónico válido."
+            return
+        }
+        
+        resetPasswordErrorMessage = nil
+        isSendingReset = true
+        Task {
+            do {
+                try await services.auth.sendPasswordReset(email: cleanEmail)
+                isSendingReset = false
+                resetPasswordSuccess = true
+            } catch {
+                isSendingReset = false
+                resetPasswordErrorMessage = "No pudimos enviar el correo. Comprueba que la dirección esté bien escrita."
+            }
+        }
+    }
 }
 
 #Preview {
-    AuthView(onLoginSuccess: {})
+    AuthView(onLoginSuccess: { _ in })
 }

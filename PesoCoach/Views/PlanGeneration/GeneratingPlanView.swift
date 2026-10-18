@@ -54,133 +54,142 @@ struct GeneratingPlanView: View {
     }
     
     var body: some View {
-        Group {
-            if hasError {
-                PlanGenerationErrorView(
-                    onRetry: {
-                        withAnimation(.easeInOut(duration: 0.3)) {
-                            hasError = false
-                            progress = 0.2
-                            currentStepText = "Analizando tu perfil y objetivos..."
-                            day2Done = false
-                            day3Done = false
-                            day4Done = false
-                        }
-                        simulatePlanGeneration()
-                    },
-                    onLater: {
-                        onPlanReady()
-                    }
-                )
-                .transition(.opacity)
-            } else {
-                VStack(alignment: .leading, spacing: 22) {
-                    // Etiqueta superior
-                    Text("ÚLTIMO PASO")
-                        .font(.labelTag)
-                        .tracking(1.0)
-                        .foregroundStyle(Palette.redText)
-                        .padding(.top, 40)
-                    
-                    // Titular
-                    VStack(alignment: .leading, spacing: 6) {
-                        SerifHeadline(text: "Armando *tu semana*")
-                        
-                        Text("Diseñando ejercicios, series y descansos específicos.")
-                            .font(.bodyText)
-                            .foregroundStyle(Palette.textSecondary)
-                    }
-                    
-                    // Chips con datos reales usados del perfil
-                    HStack(spacing: 8) {
-                        Chip(text: daysText, style: .redTint)
-                        Chip(text: goalText, style: .neutral)
-                        Chip(text: experienceText, style: .neutral)
-                    }
-                    
-                    // Tarjeta de cristal: semana en construcción
-                    VStack(alignment: .leading, spacing: 16) {
-                        HStack {
-                            Text("SEMANA EN CONSTRUCCIÓN")
-                                .font(.labelTag)
-                                .tracking(0.8)
-                                .foregroundStyle(Palette.textSecondary)
-                            Spacer()
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 13))
-                                .foregroundStyle(Palette.redText)
-                        }
-                        
-                        let totalDays = min(6, max(2, user?.daysPerWeek ?? 4))
-                        VStack(spacing: 12) {
-                            ForEach(0..<totalDays, id: \.self) { idx in
-                                let dayNum = idx + 1
-                                let title = (idx < trainingTitles.count) ? trainingTitles[idx] : "Entrenamiento \(dayNum)"
-                                let state: RowState = (dayNum == 1 || (dayNum == 2 && day2Done) || (dayNum == 3 && day3Done) || (dayNum >= 4 && day4Done)) ? .done : (dayNum == 2 ? (day2Done ? .done : .thinking) : (dayNum == 3 ? (day3Done ? .done : (day2Done ? .thinking : .pending)) : (day4Done ? .done : (day3Done ? .thinking : .pending))))
-                                
-                                dayBuildRow(day: "DÍA \(dayNum)", title: title, state: state)
-                                
-                                if idx < totalDays - 1 {
-                                    MatteDivider()
-                                }
-                            }
-                        }
-                    }
-                    .glassCard(cornerRadius: 26, padding: 20)
-                    
-                    // Estado y barra de avance
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 14))
-                                .foregroundStyle(Palette.redText)
-                            
-                            Text(currentStepText)
-                                .font(.bodyMedium)
-                                .foregroundStyle(Palette.paper)
-                        }
-                        
-                        // Barra de progreso
-                        GeometryReader { geo in
-                            ZStack(alignment: .leading) {
-                                Capsule()
-                                    .fill(Color.white.opacity(0.12))
-                                    .frame(height: 6)
-                                
-                                Capsule()
-                                    .fill(
-                                        LinearGradient(
-                                            colors: [Palette.redHi, Palette.redDeep],
-                                            startPoint: .leading,
-                                            endPoint: .trailing
-                                        )
-                                    )
-                                    .frame(width: geo.size.width * progress, height: 6)
-                                    .animation(.easeInOut(duration: 0.4), value: progress)
-                            }
-                        }
-                        .frame(height: 6)
-                    }
-                    .padding(.top, 4)
-                    
-                    Spacer()
-                    
-                    // Pie informativo
-                    Text("Si sales de la app, tu plan sigue preparándose.")
-                        .font(.captionText)
-                        .foregroundStyle(Palette.textTertiary)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.bottom, 24)
-                }
-                .padding(.horizontal, 20)
-            }
-        }
-        .background {
+        ZStack {
             AmbientBackground(
                 topSpotOffset: CGSize(width: -100, height: -260),
                 bottomSpotOffset: CGSize(width: 90, height: 240)
             )
+            .ignoresSafeArea()
+            
+            Group {
+                if hasError {
+                    PlanGenerationErrorView(
+                        profile: user,
+                        onRetry: {
+                            withAnimation(.easeInOut(duration: 0.3)) {
+                                hasError = false
+                                progress = 0.2
+                                currentStepText = "Analizando tu perfil y objetivos..."
+                                day2Done = false
+                                day3Done = false
+                                day4Done = false
+                            }
+                            simulatePlanGeneration()
+                        },
+                        onLater: {
+                            onPlanReady()
+                        }
+                    )
+                    .transition(.opacity)
+                } else {
+                    VStack(alignment: .leading, spacing: 22) {
+                        // Etiqueta superior
+                        Text("ÚLTIMO PASO")
+                            .font(.labelTag)
+                            .tracking(1.0)
+                            .foregroundStyle(Palette.redText)
+                            .padding(.top, 40)
+                        
+                        // Titular
+                        VStack(alignment: .leading, spacing: 6) {
+                            SerifHeadline(text: "Armando *tu semana*")
+                            
+                            Text("Diseñando ejercicios, series y descansos específicos.")
+                                .font(.bodyText)
+                                .foregroundStyle(Palette.textSecondary)
+                        }
+                        
+                        // Chips con datos reales usados del perfil
+                        HStack(spacing: 8) {
+                            Chip(text: daysText, style: .redTint)
+                            Chip(text: goalText, style: .neutral)
+                            Chip(text: experienceText, style: .neutral)
+                        }
+                        
+                        // Tarjeta de cristal: semana en construcción
+                        VStack(alignment: .leading, spacing: 16) {
+                            HStack {
+                                Text("SEMANA EN CONSTRUCCIÓN")
+                                    .font(.labelTag)
+                                    .tracking(0.8)
+                                    .foregroundStyle(Palette.textSecondary)
+                                Spacer()
+                                Image(systemName: "sparkles")
+                                    .font(.system(size: 13))
+                                    .foregroundStyle(Palette.redText)
+                            }
+                            
+                            let totalDays = min(6, max(2, user?.daysPerWeek ?? 4))
+                            VStack(spacing: 12) {
+                                ForEach(0..<totalDays, id: \.self) { idx in
+                                    let dayNum = idx + 1
+                                    let title = (idx < trainingTitles.count) ? trainingTitles[idx] : "Entrenamiento \(dayNum)"
+                                    let state: RowState = (dayNum == 1 || (dayNum == 2 && day2Done) || (dayNum == 3 && day3Done) || (dayNum >= 4 && day4Done)) ? .done : (dayNum == 2 ? (day2Done ? .done : .thinking) : (dayNum == 3 ? (day3Done ? .done : (day2Done ? .thinking : .pending)) : (day4Done ? .done : (day3Done ? .thinking : .pending))))
+                                    
+                                    dayBuildRow(day: "DÍA \(dayNum)", title: title, state: state)
+                                    
+                                    if idx < totalDays - 1 {
+                                        MatteDivider()
+                                    }
+                                }
+                            }
+                        }
+                        .glassCard(cornerRadius: 26, padding: 20)
+                        
+                        // Estado y barra de avance
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(spacing: 8) {
+                                Image(systemName: "sparkles")
+                                    .font(.system(size: 14))
+                                    .foregroundStyle(Palette.redText)
+                                
+                                Text(currentStepText)
+                                    .font(.bodyMedium)
+                                    .foregroundStyle(Palette.paper)
+                                    .lineLimit(1)
+                            }
+                            
+                            // Barra de progreso
+                            GeometryReader { geo in
+                                ZStack(alignment: .leading) {
+                                    Capsule()
+                                        .fill(Color.white.opacity(0.12))
+                                        .frame(height: 6)
+                                    
+                                    Capsule()
+                                        .fill(
+                                            LinearGradient(
+                                                colors: [Palette.redHi, Palette.redDeep],
+                                                startPoint: .leading,
+                                                endPoint: .trailing
+                                            )
+                                        )
+                                        .frame(width: max(0, min(geo.size.width, geo.size.width * progress)), height: 6)
+                                        .animation(.easeInOut(duration: 0.4), value: progress)
+                                }
+                            }
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 6)
+                        }
+                        .padding(.top, 4)
+                        
+                        Spacer()
+                        
+                        // Pie informativo
+                        Text("Si sales de la app, tu plan sigue preparándose.")
+                            .font(.captionText)
+                            .foregroundStyle(Palette.textTertiary)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .padding(.bottom, 24)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Palette.ink.ignoresSafeArea())
         .onAppear {
             simulatePlanGeneration()
         }
@@ -199,6 +208,8 @@ struct GeneratingPlanView: View {
                 Text(title)
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(state == .pending ? Palette.textTertiary : Palette.paper)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
             }
             
             Spacer()
@@ -227,30 +238,40 @@ struct GeneratingPlanView: View {
     
     private func simulatePlanGeneration() {
         Task {
-            if let user = services.auth.currentUser {
-                _ = try? await services.plan.regeneratePlan(profile: user)
+            do {
+                if let user = services.auth.currentUser {
+                    _ = try await services.plan.regeneratePlan(profile: user)
+                }
+                // Fase 1: 0.8s
+                try await Task.sleep(nanoseconds: 800_000_000)
+                progress = 0.5
+                currentStepText = "Equilibrando volumen y descansos..."
+                day2Done = true
+                
+                // Fase 2: 1.6s
+                try await Task.sleep(nanoseconds: 800_000_000)
+                progress = 0.8
+                currentStepText = "Añadiendo consejos personalizados del coach..."
+                day3Done = true
+                
+                // Fase 3: 2.4s
+                try await Task.sleep(nanoseconds: 800_000_000)
+                progress = 1.0
+                currentStepText = "¡Tu semana está lista!"
+                day4Done = true
+                
+                // Transición a la app principal
+                try await Task.sleep(nanoseconds: 600_000_000)
+                if let uid = services.auth.currentUser?.id {
+                    UserDefaults.standard.set(true, forKey: "hasCompletedOnboarding_\(uid)")
+                }
+                services.auth.hasCompletedOnboarding = true
+                onPlanReady()
+            } catch {
+                withAnimation(.easeInOut(duration: 0.3)) {
+                    hasError = true
+                }
             }
-            // Fase 1: 0.8s
-            try? await Task.sleep(nanoseconds: 800_000_000)
-            progress = 0.5
-            currentStepText = "Equilibrando volumen y descansos..."
-            day2Done = true
-            
-            // Fase 2: 1.6s
-            try? await Task.sleep(nanoseconds: 800_000_000)
-            progress = 0.8
-            currentStepText = "Añadiendo consejos personalizados del coach..."
-            day3Done = true
-            
-            // Fase 3: 2.4s
-            try? await Task.sleep(nanoseconds: 800_000_000)
-            progress = 1.0
-            currentStepText = "¡Tu semana está lista!"
-            day4Done = true
-            
-            // Transición a la app principal
-            try? await Task.sleep(nanoseconds: 600_000_000)
-            onPlanReady()
         }
     }
 }

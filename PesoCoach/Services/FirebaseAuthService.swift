@@ -11,11 +11,20 @@ final class FirebaseAuthService: AuthServiceProtocol {
     var isAuthenticated: Bool = false
     var hasCompletedOnboarding: Bool = false
     
+    var currentUserEmail: String? {
+        currentUser?.email ?? auth.currentUser?.email
+    }
+    
     private let auth = Auth.auth()
     private let db = Firestore.firestore()
     nonisolated(unsafe) private var authStateHandle: AuthStateDidChangeListenerHandle?
     
     init() {
+        if let currentAuthUser = auth.currentUser {
+            self.isAuthenticated = true
+            let localCompleted = UserDefaults.standard.bool(forKey: "hasCompletedOnboarding_\(currentAuthUser.uid)")
+            self.hasCompletedOnboarding = localCompleted
+        }
         registerAuthStateListener()
     }
     
@@ -47,45 +56,116 @@ final class FirebaseAuthService: AuthServiceProtocol {
         do {
             let docSnapshot = try await db.collection("users").document(userId).getDocument()
             if docSnapshot.exists, let data = docSnapshot.data() {
-                let decoder = JSONDecoder()
-                decoder.dateDecodingStrategy = .iso8601
-                let jsonData = try JSONSerialization.data(withJSONObject: data)
-                let profile = try decoder.decode(UserProfile.self, from: jsonData)
+                var memberDate = Date()
+                if let ts = data["memberSince"] as? Timestamp {
+                    memberDate = ts.dateValue()
+                } else if let str = data["memberSince"] as? String {
+                    let formatter = ISO8601DateFormatter()
+                    memberDate = formatter.date(from: str) ?? Date()
+                }
+                
+                let goalStr = data["primaryGoal"] as? String ?? ""
+                let goal = UserProfile.FitnessGoal(rawValue: goalStr) ?? .fatLoss
+                
+                let expStr = data["experienceLevel"] as? String ?? ""
+                let exp = UserProfile.ExperienceLevel(rawValue: expStr) ?? .intermediate
+                
+                let resolvedEmail = data["email"] as? String ?? fallbackEmail
+                let resolvedName = data["name"] as? String
+                    ?? resolvedEmail.components(separatedBy: "@").first?.capitalized
+                    ?? "Usuario"
+                
+                let profile = UserProfile(
+                    id: userId,
+                    email: resolvedEmail,
+                    name: resolvedName,
+                    currentWeight: (data["currentWeight"] as? NSNumber)?.doubleValue ?? 75.0,
+                    targetWeight: (data["targetWeight"] as? NSNumber)?.doubleValue ?? 70.0,
+                    heightCm: (data["heightCm"] as? NSNumber)?.intValue ?? 170,
+                    age: (data["age"] as? NSNumber)?.intValue ?? 30,
+                    primaryGoal: goal,
+                    daysPerWeek: (data["daysPerWeek"] as? NSNumber)?.intValue ?? 4,
+                    experienceLevel: exp,
+                    availableEquipment: data["availableEquipment"] as? [String] ?? ["Mancuernas"],
+                    completedSessionsCount: (data["completedSessionsCount"] as? NSNumber)?.intValue ?? 0,
+                    memberSince: memberDate,
+                    hasCompletedOnboarding: true
+                )
+                
                 self.currentUser = profile
                 self.hasCompletedOnboarding = true
+                UserDefaults.standard.set(true, forKey: "hasCompletedOnboarding_\(userId)")
+                UserDefaults.standard.set(resolvedName, forKey: "userName_\(userId)")
             } else {
-                // El usuario está autenticado pero aún no completó el onboarding
-                self.currentUser = nil
-                self.hasCompletedOnboarding = false
+                let localCompleted = UserDefaults.standard.bool(forKey: "hasCompletedOnboarding_\(userId)")
+                self.hasCompletedOnboarding = localCompleted
+                if !localCompleted {
+                    self.currentUser = nil
+                }
             }
         } catch {
-            self.hasCompletedOnboarding = false
+            let localCompleted = UserDefaults.standard.bool(forKey: "hasCompletedOnboarding_\(userId)")
+            self.hasCompletedOnboarding = localCompleted
         }
     }
     
     // MARK: - AuthServiceProtocol
     
     func signIn(email: String, password: String) async throws {
-        let authResult = try await auth.signIn(withEmail: email, password: password)
+        let cleanEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        let authResult = try await auth.signIn(withEmail: cleanEmail, password: password)
         self.isAuthenticated = true
-        await loadUserProfile(userId: authResult.user.uid, fallbackEmail: authResult.user.email ?? email)
+        await loadUserProfile(userId: authResult.user.uid, fallbackEmail: authResult.user.email ?? cleanEmail)
     }
     
-    func signUp(email: String, password: String) async throws {
-        let authResult = try await auth.createUser(withEmail: email, password: password)
+    func signUp(email: String, password: String, name: String = "") async throws {
+        let cleanEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        let authResult = try await auth.createUser(withEmail: cleanEmail, password: password)
         self.isAuthenticated = true
-        self.currentUser = nil
         self.hasCompletedOnboarding = false
+        
+        let resolvedName = name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? (cleanEmail.components(separatedBy: "@").first?.capitalized ?? "Usuario")
+            : name.trimmingCharacters(in: .whitespacesAndNewlines)
+            
+        let tempProfile = UserProfile(
+            id: authResult.user.uid,
+            email: cleanEmail,
+            name: resolvedName,
+            currentWeight: 75.0,
+            targetWeight: 70.0,
+            heightCm: 170,
+            age: 30,
+            primaryGoal: .fatLoss,
+            daysPerWeek: 4,
+            experienceLevel: .intermediate,
+            availableEquipment: ["Mancuernas"],
+            completedSessionsCount: 0,
+            memberSince: Date(),
+            hasCompletedOnboarding: false
+        )
+        self.currentUser = tempProfile
+        UserDefaults.standard.set(resolvedName, forKey: "userName_\(authResult.user.uid)")
     }
     
     func signInWithApple() async throws {
-        // En AltStore / SideStore con cuenta gratuita de Apple ID, esta capability
-        // requiere verificación de provisionamiento según PENDIENTES.md.
         throw NSError(
             domain: "PesoCoach.Auth",
             code: 403,
             userInfo: [NSLocalizedDescriptionKey: "Sign in with Apple no disponible en este entorno de desarrollo."]
         )
+    }
+    
+    func sendPasswordReset(email: String) async throws {
+        let cleanEmail = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard cleanEmail.contains("@"), cleanEmail.contains(".") else {
+            throw NSError(
+                domain: "PesoCoach.Auth",
+                code: 400,
+                userInfo: [NSLocalizedDescriptionKey: "Introduce un correo electrónico válido."]
+            )
+        }
+        try await auth.sendPasswordReset(withEmail: cleanEmail)
     }
     
     func completeOnboarding(profile: UserProfile) async throws {
@@ -99,17 +179,29 @@ final class FirebaseAuthService: AuthServiceProtocol {
         
         var updatedProfile = profile
         updatedProfile.id = currentUid
+        updatedProfile.hasCompletedOnboarding = true
         
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        let data = try encoder.encode(updatedProfile)
-        guard let dict = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw NSError(domain: "PesoCoach.Serialization", code: 500)
-        }
+        let dict: [String: Any] = [
+            "id": currentUid,
+            "email": updatedProfile.email,
+            "name": updatedProfile.name,
+            "currentWeight": updatedProfile.currentWeight,
+            "targetWeight": updatedProfile.targetWeight,
+            "heightCm": updatedProfile.heightCm,
+            "age": updatedProfile.age,
+            "primaryGoal": updatedProfile.primaryGoal.rawValue,
+            "daysPerWeek": updatedProfile.daysPerWeek,
+            "experienceLevel": updatedProfile.experienceLevel.rawValue,
+            "availableEquipment": updatedProfile.availableEquipment,
+            "completedSessionsCount": updatedProfile.completedSessionsCount,
+            "memberSince": ISO8601DateFormatter().string(from: updatedProfile.memberSince)
+        ]
         
         try await db.collection("users").document(currentUid).setData(dict, merge: true)
         self.currentUser = updatedProfile
         self.hasCompletedOnboarding = true
+        UserDefaults.standard.set(true, forKey: "hasCompletedOnboarding_\(currentUid)")
+        UserDefaults.standard.set(updatedProfile.name, forKey: "userName_\(currentUid)")
     }
     
     func signOut() async throws {
@@ -120,32 +212,49 @@ final class FirebaseAuthService: AuthServiceProtocol {
     }
     
     func deleteAccount() async throws {
-        guard let user = auth.currentUser else { return }
+        guard let user = auth.currentUser else {
+            self.isAuthenticated = false
+            self.currentUser = nil
+            self.hasCompletedOnboarding = false
+            return
+        }
         let uid = user.uid
         
         // 1. Borrar subcolección de pesos
-        let weights = try await db.collection("users").document(uid).collection("weights").getDocuments()
-        for doc in weights.documents {
-            try await doc.reference.delete()
+        if let weights = try? await db.collection("users").document(uid).collection("weights").getDocuments() {
+            for doc in weights.documents {
+                try? await doc.reference.delete()
+            }
         }
         
         // 2. Borrar subcolección de planes
-        let plans = try await db.collection("users").document(uid).collection("plans").getDocuments()
-        for doc in plans.documents {
-            try await doc.reference.delete()
+        if let plans = try? await db.collection("users").document(uid).collection("plans").getDocuments() {
+            for doc in plans.documents {
+                try? await doc.reference.delete()
+            }
         }
         
         // 3. Borrar subcolección de sesiones
-        let sessions = try await db.collection("users").document(uid).collection("sessions").getDocuments()
-        for doc in sessions.documents {
-            try await doc.reference.delete()
+        if let sessions = try? await db.collection("users").document(uid).collection("sessions").getDocuments() {
+            for doc in sessions.documents {
+                try? await doc.reference.delete()
+            }
         }
         
         // 4. Borrar documento raíz del usuario en Firestore
-        try await db.collection("users").document(uid).delete()
+        try? await db.collection("users").document(uid).delete()
         
-        // 5. Borrar usuario en FirebaseAuth
-        try await user.delete()
+        // 5. Borrar usuario en FirebaseAuth (operación crítica de credenciales)
+        do {
+            try await user.delete()
+        } catch {
+            // Si Firebase requiere relogin o falla, deslogueamos para evitar sesión fantasma
+            try? auth.signOut()
+            throw error
+        }
+        
+        UserDefaults.standard.removeObject(forKey: "hasCompletedOnboarding_\(uid)")
+        UserDefaults.standard.removeObject(forKey: "userName_\(uid)")
         
         self.isAuthenticated = false
         self.currentUser = nil

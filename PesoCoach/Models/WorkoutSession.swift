@@ -1,7 +1,7 @@
 import Foundation
 
 /// Estado de la sesión de entrenamiento en curso (guia-diseño.md §4 Pantallas 7 y 8).
-struct WorkoutSessionState: Equatable {
+struct WorkoutSessionState: Codable, Equatable {
     var workout: DailyWorkout
     var currentExerciseIndex: Int
     var currentSetIndex: Int
@@ -9,6 +9,7 @@ struct WorkoutSessionState: Equatable {
     var isResting: Bool
     var restRemainingSeconds: Int
     var restTotalSeconds: Int
+    var lastSavedTimestamp: Date?
     
     var currentExercise: Exercise? {
         guard currentExerciseIndex < workout.exercises.count else { return nil }

@@ -91,6 +91,40 @@
   - **C8:** `FloatingTabBar` en `MainTabView` cuenta con degradado suave de `Palette.ink` (`0% -> 50% -> 85% -> 100%`) en su `.safeAreaInset(edge: .bottom)` para preservar la legibilidad del texto durante el scroll.
   - **C9:** Enlace "Ya tengo cuenta" en el Paso 1 de `OnboardingView` optimizado con área táctil mínima de 44 pt y navegación reactiva hacia `AuthView` en modo "Entrar" (`authInitialSignUp = false`).
 
+- **Auditoría de QA y Estabilización Completa (23 bugs de QA_ROADMAP_PESOCOACH.md resueltos):**
+  - **Fase 1 (BUG-01 al BUG-06: Estado, Auth y Aislamiento de Datos):** Eliminación de valores hardcodeados (`"Eduardo"`, `"sept 2024"`), resolución del glitch de login con router atómico (`AppRoute`), borrado recursivo en cascada en `deleteAccount`, enrutamiento directo de usuarios recurrentes con onboarding completado, reactividad limpia de errores en Auth y modal de confirmación de eliminación con teclado controlado y sin solapamientos.
+  - **Fase 2 (BUG-07 al BUG-12: Safe Areas, Layout y Onboarding):** Eliminación de recortes y franjas opacas superiores en fondos desenfocados, botón contextual de cerrar sesión en Paso 1, selector táctil directo con teclado numérico en Paso 2 (`NumberCard`), margen inferior seguro (`safeAreaInset`) en Paso 3 para visibilidad completa de equipamiento, exclusión mutua para "Solo peso corporal" y pantalla `GeneratingPlanView` a pantalla completa con márgenes estables.
+  - **Fase 3 (BUG-13 al BUG-19: Motor de Entrenamiento, Temporizador y Plan Semanal):** Soporte estricto de peso corporal sin "0 kg" falsos, tipado exhaustivo de unidades de repetición vs tiempo (`metricUnit: .seconds`), temporizador de descanso lineal sin saltos ni desincronización, resumen sincero de fin de sesión sin sobrecarga progresiva engañosa, persistencia de entrenamientos y conteo de sesiones completadas al pulsar "Terminar", eliminación de checkboxes manuales en `HoyView` con apertura del reproductor, y regeneración real de rutinas con pool de variantes diferenciadas (Fuerza, Hipertrofia y Resistencia Metabólica).
+  - **Fase 4 (BUG-20 al BUG-23: Módulo de Peso, Selector Híbrido, Gráficas y Tipografía):**
+    - `BUG-20`: Selector híbrido de 3 vías en `RegisterWeightSheet`: inicialización correcta con el último registro, regla horizontal suave continua con feedback háptico, edición directa con teclado numérico decimal al tocar el número grande y botones `-0,1 kg` / `+0,1 kg` con área táctil accesible de 44 pt y pulsación continua (`buttonRepeatBehavior`).
+    - `BUG-21`: Blindaje contra saltos de línea en cifras de peso de 3 dígitos (`100,0 kg`) aplicando `.lineLimit(1)` y `.minimumScaleFactor(0.6)` en `ProgressView` y tarjetas hero.
+    - `BUG-22`: Deduplicación de registros de peso en la misma fecha en `FirestoreService` y `MockWeightService`, actualizando el registro existente en lugar de duplicar filas.
+    - `BUG-23`: Solución a la corrupción visual de la gráfica `WeightChart`: margen derecho de 42 pt en el área de trazado evitando colisiones con el eje Y, deduplicación de marcas de fecha en el eje X con `.lineLimit(1)` y `.fixedSize`, y `.id(selectedRange)` para reconstrucción limpia al alternar filtros temporales.
+
+- **Punto 3 — Casos Borde y Diseño Pendiente completado y verificado:**
+  - **Recuperación de contraseña en AuthView:** Método `sendPasswordReset(email:)` añadido en `AuthServiceProtocol`, `MockAuthService` y `FirebaseAuthService` (`auth.sendPasswordReset(withEmail:)`). En `AuthView.swift`, botón "¿Olvidaste tu contraseña?" interactivo con modal sheet accesible (`.sheet`), validación de correo, feedback de éxito con SF Symbol y manejo de errores.
+  - **Estados vacíos elegantes en ProgressView:** Al haber 0 o 1 registro de peso, la tarjeta "EVOLUCIÓN" muestra un empty state estilizado con icono `chart.xyaxis.line`, mensaje motivador ("Registra tu peso al menos dos veces para ver la tendencia de tu progreso") y botón CTA directo a `RegisterWeightSheet`. En "ÚLTIMOS REGISTROS", cuando no hay mediciones, tarjeta mate con icono `scalemass` y texto explicativo; con 1 registro muestra "Primer registro".
+  - **Manejo de interrupción de sesión activa:** Persistencia reactiva del estado `WorkoutSessionState` en `UserDefaults` (y Firestore `activeSession`) en `FirestoreWorkoutSessionService` y `MockWorkoutSessionService`. Detección automática al reabrir la app en `ContentView.swift` con alerta interactiva para reanudar la sesión en curso o descartarla limpiamente.
+  - **Infraestructura de Notificaciones Locales:** Servicio `NotificationService` (`NotificationServiceProtocol`) implementado con `UNUserNotificationCenter` e integrado en `ServiceContainer`. Programa alerta local de fin de descanso en `RestView` para cuando la app está en segundo plano (con cancelación al avanzar/cerrar) y recordatorio opcional de entrenamiento diario configurable con toggle en `ProfileView`.
+- **Coach de Técnica y Metrónomo Háptico de Ritmo en Sesión (Propuesta Subagente 4):**
+  - Modelo `ExerciseTechnicalGuide` integrado en `Exercise` con músculos principales/secundarios, instrucciones de colocación, clave de recorrido/respiración, error común y cadencias de tempo (excéntrico, isométrico, concéntrico).
+  - Hoja modal `ExerciseGuideSheet` accesible con diseño Burdeos sobre `AmbientBackground`, tarjeta de cristal `.glassCard` con icono representativo, chips de músculos diana y bloque de los 3 puntos clave con aviso de error común (`xmark.circle.fill`).
+  - Motor sensorial de cadencia `TempoMetronome` (`@Observable`) con haptics diferenciados (`.light` en conteo, `.medium` en pausa isométrica, `.heavy` en empuje concéntrico y `.success` al finalizar), alternando entre fases dinámicas y temporizador de cuenta atrás para ejercicios isométricos.
+  - Integración en `SessionView`: botón en cabecera `[ ? Ver técnica ]` y botón primario opcional `"Hacer serie con Coach"` que lanza la vista de enfoque a pantalla completa con transición fluida a `RestView` al terminar la serie, conservando el check manual para usuarios avanzados.
+- **Motor de Sobrecarga Progresiva Adaptativa RPE/RIR (Propuesta Subagente 3):**
+  - Motor `AdaptiveProgressionEngine` en `AdaptiveProgression.swift`: clasifica ejercicios (multiarticular, accesorio, calistenia, isométrico), evalúa la tasa de completitud de series y aplica deltas calibrados (+1 kg, +2 kg, +1 rep, +2 reps, +5 s o consolidación) según el esfuerzo percibido (`Fácil`, `Justo`, `Duro`).
+  - `SessionSummaryView` 100% reactiva: recalcula en tiempo real las tarjetas de "CÓMO HA IDO" mostrando los badges para la próxima semana (ej. `Próx: 18 kg (+2 kg)` en `Palette.redText`) y actualiza dinámicamente el mensaje personalizado en "TU COACH".
+  - Persistencia completa en `FirestoreWorkoutSessionService`, `MockWorkoutSessionService` y `ContentView`: guarda el esfuerzo percibido en el registro histórico y actualiza el plan semanal activo (`WorkoutPlan`) con los nuevos objetivos de carga para la siguiente semana.
+- **Icono Oficial de la App (Propuesta 5: La Elipse de Recomposición):**
+  - Generado y empaquetado `AppIcon-1024.png` en `PesoCoach/Resources/Assets.xcassets/AppIcon.appiconset/` con enlace universal en `Contents.json` (resolución 1024 × 1024 px con fondo `Palette.ink` y doble órbita de adaptabilidad en burdeos y luz rubor).
+- **Remediación Integral de la Auditoría Técnica (Subagente 2):**
+  - Corrección de la ruta dinámica en `FirestoreWorkoutSessionService.swift` para persistir días completados en `currentPlanId`.
+  - Áreas táctiles accesibles ($\ge 44 \times 44\text{ pt}$) en `SetRow.swift`, `RestView.swift` y `OnboardingStep1View.swift`.
+  - Dinamización completa de `HoyDescansoView.swift` (eliminadas fechas fijas de octubre 2024, cálculo en vivo con `Calendar.current` en español) y corrección de titular/chips en `PlanGenerationErrorView.swift`.
+  - Micro-interacciones hápticas (`.sensoryFeedback`) al completar series, finalizar entrenamiento y al agotarse el descanso.
+  - Manejo de errores tipado con `AppError` en `PesoCoach/Models/AppError.swift` y erradicación del silenciado silencioso con `try?` en `ProfileView` y `GeneratingPlanView`.
+  - Registro de `AppError.swift`, `ExerciseGuideSheet.swift`, `TempoMetronome.swift` y `AdaptiveProgression.swift` en `PesoCoach.xcodeproj/project.pbxproj`.
+
 ## Qué no existe todavía
 
 - Auditoría profunda de seguridad y rendimiento en dispositivo real bajo red inestable.
@@ -101,6 +135,7 @@
 - Dirección visual "Burdeos": oscura, cálida, cristal solo en la capa flotante. Sin verde, índigo ni azul.
 - Tipografía: SF Pro del sistema + Instrument Serif embebida solo en titulares (palabra en cursiva color `blush`).
 - SwiftUI, iOS 17+, MVVM, Swift Charts, Gemini `gemini-2.5-flash` solo desde backend con secreto `GEMINI_API_KEY`.
+- Icono de la app: "La Elipse de Recomposición" (doble órbita adaptativa en cristal burdeos y filamento blush con destello focal).
 - Distribución por AltStore / SideStore con Bundle Identifier inmutable (`com.edward.pesocoach`).
 - Compilación y CI/CD: GitHub Actions (runner macOS `macos-latest` con Xcode 16) bajo demanda manual (`workflow_dispatch`), descartando la VM macOS local. Generación de `.ipa` sin firmar como artefacto de descarga.
 - Arquitectura desacoplada: vistas 100 % independientes de Firebase; inyección dinámica en `ServiceContainer`.
@@ -108,4 +143,4 @@
 
 ## Siguiente
 
-Push de los commits de los Sprints 1, 2 y 3 (Bloques A, B y C) a `origin/main` y disparo de la build en GitHub Actions para generar el nuevo `.ipa` y realizar sideloading en el iPhone.
+Hacer commit de todos los cambios de estabilización, nuevas funcionalidades e icono, y disparar el workflow de GitHub Actions (`build.yml`) para compilar el nuevo `.ipa` e instalarlo en el iPhone físico.

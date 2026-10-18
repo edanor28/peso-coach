@@ -149,27 +149,15 @@ struct OnboardingStep3View: View {
                             let isSelected = selectedEquipment.contains(item)
                             
                             OptionChip(title: item, isSelected: isSelected) {
-                                withAnimation(.easeInOut(duration: 0.18)) {
-                                    if item == "Solo peso corporal" {
-                                        if isSelected {
-                                            selectedEquipment.removeAll { $0 == item }
-                                        } else {
-                                            selectedEquipment = ["Solo peso corporal"]
-                                        }
-                                    } else {
-                                        selectedEquipment.removeAll { $0 == "Solo peso corporal" }
-                                        if isSelected {
-                                            selectedEquipment.removeAll { $0 == item }
-                                        } else {
-                                            selectedEquipment.append(item)
-                                        }
-                                    }
-                                }
+                                handleEquipmentSelection(item)
                             }
                         }
                     }
+                    
+                    // Espaciador inferior para garantizar que todos los chips queden 100% visibles y accesibles al hacer scroll
+                    Spacer().frame(height: 36)
                 }
-                .padding(.bottom, 16)
+                .padding(.bottom, 20)
             }
         }
         .scrollIndicators(.hidden)
@@ -189,13 +177,14 @@ struct OnboardingStep3View: View {
                 .foregroundStyle(Palette.textSecondary)
                 .frame(minHeight: 44)
             }
-            .padding(.top, 12)
+            .padding(.top, 14)
             .padding(.bottom, 16)
             .background {
                 LinearGradient(
                     colors: [
                         Palette.ink.opacity(0.0),
-                        Palette.ink.opacity(0.85),
+                        Palette.ink.opacity(0.75),
+                        Palette.ink.opacity(0.95),
                         Palette.ink
                     ],
                     startPoint: .top,
@@ -207,6 +196,53 @@ struct OnboardingStep3View: View {
         .sensoryFeedback(.selection, trigger: daysPerWeek)
         .sensoryFeedback(.selection, trigger: experienceLevel)
         .sensoryFeedback(.selection, trigger: selectedEquipment.count)
+    }
+    
+    private func handleEquipmentSelection(_ item: String) {
+        withAnimation(.easeInOut(duration: 0.18)) {
+            if item == "Solo peso corporal" {
+                if selectedEquipment.contains("Solo peso corporal") {
+                    selectedEquipment.removeAll { $0 == item }
+                } else {
+                    // 1. Al tocar "Solo peso corporal", desmarca automáticamente cualquier otro equipamiento
+                    selectedEquipment = ["Solo peso corporal"]
+                }
+            } else if item == "Gimnasio completo" {
+                // 2. Desmarca "Solo peso corporal"
+                selectedEquipment.removeAll { $0 == "Solo peso corporal" }
+                
+                if selectedEquipment.contains("Gimnasio completo") {
+                    selectedEquipment.removeAll { $0 == "Gimnasio completo" }
+                } else {
+                    // 3. Marca o agrupa coherentemente el acceso completo
+                    let allGym = ["Mancuernas", "Barra", "Banco regulable", "Gimnasio completo"]
+                    for equip in allGym {
+                        if !selectedEquipment.contains(equip) {
+                            selectedEquipment.append(equip)
+                        }
+                    }
+                }
+            } else {
+                // Mancuernas, Barra, Banco regulable
+                // Si "Solo peso corporal" está activo y el usuario toca cualquier equipamiento de gimnasio, desmarca automáticamente "Solo peso corporal"
+                selectedEquipment.removeAll { $0 == "Solo peso corporal" }
+                
+                if selectedEquipment.contains(item) {
+                    selectedEquipment.removeAll { $0 == item }
+                    // Si desmarca cualquier básico, ya no tiene gimnasio completo
+                    selectedEquipment.removeAll { $0 == "Gimnasio completo" }
+                } else {
+                    selectedEquipment.append(item)
+                    // Si ahora tiene mancuernas, barra y banco, marca también gimnasio completo
+                    let basics = ["Mancuernas", "Barra", "Banco regulable"]
+                    if basics.allSatisfy({ selectedEquipment.contains($0) }) {
+                        if !selectedEquipment.contains("Gimnasio completo") {
+                            selectedEquipment.append("Gimnasio completo")
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

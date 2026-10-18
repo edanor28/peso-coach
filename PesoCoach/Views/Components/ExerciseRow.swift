@@ -6,31 +6,21 @@ import SwiftUI
 struct ExerciseRow: View {
     let exercise: Exercise
     var onToggleCheck: (() -> Void)? = nil
+    var onRowTap: (() -> Void)? = nil
     
     var body: some View {
         HStack(spacing: 14) {
-            // Check de 26 pt
-            Button {
-                onToggleCheck?()
-            } label: {
-                ZStack {
-                    Circle()
-                        .fill(exercise.isCompleted ? Palette.red : Color.clear)
-                        .frame(width: 26, height: 26)
-                        .overlay {
-                            Circle()
-                                .strokeBorder(exercise.isCompleted ? Palette.red : Color.white.opacity(0.18), lineWidth: 1.5)
-                        }
-                    
-                    if exercise.isCompleted {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(.white)
-                    }
+            // Check de 26 pt (interactivo solo si onToggleCheck != nil)
+            if let onToggleCheck {
+                Button {
+                    onToggleCheck()
+                } label: {
+                    checkIndicator
                 }
-                .frame(width: 44, height: 44) // Área táctil accesible mínima 44 pt
+                .buttonStyle(.plain)
+            } else {
+                checkIndicator
             }
-            .buttonStyle(.plain)
             
             // Textos
             VStack(alignment: .leading, spacing: 3) {
@@ -52,6 +42,29 @@ struct ExerciseRow: View {
                 .foregroundStyle(exercise.isCompleted ? Palette.textTertiary : Palette.textSecondary)
         }
         .padding(.vertical, 8)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            onRowTap?()
+        }
+    }
+    
+    private var checkIndicator: some View {
+        ZStack {
+            Circle()
+                .fill(exercise.isCompleted ? Palette.red : Color.clear)
+                .frame(width: 26, height: 26)
+                .overlay {
+                    Circle()
+                        .strokeBorder(exercise.isCompleted ? Palette.red : Color.white.opacity(0.18), lineWidth: 1.5)
+                }
+            
+            if exercise.isCompleted {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(.white)
+            }
+        }
+        .frame(width: 44, height: 44) // Área táctil accesible mínima 44 pt
     }
 }
 

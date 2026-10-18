@@ -27,6 +27,36 @@ struct WeightChart: View {
         return ceil(maxWeight + 1.0)
     }
     
+    private var distinctDates: [Date] {
+        let calendar = Calendar.current
+        var seen = Set<String>()
+        var result: [Date] = []
+        for entry in sortedEntries {
+            let comps = calendar.dateComponents([.year, .month, .day], from: entry.date)
+            let key = "\(comps.year ?? 0)-\(comps.month ?? 0)-\(comps.day ?? 0)"
+            if !seen.contains(key) {
+                seen.insert(key)
+                result.append(calendar.startOfDay(for: entry.date))
+            }
+        }
+        return result
+    }
+    
+    private var xAxisValues: [Date] {
+        let dates = distinctDates
+        if dates.count <= 4 {
+            return dates
+        }
+        // Tomar hasta 4 puntos equidistantes incluyendo el primero y el último
+        let step = Double(dates.count - 1) / 3.0
+        return [
+            dates[0],
+            dates[Int((1.0 * step).rounded())],
+            dates[Int((2.0 * step).rounded())],
+            dates[dates.count - 1]
+        ]
+    }
+    
     var body: some View {
         Group {
             if let dateRange {
@@ -36,12 +66,22 @@ struct WeightChart: View {
                 chartContent
             }
         }
+        .chartPlotStyle { plotArea in
+            // BUG-23: Margen derecho al área de trazado para evitar que los puntos toquen el eje Y
+            plotArea.padding(.trailing, 42)
+        }
         .chartYScale(domain: minY...maxY)
         .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: 5)) { value in
-                AxisValueLabel(format: .dateTime.day().month())
-                    .foregroundStyle(Palette.textSecondary)
-                    .font(.captionText)
+            AxisMarks(values: xAxisValues) { value in
+                AxisValueLabel {
+                    if let date = value.as(Date.self) {
+                        Text(formatAxisDate(date))
+                            .font(.captionText)
+                            .foregroundStyle(Palette.textSecondary)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
+                }
             }
         }
         .chartYAxis {
@@ -60,6 +100,13 @@ struct WeightChart: View {
         .frame(height: 190)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Gráfica de evolución de peso. Último peso registrado: \(String(format: "%.1f", sortedEntries.last?.weightKg ?? targetWeight).replacingOccurrences(of: ".", with: ",")) kilos")
+    }
+    
+    private func formatAxisDate(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "es_ES")
+        formatter.dateFormat = "d MMM"
+        return formatter.string(from: date).lowercased()
     }
     
     @ViewBuilder

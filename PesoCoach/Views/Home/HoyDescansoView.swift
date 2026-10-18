@@ -2,14 +2,33 @@ import SwiftUI
 
 /// Pantalla 14 · Día de descanso en Hoy (docs/design/14-hoy-descanso.jpg).
 /// Muestra mensaje de recuperación del coach, tira semanal de estado de sesiones
-/// y tarjeta del entrenamiento planificado para mañana.
+/// y tarjeta del entrenamiento planificado para mañana, con fechas dinámicas.
 struct HoyDescansoView: View {
+    @Environment(\.services) private var services
+    
     var onSeeTomorrowWorkout: (() -> Void)?
+    
+    private var activePlan: WorkoutPlan {
+        services.plan.currentPlan ?? WorkoutPlan.mockWeekPlan
+    }
+    
+    private var userProfile: UserProfile {
+        services.auth.currentUser ?? UserProfile.mockEduardo
+    }
+    
+    private var completedSessionsCount: Int {
+        activePlan.days.filter { $0.status == .done }.count
+    }
+    
+    private var totalPlannedSessionsCount: Int {
+        let trainingDays = activePlan.days.filter { $0.status != .rest }.count
+        return trainingDays > 0 ? trainingDays : userProfile.daysPerWeek
+    }
     
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                // Fecha
+                // Fecha actual dinámica
                 Text(formattedDateString())
                     .font(.captionText)
                     .foregroundStyle(Palette.textSecondary)
@@ -68,19 +87,19 @@ struct HoyDescansoView: View {
                 }
                 .glassCard(cornerRadius: 28, padding: 22)
                 
-                // Sección Esta semana
+                // Sección Esta semana (sesiones dinámicas)
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 6) {
                         Text("Esta semana")
                             .font(.system(size: 17, weight: .bold))
                             .foregroundStyle(Palette.paper)
                         
-                        Text("·  2 de 4 sesiones")
+                        Text("·  \(completedSessionsCount) de \(totalPlannedSessionsCount) sesiones")
                             .font(.system(size: 15, weight: .medium))
                             .foregroundStyle(Palette.textSecondary)
                     }
                     
-                    // Tira semanal completa (7 días)
+                    // Tira semanal completa calculada con Calendar.current
                     weekStrip
                         .matteCard(cornerRadius: 22, padding: 14)
                 }
@@ -91,16 +110,17 @@ struct HoyDescansoView: View {
                         .font(.system(size: 17, weight: .bold))
                         .foregroundStyle(Palette.paper)
                     
+                    let tomorrow = tomorrowWorkoutData
                     Button {
                         onSeeTomorrowWorkout?()
                     } label: {
                         HStack(spacing: 14) {
                             // Badge día
                             VStack(spacing: 2) {
-                                Text("JUE")
+                                Text(tomorrow.abbr)
                                     .font(.system(size: 11, weight: .bold))
                                     .foregroundStyle(Palette.textSecondary)
-                                Text("15")
+                                Text(tomorrow.num)
                                     .font(.system(size: 18, weight: .bold))
                                     .foregroundStyle(Palette.paper)
                             }
@@ -108,10 +128,10 @@ struct HoyDescansoView: View {
                             .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
                             
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Empuje y hombro")
+                                Text(tomorrow.title)
                                     .font(.system(size: 16, weight: .semibold))
                                     .foregroundStyle(Palette.paper)
-                                Text("4 ejercicios · 40 min")
+                                Text(tomorrow.subtitle)
                                     .font(.captionText)
                                     .foregroundStyle(Palette.textSecondary)
                             }
@@ -154,22 +174,70 @@ struct HoyDescansoView: View {
         }
     }
     
-    // Tira semanal idéntica a docs/design/14-hoy-descanso.jpg
+    // MARK: - Tira semanal dinámica (Calendar.current)
+    
+    private struct CalendarDayData: Identifiable {
+        let id: String
+        let letter: String
+        let num: String
+        let sub: String
+        let isDone: Bool
+        let isToday: Bool
+    }
+    
+    private var computedWeekDays: [CalendarDayData] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = Locale(identifier: "es_ES")
+        calendar.firstWeekday = 2 // Lunes
+        
+        let today = Date()
+        let weekday = calendar.component(.weekday, from: today)
+        let daysFromMonday = (weekday + 5) % 7
+        let monday = calendar.date(byAdding: .day, value: -daysFromMonday, to: calendar.startOfDay(for: today)) ?? today
+        
+        let letters = ["L", "M", "MIÉ", "J", "V", "S", "D"]
+        let dayIds = ["day_lunes", "day_martes", "day_miercoles", "day_jueves", "day_viernes", "day_sabado", "day_domingo"]
+        
+        return (0..<7).map { index in
+            let date = calendar.date(byAdding: .day, value: index, to: monday) ?? today
+            let dayNum = "\(calendar.component(.day, from: date))"
+            let isToday = index == daysFromMonday
+            let dayId = dayIds[index]
+            let dayWorkout = activePlan.days.first(where: { $0.id == dayId })
+            let isDone = dayWorkout?.status == .done
+            let isRest = dayWorkout?.status == .rest || dayWorkout == nil
+            
+            let sub: String
+            if isToday {
+                sub = "hoy"
+            } else if isDone {
+                sub = "hecho"
+            } else if isRest {
+                sub = "descanso"
+            } else {
+                sub = "entreno"
+            }
+            
+            return CalendarDayData(
+                id: dayId,
+                letter: letters[index],
+                num: dayNum,
+                sub: sub,
+                isDone: isDone,
+                isToday: isToday
+            )
+        }
+    }
+    
     private var weekStrip: some View {
         HStack(spacing: 0) {
-            dayColumn(letter: "L", num: "12", sub: "hecho", isDone: true, isToday: false)
-            Spacer()
-            dayColumn(letter: "M", num: "13", sub: "hecho", isDone: true, isToday: false)
-            Spacer()
-            dayColumn(letter: "MIÉ", num: "14", sub: "hoy", isDone: false, isToday: true)
-            Spacer()
-            dayColumn(letter: "J", num: "15", sub: "entreno", isDone: false, isToday: false)
-            Spacer()
-            dayColumn(letter: "V", num: "16", sub: "entreno", isDone: false, isToday: false)
-            Spacer()
-            dayColumn(letter: "S", num: "17", sub: "descanso", isDone: false, isToday: false)
-            Spacer()
-            dayColumn(letter: "D", num: "18", sub: "descanso", isDone: false, isToday: false)
+            let days = computedWeekDays
+            ForEach(Array(days.enumerated()), id: \.element.id) { index, day in
+                dayColumn(letter: day.letter, num: day.num, sub: day.sub, isDone: day.isDone, isToday: day.isToday)
+                if index < days.count - 1 {
+                    Spacer()
+                }
+            }
         }
     }
     
@@ -209,6 +277,46 @@ struct HoyDescansoView: View {
         }
     }
     
+    // MARK: - Datos calculados para el día siguiente
+    
+    private var tomorrowWorkoutData: (abbr: String, num: String, title: String, subtitle: String) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = Locale(identifier: "es_ES")
+        let today = Date()
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? today
+        let dayNum = "\(calendar.component(.day, from: tomorrow))"
+        
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "es_ES")
+        formatter.dateFormat = "EEE"
+        let rawAbbr = formatter.string(from: tomorrow).uppercased().replacingOccurrences(of: ".", with: "")
+        
+        let tomorrowWeekday = calendar.component(.weekday, from: tomorrow)
+        let dayId: String
+        switch tomorrowWeekday {
+        case 2: dayId = "day_lunes"
+        case 3: dayId = "day_martes"
+        case 4: dayId = "day_miercoles"
+        case 5: dayId = "day_jueves"
+        case 6: dayId = "day_viernes"
+        case 7: dayId = "day_sabado"
+        default: dayId = "day_domingo"
+        }
+        
+        if let found = activePlan.days.first(where: { $0.id == dayId }) {
+            if found.status == .rest || found.exercises.isEmpty {
+                return (rawAbbr, dayNum, "Descanso", "Recuperación activa y descanso")
+            } else {
+                let exercisesCount = found.exercises.count
+                let mins = found.targetMinutes
+                let sub = exercisesCount > 0 ? "\(exercisesCount) ejercicios · \(mins) min" : "\(mins) min"
+                return (rawAbbr, dayNum, found.title, sub)
+            }
+        }
+        
+        return (rawAbbr, dayNum, "Entrenamiento", "Sesión planificada")
+    }
+    
     private func formattedDateString() -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "es_ES")
@@ -224,4 +332,3 @@ struct HoyDescansoView: View {
         HoyDescansoView()
     }
 }
-

@@ -11,17 +11,20 @@ final class ServiceContainer {
     var plan: PlanServiceProtocol
     var weight: WeightServiceProtocol
     var session: WorkoutSessionServiceProtocol
+    var notifications: NotificationServiceProtocol
     
     init(
         auth: AuthServiceProtocol,
         plan: PlanServiceProtocol,
         weight: WeightServiceProtocol,
-        session: WorkoutSessionServiceProtocol
+        session: WorkoutSessionServiceProtocol,
+        notifications: NotificationServiceProtocol
     ) {
         self.auth = auth
         self.plan = plan
         self.weight = weight
         self.session = session
+        self.notifications = notifications
     }
     
     convenience init() {
@@ -29,7 +32,8 @@ final class ServiceContainer {
             auth: MockAuthService(),
             plan: MockPlanService(),
             weight: MockWeightService(),
-            session: MockWorkoutSessionService()
+            session: MockWorkoutSessionService(),
+            notifications: MockNotificationService()
         )
     }
     
@@ -39,7 +43,8 @@ final class ServiceContainer {
             auth: FirebaseAuthService(),
             plan: FirestorePlanService(),
             weight: FirestoreService(),
-            session: FirestoreWorkoutSessionService()
+            session: FirestoreWorkoutSessionService(),
+            notifications: NotificationService()
         )
     }
     
@@ -49,11 +54,19 @@ final class ServiceContainer {
             auth: MockAuthService(),
             plan: MockPlanService(),
             weight: MockWeightService(),
-            session: MockWorkoutSessionService()
+            session: MockWorkoutSessionService(),
+            notifications: MockNotificationService()
         )
     }
     
     @MainActor static let shared = ServiceContainer.live()
+    
+    /// Limpia en memoria los datos del usuario saliente para garantizar aislamiento entre sesiones (BUG-01).
+    func resetSessionState() {
+        weight.reset()
+        plan.reset()
+        session.endSession()
+    }
 }
 
 // MARK: - Inyección en Environment de SwiftUI

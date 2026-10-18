@@ -16,7 +16,64 @@ struct UserProfile: Identifiable, Codable, Equatable {
     var availableEquipment: [String]     // ej. ["Mancuernas", "Barra", "Banco"]
     var completedSessionsCount: Int      // ej. 18
     var memberSince: Date
+    var hasCompletedOnboarding: Bool = true
     
+    enum CodingKeys: String, CodingKey {
+        case id, email, name, currentWeight, targetWeight, heightCm, age
+        case primaryGoal, daysPerWeek, experienceLevel, availableEquipment
+        case completedSessionsCount, memberSince
+        case hasCompletedOnboarding
+    }
+    
+    init(
+        id: String,
+        email: String,
+        name: String,
+        currentWeight: Double,
+        targetWeight: Double,
+        heightCm: Int,
+        age: Int,
+        primaryGoal: FitnessGoal,
+        daysPerWeek: Int,
+        experienceLevel: ExperienceLevel,
+        availableEquipment: [String],
+        completedSessionsCount: Int,
+        memberSince: Date,
+        hasCompletedOnboarding: Bool = true
+    ) {
+        self.id = id
+        self.email = email
+        self.name = name
+        self.currentWeight = currentWeight
+        self.targetWeight = targetWeight
+        self.heightCm = heightCm
+        self.age = age
+        self.primaryGoal = primaryGoal
+        self.daysPerWeek = daysPerWeek
+        self.experienceLevel = experienceLevel
+        self.availableEquipment = availableEquipment
+        self.completedSessionsCount = completedSessionsCount
+        self.memberSince = memberSince
+        self.hasCompletedOnboarding = hasCompletedOnboarding
+    }
+    
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        email = try container.decode(String.self, forKey: .email)
+        name = try container.decode(String.self, forKey: .name)
+        currentWeight = try container.decode(Double.self, forKey: .currentWeight)
+        targetWeight = try container.decode(Double.self, forKey: .targetWeight)
+        heightCm = try container.decode(Int.self, forKey: .heightCm)
+        age = try container.decode(Int.self, forKey: .age)
+        primaryGoal = try container.decode(FitnessGoal.self, forKey: .primaryGoal)
+        daysPerWeek = try container.decode(Int.self, forKey: .daysPerWeek)
+        experienceLevel = try container.decode(ExperienceLevel.self, forKey: .experienceLevel)
+        availableEquipment = try container.decode([String].self, forKey: .availableEquipment)
+        completedSessionsCount = try container.decode(Int.self, forKey: .completedSessionsCount)
+        memberSince = try container.decode(Date.self, forKey: .memberSince)
+        hasCompletedOnboarding = try container.decodeIfPresent(Bool.self, forKey: .hasCompletedOnboarding) ?? true
+    }
     enum FitnessGoal: String, Codable, CaseIterable {
         case fatLoss = "Perder grasa"
         case buildStrength = "Ganar fuerza"

@@ -13,6 +13,10 @@ struct SessionView: View {
     @State private var currentKilos: Double = 14.0
     @State private var currentReps: Int = 12
     @State private var isShowingDiscardSheet: Bool = false
+    @State private var isShowingGuideSheet: Bool = false
+    @State private var isShowingMetronome: Bool = false
+    @State private var setCompletedTrigger: Int = 0
+    @State private var sessionFinishedTrigger: Int = 0
     
     private var currentExerciseIndex: Int {
         services.session.state?.currentExerciseIndex ?? 0
@@ -35,6 +39,24 @@ struct SessionView: View {
         let isLastExercise = currentExerciseIndex >= activeWorkout.exercises.count - 1
         let isLastSet = currentSetIndex >= currentExercise.sets.count - 1
         return isLastExercise && isLastSet
+    }
+    
+    private var exerciseSubtitle: String {
+        let prescriptionText: String
+        switch currentExercise.metricUnit {
+        case .seconds:
+            prescriptionText = "\(currentReps) segundos"
+        case .repsPerSide:
+            prescriptionText = "\(currentReps) repeticiones por pierna"
+        case .reps:
+            prescriptionText = "\(currentReps) repeticiones"
+        }
+        
+        if currentExercise.isBodyweight {
+            return "Peso corporal · \(prescriptionText)"
+        } else {
+            return "Mancuernas de \(String(format: "%.0f", currentKilos)) kg · \(prescriptionText)"
+        }
     }
     
     var body: some View {
@@ -83,11 +105,37 @@ struct SessionView: View {
                 // Segmentos de progreso de ejercicios
                 ProgressSegments(totalSegments: workout.exercises.count, currentStep: currentExerciseIndex + 1)
                 
-                // Titular del ejercicio actual
-                VStack(alignment: .leading, spacing: 4) {
-                    SerifHeadline(text: "\(currentExercise.name.components(separatedBy: " ").first ?? "") *\(currentExercise.name.components(separatedBy: " ").dropFirst().joined(separator: " "))*")
+                // Titular del ejercicio actual con acceso a Guía Técnica
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .firstTextBaseline) {
+                        SerifHeadline(text: "\(currentExercise.name.components(separatedBy: " ").first ?? "") *\(currentExercise.name.components(separatedBy: " ").dropFirst().joined(separator: " "))*")
+                        
+                        Spacer()
+                        
+                        Button {
+                            isShowingGuideSheet = true
+                        } label: {
+                            HStack(spacing: 5) {
+                                Image(systemName: "questionmark.circle.fill")
+                                    .font(.system(size: 13, weight: .semibold))
+                                Text("Ver técnica")
+                                    .font(.system(size: 12, weight: .semibold))
+                            }
+                            .foregroundStyle(Palette.blush)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(Palette.burgundy.opacity(0.40), in: Capsule())
+                            .overlay {
+                                Capsule().strokeBorder(Palette.red.opacity(0.30), lineWidth: 1)
+                            }
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Ver técnica de \(currentExercise.name)")
+                    }
                     
-                    Text("Mancuernas de \(String(format: "%.0f", currentKilos)) kg · \(currentReps) repeticiones por pierna")
+                    Text(exerciseSubtitle)
                         .font(.bodyText)
                         .foregroundStyle(Palette.textSecondary)
                 }
@@ -98,14 +146,21 @@ struct SessionView: View {
                 
                 // Lista de series
                 VStack(alignment: .leading, spacing: 10) {
-                    // Cabecera
+                    // Cabecera adaptativa (Corporal vs Kilos)
                     HStack {
                         Text("#")
                             .frame(width: 20, alignment: .leading)
-                        Text("KILOS")
-                            .frame(width: 70, alignment: .leading)
-                        Text("REPS")
-                            .frame(width: 70, alignment: .leading)
+                        if currentExercise.isBodyweight {
+                            Text("MODALIDAD")
+                                .frame(width: 80, alignment: .leading)
+                            Text(currentExercise.metricUnit == .seconds ? "TIEMPO" : "REPS")
+                                .frame(width: 65, alignment: .leading)
+                        } else {
+                            Text("KILOS")
+                                .frame(width: 70, alignment: .leading)
+                            Text(currentExercise.metricUnit == .seconds ? "TIEMPO" : "REPS")
+                                .frame(width: 70, alignment: .leading)
+                        }
                         Spacer()
                         Text("ESTADO")
                     }
@@ -119,6 +174,8 @@ struct SessionView: View {
                             SetRow(
                                 setItem: setItem,
                                 isCurrent: index == currentSetIndex,
+                                isBodyweight: currentExercise.isBodyweight,
+                                metricUnit: currentExercise.metricUnit,
                                 onToggleCheck: {
                                     if index == currentSetIndex {
                                         completeSet()
@@ -136,21 +193,37 @@ struct SessionView: View {
                 
                 Spacer()
                 
-                // Pie: Aviso de descanso y botón primario
-                VStack(spacing: 12) {
+                // Pie: Aviso de descanso y botones de ejecución (Doble modalidad: Coach guiado o Check rápido)
+                VStack(spacing: 10) {
                     Text(isFinalSetOfWorkout ? "Última serie del entrenamiento" : "Después descansas 1:30")
                         .font(.captionText)
                         .foregroundStyle(Palette.textSecondary)
                     
-                    Button(isFinalSetOfWorkout ? "Finalizar entrenamiento" : "Serie \(currentSetIndex + 1) hecha") {
-                        completeSet()
+                    // Botón primario: Hacer serie con Coach (Metrónomo de ritmo sensorial o temporizador)
+                    Button {
+                        isShowingMetronome = true
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: currentExercise.isTimed ? "stopwatch.fill" : "metronome.fill")
+                                .font(.system(size: 15, weight: .semibold))
+                            Text(currentExercise.isTimed ? "Hacer tiempo con Coach" : "Hacer serie con Coach")
+                                .font(.system(size: 16, weight: .bold))
+                        }
                     }
                     .buttonStyle(.primaryButton)
+                    
+                    // Botón secundario: Check directo para veteranos
+                    Button(isFinalSetOfWorkout ? "Finalizar sin coach" : "Serie \(currentSetIndex + 1) hecha") {
+                        completeSet()
+                    }
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Palette.paper.opacity(0.85))
+                    .frame(minHeight: 44)
                     
                     Button("Saltar ejercicio") {
                         skipExercise()
                     }
-                    .font(.bodyMedium)
+                    .font(.captionText)
                     .foregroundStyle(Palette.textSecondary)
                 }
                 .padding(.bottom, 24)
@@ -174,6 +247,8 @@ struct SessionView: View {
         .onChange(of: currentSetIndex) { _, _ in
             updateKilosAndReps()
         }
+        .sensoryFeedback(.impact(weight: .medium), trigger: setCompletedTrigger)
+        .sensoryFeedback(.success, trigger: sessionFinishedTrigger)
         .sheet(isPresented: $isShowingDiscardSheet) {
             ConfirmDiscardSessionSheet(
                 workoutTitle: workout.title,
@@ -193,12 +268,31 @@ struct SessionView: View {
                 }
             )
         }
+        .sheet(isPresented: $isShowingGuideSheet) {
+            ExerciseGuideSheet(exercise: currentExercise)
+        }
+        .fullScreenCover(isPresented: $isShowingMetronome) {
+            TempoMetronomeView(
+                exercise: currentExercise,
+                setNumber: currentSetIndex + 1,
+                targetRepsOrSeconds: currentReps,
+                kilosText: currentExercise.isBodyweight ? "Peso corporal" : "\(String(format: "%.0f", currentKilos)) kg",
+                onComplete: { completedCount in
+                    isShowingMetronome = false
+                    currentReps = completedCount
+                    completeSet()
+                },
+                onCancel: {
+                    isShowingMetronome = false
+                }
+            )
+        }
     }
     
     private func updateKilosAndReps() {
         if let set = currentExercise.sets[safe: currentSetIndex] {
-            currentKilos = set.targetKilos
-            currentReps = set.targetReps
+            currentKilos = set.actualKilos ?? set.targetKilos
+            currentReps = set.actualReps ?? set.targetReps
         }
     }
     
@@ -210,15 +304,17 @@ struct SessionView: View {
     }
     
     private func completeSet() {
+        setCompletedTrigger += 1
+        services.session.completeCurrentSet(actualKilos: currentKilos, actualReps: currentReps)
         if isFinalSetOfWorkout {
             finishSessionAndOpenSummary()
         } else {
-            services.session.completeCurrentSet(actualKilos: currentKilos, actualReps: currentReps)
             onSetCompleted()
         }
     }
     
     private func finishSessionAndOpenSummary() {
+        sessionFinishedTrigger += 1
         Task {
             if let record = try? await services.session.finishAndSaveSession(perceivedEffort: nil) {
                 onSessionCompleted(record)

@@ -2,8 +2,8 @@
 
 ## Bloqueos y comprobaciones antes de programar
 
-- [ ] **Sign in with Apple y la cuenta de desarrollador.** La app se instala con AltStore / SideStore, normalmente con un Apple ID gratuito. Comprobar si esa cuenta permite la capability "Sign in with Apple" y su uso con Firebase Auth. Si no, el MVP arranca solo con correo y contraseña y el botón de Apple (pantalla 9) se deja fuera de la primera versión.
-- [ ] **Cloud Functions en Firebase.** El endpoint que llama a Gemini necesita backend. Comprobar qué plan de Firebase exige para desplegar funciones. Es el único sitio donde puede vivir la API Key de Gemini (regla de `GEMINI.md`).
+- [x] **Sign in with Apple y la cuenta de desarrollador:** Resuelto (ver `docs/decisiones.md` DEC-004). Las cuentas gratuitas de Apple ID (usadas por AltStore/SideStore) no admiten la capability `com.apple.developer.applesignin`. El PMV opera exclusivamente con Correo y Contraseña en `FirebaseAuthService`.
+- [x] **Cloud Functions en Firebase y Gemini:** Resuelto (ver `docs/decisiones.md` DEC-005). Las Cloud Functions de 2ª generación y llamadas salientes a la API de Gemini exigen el plan Blaze (pago por uso, con capa gratuita de 2M llamadas/mes). El backend en `functions/` está compilado con TypeScript y el secreto `GEMINI_API_KEY` configurado con Secret Manager.
 - [x] **Acceso de Antigravity al diseño.** Frames 1-12 (PNG) y 13-17 (JPG) disponibles en `docs/design/`.
 - [x] **Fuentes.** Descargadas Instrument Serif (Regular e Italic, licencia OFL) en `PesoCoach/Resources/Fonts/` y registradas en `Info.plist`.
 - [x] **Bundle Identifier.** Fijado `com.edward.pesocoach` en el proyecto Xcode.

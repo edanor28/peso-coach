@@ -35,36 +35,45 @@ final class FirestoreService: WeightServiceProtocol {
     
     // MARK: - Sincronización en tiempo real
     
-    func startObservingWeights() {
-        guard let uid = Auth.auth().currentUser?.uid else { return }
-        
+    func reset() {
+        weightsListener?.remove()
+        weightsListener = nil
+        self.entries = []
+    }
+    
+    func startObserving(userId: String) {
         weightsListener?.remove()
         weightsListener = db.collection("users")
-            .document(uid)
+            .document(userId)
             .collection("weights")
             .order(by: "date", descending: false)
             .addSnapshotListener { [weak self] snapshot, error in
                 guard let self = self, let documents = snapshot?.documents else { return }
                 
                 Task { @MainActor in
-                    let decoder = JSONDecoder()
-                    decoder.dateDecodingStrategy = .iso8601
-                    
                     var loaded: [WeightEntry] = []
                     for doc in documents {
-                        do {
-                            let data = doc.data()
-                            let jsonData = try JSONSerialization.data(withJSONObject: data)
-                            var entry = try decoder.decode(WeightEntry.self, from: jsonData)
-                            entry.id = doc.documentID
-                            loaded.append(entry)
-                        } catch {
-                            // Salta documentos malformados si los hubiera
+                        let data = doc.data()
+                        var entryDate = Date()
+                        if let ts = data["date"] as? Timestamp {
+                            entryDate = ts.dateValue()
+                        } else if let str = data["date"] as? String {
+                            entryDate = ISO8601DateFormatter().date(from: str) ?? Date()
                         }
+                        let weightKg = (data["weightKg"] as? NSNumber)?.doubleValue ?? 0.0
+                        let note = data["note"] as? String
+                        var entry = WeightEntry(weightKg: weightKg, date: entryDate, note: note)
+                        entry.id = doc.documentID
+                        loaded.append(entry)
                     }
                     self.entries = loaded
                 }
             }
+    }
+    
+    func startObservingWeights() {
+        guard let uid = Auth.auth().currentUser?.uid else { return }
+        startObserving(userId: uid)
     }
     
     // MARK: - WeightServiceProtocol
@@ -80,14 +89,18 @@ final class FirestoreService: WeightServiceProtocol {
             .order(by: "date", descending: false)
             .getDocuments()
         
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        
         var loaded: [WeightEntry] = []
         for doc in snapshot.documents {
             let data = doc.data()
-            let jsonData = try JSONSerialization.data(withJSONObject: data)
-            var entry = try decoder.decode(WeightEntry.self, from: jsonData)
+            var entryDate = Date()
+            if let ts = data["date"] as? Timestamp {
+                entryDate = ts.dateValue()
+            } else if let str = data["date"] as? String {
+                entryDate = ISO8601DateFormatter().date(from: str) ?? Date()
+            }
+            let weightKg = (data["weightKg"] as? NSNumber)?.doubleValue ?? 0.0
+            let note = data["note"] as? String
+            var entry = WeightEntry(weightKg: weightKg, date: entryDate, note: note)
             entry.id = doc.documentID
             loaded.append(entry)
         }
@@ -104,32 +117,40 @@ final class FirestoreService: WeightServiceProtocol {
             )
         }
         
-        let newEntry = WeightEntry(weightKg: weightKg, date: date, note: note)
+        let calendar = Calendar.current
+        let existingIndex = entries.firstIndex(where: { calendar.isDate($0.date, inSameDayAs: date) })
+        let targetId = existingIndex != nil ? entries[existingIndex!].id : UUID().uuidString
+        
+        var entryToSave = WeightEntry(weightKg: weightKg, date: date, note: note)
+        entryToSave.id = targetId
         
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        let data = try encoder.encode(newEntry)
+        let data = try encoder.encode(entryToSave)
         guard let dict = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw NSError(domain: "PesoCoach.Serialization", code: 500)
         }
         
-        // 1. Guardar en subcolección weights
-        let docRef = try await db.collection("users")
+        // 1. Guardar o actualizar en subcolección weights con targetId
+        try await db.collection("users")
             .document(uid)
             .collection("weights")
-            .addDocument(data: dict)
-        
-        var savedEntry = newEntry
-        savedEntry.id = docRef.documentID
+            .document(targetId)
+            .setData(dict, merge: true)
         
         // 2. Actualizar campo currentWeight en el documento raíz del usuario
         try await db.collection("users").document(uid).setData([
             "currentWeight": weightKg
         ], merge: true)
         
-        // 3. Inserción inmediata en memoria local (@MainActor) para reactividad instantánea en ProgressView y ProfileView
-        self.entries.append(savedEntry)
+        // 3. Actualización reactiva en memoria local (@MainActor) para reactividad instantánea
+        if let idx = existingIndex {
+            self.entries[idx] = entryToSave
+        } else {
+            self.entries.append(entryToSave)
+            self.entries.sort { $0.date < $1.date }
+        }
         
-        return savedEntry
+        return entryToSave
     }
 }

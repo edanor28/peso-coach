@@ -11,6 +11,8 @@ protocol WeightServiceProtocol: AnyObject {
     
     func fetchEntries() async throws -> [WeightEntry]
     func addEntry(weightKg: Double, date: Date, note: String?) async throws -> WeightEntry
+    func reset()
+    func startObserving(userId: String)
 }
 
 /// Implementación Mock de WeightService para el Hito 0.
@@ -39,8 +41,29 @@ final class MockWeightService: WeightServiceProtocol {
     }
     
     func addEntry(weightKg: Double, date: Date, note: String?) async throws -> WeightEntry {
-        let entry = WeightEntry(weightKg: weightKg, date: date, note: note)
-        entries.append(entry)
-        return entry
+        let calendar = Calendar.current
+        if let existingIndex = entries.firstIndex(where: { calendar.isDate($0.date, inSameDayAs: date) }) {
+            var updated = entries[existingIndex]
+            updated.weightKg = weightKg
+            updated.date = date
+            if let note = note {
+                updated.note = note
+            }
+            entries[existingIndex] = updated
+            return updated
+        } else {
+            let entry = WeightEntry(weightKg: weightKg, date: date, note: note)
+            entries.append(entry)
+            entries.sort { $0.date < $1.date }
+            return entry
+        }
+    }
+    
+    func reset() {
+        self.entries = []
+    }
+    
+    func startObserving(userId: String) {
+        // En modo mock, no conecta a Firestore
     }
 }

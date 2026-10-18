@@ -1,13 +1,39 @@
 import SwiftUI
 
 /// Pantalla 13 · Resumen de fin de sesión (docs/design/13-resumen-sesion.jpg).
-/// Muestra las métricas completadas (minutos, series, ejercicios), evolución por ejercicio,
-/// recomendación del coach y selector de esfuerzo percibido (Fácil, Justo, Duro).
+/// Muestra las métricas completadas (minutos, series, ejercicios), evolución reactiva por ejercicio
+/// según el esfuerzo percibido (Fácil, Justo, Duro) con motor de sobrecarga adaptativa (Propuesta Subagente 3).
 struct SessionSummaryView: View {
+    @Environment(\.services) private var services
+    
     var record: WorkoutSessionRecord
+    var workout: DailyWorkout? = nil
     var onFinish: (PerceivedEffort) -> Void
     
     @State private var selectedEffort: PerceivedEffort = .justRight
+    
+    private var resolvedWorkout: DailyWorkout {
+        workout
+            ?? services.plan.currentPlan?.days.first { $0.id == record.workoutId }
+            ?? WorkoutPlan.mockWeekPlan.days.first { $0.id == record.workoutId }
+            ?? WorkoutPlan.mockWeekPlan.days[0]
+    }
+    
+    private var adjustments: [ProgressionAdjustment] {
+        AdaptiveProgressionEngine.calculateAdjustments(workout: resolvedWorkout, effort: selectedEffort)
+    }
+    
+    private var isAllCompleted: Bool {
+        record.completedSetsCount >= record.totalSetsCount && record.totalSetsCount > 0
+    }
+    
+    private var dynamicCoachFeedback: String {
+        AdaptiveProgressionEngine.coachFeedback(
+            for: selectedEffort,
+            allCompleted: isAllCompleted,
+            adjustments: adjustments
+        )
+    }
     
     var body: some View {
         ScrollView {
@@ -32,15 +58,24 @@ struct SessionSummaryView: View {
                 }
                 .glassCard(cornerRadius: 28, padding: 20)
                 
-                // Sección CÓMO HA IDO
+                // Sección CÓMO HA IDO (Reactiva a la sobrecarga progresiva adaptativa)
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("CÓMO HA IDO")
-                        .font(.labelTag)
-                        .tracking(0.8)
-                        .foregroundStyle(Palette.textSecondary)
+                    HStack {
+                        Text("CÓMO HA IDO")
+                            .font(.labelTag)
+                            .tracking(0.8)
+                            .foregroundStyle(Palette.textSecondary)
+                        
+                        Spacer()
+                        
+                        Text("AJUSTE PRÓX. SEMANA")
+                            .font(.system(size: 10, weight: .bold))
+                            .tracking(0.6)
+                            .foregroundStyle(Palette.blush)
+                    }
                     
                     VStack(spacing: 0) {
-                        ForEach(Array(record.exerciseSummaries.enumerated()), id: \.element.id) { index, item in
+                        ForEach(Array(adjustments.enumerated()), id: \.element.id) { index, item in
                             HStack {
                                 Text(item.exerciseName)
                                     .font(.system(size: 15, weight: .medium))
@@ -48,14 +83,14 @@ struct SessionSummaryView: View {
                                 
                                 Spacer()
                                 
-                                Text(item.progressionText)
-                                    .font(.system(size: 15, weight: item.isPositive ? .semibold : .medium))
+                                Text(item.summaryBadgeText)
+                                    .font(.system(size: 14, weight: item.isPositive ? .semibold : .medium))
                                     .foregroundStyle(item.isPositive ? Palette.redText : Palette.textSecondary)
                             }
                             .padding(.vertical, 12)
                             .padding(.horizontal, 14)
                             
-                            if index < record.exerciseSummaries.count - 1 {
+                            if index < adjustments.count - 1 {
                                 MatteDivider()
                             }
                         }
@@ -63,7 +98,7 @@ struct SessionSummaryView: View {
                     .matteCard(cornerRadius: 22, padding: 0)
                 }
                 
-                // Tarjeta de consejo del Coach
+                // Tarjeta de consejo del Coach (Actualizada reactivamente según esfuerzo)
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 6) {
                         Image(systemName: "sparkles")
@@ -75,10 +110,11 @@ struct SessionSummaryView: View {
                             .foregroundStyle(Palette.blush)
                     }
                     
-                    Text(record.coachFeedback)
+                    Text(dynamicCoachFeedback)
                         .font(.bodyText)
                         .foregroundStyle(Palette.paper)
                         .lineSpacing(3)
+                        .animation(.easeInOut(duration: 0.25), value: selectedEffort)
                 }
                 .padding(18)
                 .background {
@@ -102,7 +138,9 @@ struct SessionSummaryView: View {
                             let isSelected = selectedEffort == effort
                             
                             Button {
-                                selectedEffort = effort
+                                withAnimation(.easeOut(duration: 0.2)) {
+                                    selectedEffort = effort
+                                }
                             } label: {
                                 Text(effort.rawValue)
                                     .font(.system(size: 15, weight: isSelected ? .semibold : .medium))
@@ -138,6 +176,7 @@ struct SessionSummaryView: View {
             }
             .padding(.horizontal, 20)
         }
+        .sensoryFeedback(.selection, trigger: selectedEffort)
     }
     
     private func statColumn(value: String, label: String) -> some View {
@@ -174,8 +213,8 @@ struct SessionSummaryView: View {
         AmbientBackground()
         SessionSummaryView(
             record: WorkoutSessionRecord.mockSummary,
+            workout: WorkoutPlan.mockWeekPlan.days[0],
             onFinish: { _ in }
         )
     }
 }
-

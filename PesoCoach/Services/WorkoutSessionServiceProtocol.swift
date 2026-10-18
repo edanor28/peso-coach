@@ -11,11 +11,18 @@ protocol WorkoutSessionServiceProtocol: AnyObject {
     var formattedRestRemaining: String { get }
     var recentSessionRecord: WorkoutSessionRecord? { get }
     
+    // Interrupción y recuperación de sesión
+    var hasInterruptedSession: Bool { get }
+    var interruptedWorkoutTitle: String? { get }
+    func restoreInterruptedSession() -> DailyWorkout?
+    func discardInterruptedSession()
+    
     func startSession(workout: DailyWorkout)
     func completeCurrentSet(actualKilos: Double, actualReps: Int)
     func adjustRest(by seconds: Int)
     func skipRest()
     func finishAndSaveSession(perceivedEffort: PerceivedEffort?) async throws -> WorkoutSessionRecord
+    func applySessionProgression(effort: PerceivedEffort, record: WorkoutSessionRecord, workout: DailyWorkout?) async throws
     func discardSession()
     func endSession()
 }
@@ -28,6 +35,69 @@ final class MockWorkoutSessionService: WorkoutSessionServiceProtocol {
     var recentSessionRecord: WorkoutSessionRecord?
     private var sessionTimer: Timer?
     private var restTimer: Timer?
+    
+    var hasInterruptedSession: Bool = false
+    var interruptedWorkoutTitle: String? {
+        interruptedSavedState?.workout.title
+    }
+    
+    private var interruptedSavedState: WorkoutSessionState? {
+        guard let data = UserDefaults.standard.data(forKey: "pesocoach_interrupted_workout_session") else {
+            return nil
+        }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try? decoder.decode(WorkoutSessionState.self, from: data)
+    }
+    
+    init() {
+        checkForInterruptedSession()
+    }
+    
+    func checkForInterruptedSession() {
+        if let saved = interruptedSavedState {
+            if let timestamp = saved.lastSavedTimestamp, Date().timeIntervalSince(timestamp) > 86400 {
+                discardInterruptedSession()
+            } else {
+                self.hasInterruptedSession = true
+            }
+        } else {
+            self.hasInterruptedSession = false
+        }
+    }
+    
+    func restoreInterruptedSession() -> DailyWorkout? {
+        guard let saved = interruptedSavedState else { return nil }
+        self.state = saved
+        self.hasInterruptedSession = false
+        startElapsedTimer()
+        if saved.isResting {
+            startRestCountdown()
+        }
+        return saved.workout
+    }
+    
+    func discardInterruptedSession() {
+        clearPersistedSession()
+    }
+    
+    private func persistActiveSession() {
+        guard var currentState = state else {
+            clearPersistedSession()
+            return
+        }
+        currentState.lastSavedTimestamp = Date()
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        if let data = try? encoder.encode(currentState) {
+            UserDefaults.standard.set(data, forKey: "pesocoach_interrupted_workout_session")
+        }
+    }
+    
+    private func clearPersistedSession() {
+        UserDefaults.standard.removeObject(forKey: "pesocoach_interrupted_workout_session")
+        self.hasInterruptedSession = false
+    }
     
     var isSessionActive: Bool {
         state != nil
@@ -71,6 +141,7 @@ final class MockWorkoutSessionService: WorkoutSessionServiceProtocol {
             restRemainingSeconds: 90,
             restTotalSeconds: 90
         )
+        persistActiveSession()
         
         startElapsedTimer()
     }
@@ -89,21 +160,36 @@ final class MockWorkoutSessionService: WorkoutSessionServiceProtocol {
             }
         }
         
-        // Iniciar descanso (Pantalla 8)
+        // Iniciar descanso (Pantalla 8) con la duración real del ejercicio/serie
+        let restSec = currentState.currentSet?.restSeconds ?? 90
         currentState.isResting = true
-        currentState.restRemainingSeconds = 42
-        currentState.restTotalSeconds = 90
+        currentState.restRemainingSeconds = restSec
+        currentState.restTotalSeconds = restSec
         self.state = currentState
+        persistActiveSession()
         
         startRestCountdown()
     }
     
     func adjustRest(by seconds: Int) {
         guard var currentState = state, currentState.isResting else { return }
-        let newRemaining = max(0, currentState.restRemainingSeconds + seconds)
-        currentState.restRemainingSeconds = newRemaining
-        currentState.restTotalSeconds = max(newRemaining, currentState.restTotalSeconds)
-        self.state = currentState
+        if seconds > 0 {
+            currentState.restRemainingSeconds += seconds
+            currentState.restTotalSeconds = max(currentState.restTotalSeconds, currentState.restRemainingSeconds)
+            self.state = currentState
+            persistActiveSession()
+        } else {
+            let newRemaining = currentState.restRemainingSeconds + seconds
+            if newRemaining <= 0 {
+                currentState.restRemainingSeconds = 0
+                self.state = currentState
+                skipRest()
+            } else {
+                currentState.restRemainingSeconds = newRemaining
+                self.state = currentState
+                persistActiveSession()
+            }
+        }
     }
     
     func skipRest() {
@@ -123,13 +209,86 @@ final class MockWorkoutSessionService: WorkoutSessionServiceProtocol {
         
         currentState.isResting = false
         self.state = currentState
+        persistActiveSession()
     }
     
     func finishAndSaveSession(perceivedEffort: PerceivedEffort?) async throws -> WorkoutSessionRecord {
-        let record = WorkoutSessionRecord.mockSummary
+        guard let currentState = state else {
+            let record = WorkoutSessionRecord.mockSummary
+            self.recentSessionRecord = record
+            endSession()
+            return record
+        }
+        
+        var completedSets = 0
+        var totalSets = 0
+        var completedExercises = 0
+        var summaries: [ExercisePerformanceSummary] = []
+        
+        for exercise in currentState.workout.exercises {
+            let exerciseCompletedSets = exercise.sets.filter(\.isCompleted).count
+            completedSets += exerciseCompletedSets
+            totalSets += exercise.sets.count
+            
+            let isFullyCompleted = exerciseCompletedSets == exercise.sets.count && !exercise.sets.isEmpty
+            if isFullyCompleted {
+                completedExercises += 1
+                let lastCompleted = exercise.sets.filter(\.isCompleted).last
+                let targetKilos = exercise.sets.first?.targetKilos ?? 0
+                let actualKilos = lastCompleted?.actualKilos ?? targetKilos
+                let diff = actualKilos - targetKilos
+                
+                let text: String
+                let isPositive: Bool
+                if diff > 0 {
+                    text = "+\(String(format: "%.0f", diff)) kg"
+                    isPositive = true
+                } else if diff < 0 {
+                    text = "\(String(format: "%.0f", diff)) kg"
+                    isPositive = false
+                } else {
+                    text = "Completado"
+                    isPositive = true
+                }
+                summaries.append(ExercisePerformanceSummary(exerciseName: exercise.name, progressionText: text, isPositive: isPositive))
+            } else if exerciseCompletedSets > 0 {
+                summaries.append(ExercisePerformanceSummary(exerciseName: exercise.name, progressionText: "Incompleto (\(exerciseCompletedSets)/\(exercise.sets.count) series)", isPositive: false))
+            } else {
+                summaries.append(ExercisePerformanceSummary(exerciseName: exercise.name, progressionText: "Saltado (0/\(exercise.sets.count))", isPositive: false))
+            }
+        }
+        
+        let allCompleted = completedExercises == currentState.workout.exercises.count && completedSets == totalSets
+        let feedback: String
+        if allCompleted {
+            feedback = "Excelente trabajo. La próxima semana subimos la carga progresiva en \(currentState.workout.exercises.first?.name ?? "tus ejercicios clave")."
+        } else {
+            feedback = "Sesión parcial registrada (\(completedSets) de \(totalSets) series hechas). Mantendremos la carga la próxima semana para consolidar la técnica."
+        }
+        
+        let record = WorkoutSessionRecord(
+            id: UUID().uuidString,
+            workoutId: currentState.workout.id,
+            workoutTitle: currentState.workout.title,
+            date: Date(),
+            durationSeconds: max(60, currentState.elapsedSeconds),
+            completedSetsCount: completedSets,
+            totalSetsCount: totalSets,
+            completedExercisesCount: completedExercises,
+            totalExercisesCount: currentState.workout.exercises.count,
+            exerciseSummaries: summaries,
+            coachFeedback: feedback,
+            perceivedEffort: perceivedEffort
+        )
         self.recentSessionRecord = record
         endSession()
         return record
+    }
+    
+    func applySessionProgression(effort: PerceivedEffort, record: WorkoutSessionRecord, workout: DailyWorkout?) async throws {
+        var updatedRecord = record
+        updatedRecord.perceivedEffort = effort
+        self.recentSessionRecord = updatedRecord
     }
     
     func discardSession() {
@@ -142,6 +301,7 @@ final class MockWorkoutSessionService: WorkoutSessionServiceProtocol {
         restTimer?.invalidate()
         restTimer = nil
         self.state = nil
+        clearPersistedSession()
     }
     
     private func startElapsedTimer() {
@@ -151,6 +311,9 @@ final class MockWorkoutSessionService: WorkoutSessionServiceProtocol {
                 guard let self = self, var currentState = self.state else { return }
                 currentState.elapsedSeconds += 1
                 self.state = currentState
+                if currentState.elapsedSeconds % 10 == 0 {
+                    self.persistActiveSession()
+                }
             }
         }
     }

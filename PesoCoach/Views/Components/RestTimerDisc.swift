@@ -8,7 +8,7 @@ struct RestTimerDisc: View {
     
     private var progress: Double {
         guard totalSeconds > 0 else { return 0 }
-        return Double(remainingSeconds) / Double(totalSeconds)
+        return Double(remainingSeconds) / Double(max(1, totalSeconds))
     }
     
     private var formattedTime: String {
@@ -47,7 +47,7 @@ struct RestTimerDisc: View {
                 )
                 .frame(width: 236, height: 236)
                 .rotationEffect(.degrees(-90))
-                .animation(.easeInOut(duration: 0.3), value: remainingSeconds)
+                .animation(.linear(duration: 0.2), value: remainingSeconds)
             
             // Textos centrales
             VStack(spacing: 4) {

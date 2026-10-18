@@ -6,9 +6,19 @@ import SwiftUI
 struct SetRow: View {
     let setItem: WorkoutSet
     var isCurrent: Bool
+    var isBodyweight: Bool = false
+    var metricUnit: ExerciseMetricUnit = .reps
     var onToggleCheck: () -> Void
     var onKilosChange: ((Double) -> Void)? = nil
     var onRepsChange: ((Int) -> Void)? = nil
+    
+    private var unitSuffix: String {
+        switch metricUnit {
+        case .seconds: return "s"
+        case .repsPerSide: return "/lado"
+        case .reps: return "reps"
+        }
+    }
     
     var body: some View {
         HStack(spacing: 12) {
@@ -18,25 +28,34 @@ struct SetRow: View {
                 .foregroundStyle(isCurrent ? Palette.redText : Palette.textSecondary)
                 .frame(width: 20, alignment: .leading)
             
-            // Píldora de kilos
-            HStack(spacing: 4) {
-                Text(String(format: "%.0f", setItem.actualKilos ?? setItem.targetKilos))
-                    .font(.system(size: 15, weight: .semibold))
+            // Píldora de modalidad / kilos
+            if isBodyweight {
+                Text("Corporal")
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Palette.paper)
-                Text("kg")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Palette.textSecondary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+            } else {
+                HStack(spacing: 4) {
+                    Text(String(format: "%.0f", setItem.actualKilos ?? setItem.targetKilos))
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Palette.paper)
+                    Text("kg")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Palette.textSecondary)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
             
-            // Píldora de repeticiones
+            // Píldora de repeticiones / tiempo
             HStack(spacing: 4) {
                 Text("\(setItem.actualReps ?? setItem.targetReps)")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Palette.paper)
-                Text("reps")
+                Text(unitSuffix)
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Palette.textSecondary)
             }
@@ -46,7 +65,7 @@ struct SetRow: View {
             
             Spacer()
             
-            // Check button de 40 pt
+            // Check button de 40 pt visuales con área táctil accesible mínima de 44x44 pt
             Button(action: onToggleCheck) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -66,6 +85,8 @@ struct SetRow: View {
                             .foregroundStyle(.white)
                     }
                 }
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }

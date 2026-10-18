@@ -7,13 +7,35 @@ struct ProfileView: View {
     var onSignOut: () -> Void
     
     private var user: UserProfile {
-        services.auth.currentUser ?? UserProfile.mockEduardo
+        if let current = services.auth.currentUser {
+            return current
+        }
+        let email = services.auth.currentUserEmail ?? ""
+        let defaultName = email.components(separatedBy: "@").first?.capitalized ?? "Usuario"
+        return UserProfile(
+            id: "guest",
+            email: email,
+            name: defaultName,
+            currentWeight: 70.0,
+            targetWeight: 65.0,
+            heightCm: 175,
+            age: 28,
+            primaryGoal: .fatLoss,
+            daysPerWeek: 3,
+            experienceLevel: .intermediate,
+            availableEquipment: ["Solo peso corporal"],
+            completedSessionsCount: 0,
+            memberSince: Date(),
+            hasCompletedOnboarding: true
+        )
     }
     
     @State private var isShowingDeleteAccountSheet: Bool = false
     @State private var isShowingSignOutDialog: Bool = false
     @State private var isExporting: Bool = false
     @State private var exportedItem: ExportFileItem?
+    @State private var errorMessage: String?
+    @State private var isShowingErrorAlert: Bool = false
     
     private var currentWeightValue: Double {
         services.weight.entries.last?.weightKg ?? user.currentWeight
@@ -49,7 +71,7 @@ struct ProfileView: View {
                                 .font(.sectionTitle)
                                 .foregroundStyle(Palette.paper)
                             
-                            Text("Entrenando desde sept 2024")
+                            Text("Entrenando desde \(formattedMemberSince(user.memberSince))")
                                 .font(.captionText)
                                 .foregroundStyle(Palette.textSecondary)
                         }
@@ -82,6 +104,49 @@ struct ProfileView: View {
                         profileRow(title: "Material", value: user.availableEquipment.joined(separator: ", "))
                         MatteDivider()
                         profileRow(title: "Objetivo", value: user.primaryGoal.rawValue)
+                    }
+                    .matteCard(cornerRadius: 20, padding: 14)
+                }
+                
+                // Sección: Notificaciones y Preferencias
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("PREFERENCIAS")
+                        .font(.labelTag)
+                        .tracking(0.8)
+                        .foregroundStyle(Palette.textSecondary)
+                    
+                    VStack(spacing: 0) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Recordatorio diario")
+                                    .font(.system(size: 15, weight: .medium))
+                                    .foregroundStyle(Palette.paper)
+                                Text("Aviso a las 09:00 para mantener tu rutina")
+                                    .font(.captionText)
+                                    .foregroundStyle(Palette.textSecondary)
+                            }
+                            Spacer()
+                            Toggle("", isOn: Binding(
+                                get: { services.notifications.dailyReminderEnabled },
+                                set: { newValue in
+                                    if newValue {
+                                        Task {
+                                            let granted = await services.notifications.requestAuthorization()
+                                            if granted {
+                                                services.notifications.setDailyReminderEnabled(true)
+                                            } else {
+                                                services.notifications.setDailyReminderEnabled(false)
+                                            }
+                                        }
+                                    } else {
+                                        services.notifications.setDailyReminderEnabled(false)
+                                    }
+                                }
+                            ))
+                            .labelsHidden()
+                            .tint(Palette.redHi)
+                        }
+                        .padding(.vertical, 6)
                     }
                     .matteCard(cornerRadius: 20, padding: 14)
                 }
@@ -141,6 +206,7 @@ struct ProfileView: View {
                         ) {
                             Button("Cerrar sesión", role: .destructive) {
                                 Task {
+                                    services.resetSessionState()
                                     try? await services.auth.signOut()
                                     onSignOut()
                                 }
@@ -201,8 +267,15 @@ struct ProfileView: View {
                 onConfirmDelete: {
                     isShowingDeleteAccountSheet = false
                     Task {
-                        try? await services.auth.deleteAccount()
-                        onSignOut()
+                        do {
+                            services.resetSessionState()
+                            try await services.auth.deleteAccount()
+                            onSignOut()
+                        } catch {
+                            let appError = AppError.from(error)
+                            errorMessage = appError.localizedDescription
+                            isShowingErrorAlert = true
+                        }
                     }
                 },
                 onExportData: {
@@ -213,6 +286,11 @@ struct ProfileView: View {
         }
         .sheet(item: $exportedItem) { item in
             ShareSheet(items: [item.url])
+        }
+        .alert("Aviso", isPresented: $isShowingErrorAlert) {
+            Button("Entendido", role: .cancel) {}
+        } message: {
+            Text(errorMessage ?? "Ha ocurrido un error inesperado.")
         }
     }
     
@@ -232,6 +310,9 @@ struct ProfileView: View {
             } catch {
                 await MainActor.run {
                     self.isExporting = false
+                    let appError = AppError.from(error)
+                    self.errorMessage = appError.localizedDescription
+                    self.isShowingErrorAlert = true
                 }
             }
         }
@@ -276,6 +357,13 @@ struct ProfileView: View {
             .padding(.vertical, 8)
         }
         .buttonStyle(.plain)
+    }
+    
+    private func formattedMemberSince(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "es_ES")
+        formatter.dateFormat = "MMM yyyy"
+        return formatter.string(from: date).lowercased()
     }
 }
 

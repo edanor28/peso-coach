@@ -9,6 +9,7 @@ import FirebaseFirestore
 final class FirestorePlanService: PlanServiceProtocol {
     var currentPlan: WorkoutPlan?
     var isGenerating: Bool = false
+    private var variantIndex: Int = 0
     
     private let db = Firestore.firestore()
     nonisolated(unsafe) private var planListener: ListenerRegistration?
@@ -23,20 +24,28 @@ final class FirestorePlanService: PlanServiceProtocol {
     
     // MARK: - Sincronización en tiempo real
     
-    func startObservingCurrentPlan() {
-        guard let uid = Auth.auth().currentUser?.uid else { return }
-        
+    func reset() {
         planListener?.remove()
-        // Observa el puntero al plan actual en el perfil del usuario
-        planListener = db.collection("users").document(uid).addSnapshotListener { [weak self] snapshot, error in
+        planListener = nil
+        self.currentPlan = nil
+    }
+    
+    func startObserving(userId: String) {
+        planListener?.remove()
+        planListener = db.collection("users").document(userId).addSnapshotListener { [weak self] snapshot, error in
             guard let self = self, let data = snapshot?.data(), let planId = data["currentPlanId"] as? String else {
                 return
             }
             
             Task { @MainActor in
-                await self.loadPlan(planId: planId, userId: uid)
+                await self.loadPlan(planId: planId, userId: userId)
             }
         }
+    }
+    
+    func startObservingCurrentPlan() {
+        guard let uid = Auth.auth().currentUser?.uid else { return }
+        startObserving(userId: uid)
     }
     
     private func loadPlan(planId: String, userId: String) async {
@@ -112,8 +121,8 @@ final class FirestorePlanService: PlanServiceProtocol {
         do {
             try await Task.sleep(nanoseconds: 2_400_000_000)
             
-            // Generar rutina adaptada exactamente al perfil (días y material)
-            let newPlan = WorkoutPlan.generateCustomPlan(for: profile)
+            variantIndex = (variantIndex + 1) % 3
+            let newPlan = WorkoutPlan.generateCustomPlan(for: profile, variant: variantIndex)
             
             // Persistir en Firestore
             let encoder = JSONEncoder()

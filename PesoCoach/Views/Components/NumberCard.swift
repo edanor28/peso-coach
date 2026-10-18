@@ -10,25 +10,40 @@ struct NumberCard: View {
     var onDecrement: () -> Void
     var onIncrement: () -> Void
     var onTap: () -> Void
+    var onNumberTap: (() -> Void)? = nil
     
     var body: some View {
-        Button(action: onTap) {
-            VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 12) {
+            Button(action: onTap) {
                 Text(title.uppercased())
                     .font(.system(size: 12, weight: .semibold))
                     .tracking(0.8)
                     .foregroundStyle(isSelected ? Palette.redText : Palette.textSecondary)
-                
+            }
+            .buttonStyle(.plain)
+            
+            Button(action: {
+                if let onNumberTap = onNumberTap {
+                    onNumberTap()
+                } else {
+                    onTap()
+                }
+            }) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(formattedValue)
                         .font(.system(size: 34, weight: .bold, design: .default))
                         .foregroundStyle(Palette.paper)
                         .tracking(-1.5)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                     
                     Text(unit)
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(Palette.textSecondary)
                 }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
                 
                 HStack(spacing: 8) {
                     Button(action: {
@@ -82,8 +97,10 @@ struct NumberCard: View {
                     shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1)
                 }
             }
-        }
-        .buttonStyle(.plain)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                onTap()
+            }
     }
 }
 

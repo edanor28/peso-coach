@@ -58,5 +58,5 @@ El proyecto de Firebase `peso-coach` ya existe, con Auth (correo y anónimo) y F
 
 - [x] `AuthView` (pantalla 9), onboarding pasos 2 y 3 (10, 11) y hoja "Registrar peso" (12): diseñadas en Figma.
 - [x] Diseños de las pantallas 13 (resumen de sesión), 14 (día de descanso), 15 (error del plan), 16 (dejar la sesión) y 17 (eliminar cuenta) disponibles en `docs/design/`.
-- [ ] Estados vacíos, recuperación de contraseña y permisos/notificaciones.
+- [x] Estados vacíos, recuperación de contraseña y permisos/notificaciones.
 - [ ] Modo claro (fuera del PMV).

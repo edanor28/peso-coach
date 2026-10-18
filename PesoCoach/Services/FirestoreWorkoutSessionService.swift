@@ -16,6 +16,90 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
     private var restTimer: Timer?
     private let db = Firestore.firestore()
     
+    var hasInterruptedSession: Bool = false
+    var interruptedWorkoutTitle: String? {
+        interruptedSavedState?.workout.title
+    }
+    
+    private var interruptedSavedState: WorkoutSessionState? {
+        guard let data = UserDefaults.standard.data(forKey: "pesocoach_interrupted_workout_session") else {
+            return nil
+        }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try? decoder.decode(WorkoutSessionState.self, from: data)
+    }
+    
+    init() {
+        checkForInterruptedSession()
+    }
+    
+    func checkForInterruptedSession() {
+        if let saved = interruptedSavedState {
+            if let timestamp = saved.lastSavedTimestamp, Date().timeIntervalSince(timestamp) > 86400 {
+                discardInterruptedSession()
+            } else {
+                self.hasInterruptedSession = true
+            }
+        } else {
+            self.hasInterruptedSession = false
+        }
+    }
+    
+    func restoreInterruptedSession() -> DailyWorkout? {
+        guard let saved = interruptedSavedState else { return nil }
+        self.state = saved
+        self.hasInterruptedSession = false
+        startElapsedTimer()
+        if saved.isResting {
+            startRestCountdown()
+        }
+        return saved.workout
+    }
+    
+    func discardInterruptedSession() {
+        clearPersistedSession()
+    }
+    
+    private func persistActiveSession() {
+        guard var currentState = state else {
+            clearPersistedSession()
+            return
+        }
+        currentState.lastSavedTimestamp = Date()
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        if let data = try? encoder.encode(currentState) {
+            UserDefaults.standard.set(data, forKey: "pesocoach_interrupted_workout_session")
+        }
+        
+        if let uid = Auth.auth().currentUser?.uid {
+            let stateDict: [String: Any] = [
+                "workoutId": currentState.workout.id,
+                "workoutTitle": currentState.workout.title,
+                "currentExerciseIndex": currentState.currentExerciseIndex,
+                "currentSetIndex": currentState.currentSetIndex,
+                "elapsedSeconds": currentState.elapsedSeconds,
+                "isResting": currentState.isResting,
+                "lastSaved": FieldValue.serverTimestamp()
+            ]
+            Task {
+                try? await db.collection("users").document(uid).setData(["activeSession": stateDict], merge: true)
+            }
+        }
+    }
+    
+    private func clearPersistedSession() {
+        UserDefaults.standard.removeObject(forKey: "pesocoach_interrupted_workout_session")
+        self.hasInterruptedSession = false
+        
+        if let uid = Auth.auth().currentUser?.uid {
+            Task {
+                try? await db.collection("users").document(uid).updateData(["activeSession": FieldValue.delete()])
+            }
+        }
+    }
+    
     var isSessionActive: Bool {
         state != nil
     }
@@ -49,15 +133,20 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
             }
         }
         
+        let initialRest = (initialExIndex < workout.exercises.count && initialSetIndex < workout.exercises[initialExIndex].sets.count)
+            ? workout.exercises[initialExIndex].sets[initialSetIndex].restSeconds
+            : 90
+        
         self.state = WorkoutSessionState(
             workout: workout,
             currentExerciseIndex: initialExIndex,
             currentSetIndex: initialSetIndex,
             elapsedSeconds: 0,
             isResting: false,
-            restRemainingSeconds: 90,
-            restTotalSeconds: 90
+            restRemainingSeconds: initialRest,
+            restTotalSeconds: initialRest
         )
+        persistActiveSession()
         
         startElapsedTimer()
     }
@@ -65,30 +154,38 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
     func completeCurrentSet(actualKilos: Double, actualReps: Int) {
         guard var currentState = state else { return }
         
+        var targetRest = 90
         if currentState.currentExerciseIndex < currentState.workout.exercises.count {
             var exercise = currentState.workout.exercises[currentState.currentExerciseIndex]
             if currentState.currentSetIndex < exercise.sets.count {
                 exercise.sets[currentState.currentSetIndex].isCompleted = true
                 exercise.sets[currentState.currentSetIndex].actualKilos = actualKilos
                 exercise.sets[currentState.currentSetIndex].actualReps = actualReps
+                targetRest = exercise.sets[currentState.currentSetIndex].restSeconds
                 currentState.workout.exercises[currentState.currentExerciseIndex] = exercise
             }
         }
         
         currentState.isResting = true
-        currentState.restRemainingSeconds = 90
-        currentState.restTotalSeconds = 90
+        currentState.restRemainingSeconds = targetRest
+        currentState.restTotalSeconds = targetRest
         self.state = currentState
+        persistActiveSession()
         
         startRestCountdown()
     }
     
     func adjustRest(by seconds: Int) {
         guard var currentState = state, currentState.isResting else { return }
-        let newRemaining = max(0, currentState.restRemainingSeconds + seconds)
-        currentState.restRemainingSeconds = newRemaining
-        currentState.restTotalSeconds = max(newRemaining, currentState.restTotalSeconds)
-        self.state = currentState
+        let newRemaining = currentState.restRemainingSeconds + seconds
+        if newRemaining <= 0 {
+            skipRest()
+        } else {
+            currentState.restRemainingSeconds = newRemaining
+            currentState.restTotalSeconds = max(newRemaining, currentState.restTotalSeconds)
+            self.state = currentState
+            persistActiveSession()
+        }
     }
     
     func skipRest() {
@@ -107,6 +204,7 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
         
         currentState.isResting = false
         self.state = currentState
+        persistActiveSession()
     }
     
     func finishAndSaveSession(perceivedEffort: PerceivedEffort?) async throws -> WorkoutSessionRecord {
@@ -118,7 +216,7 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
             )
         }
         
-        // 1. Calcular estadísticas y resúmenes de rendimiento
+        // 1. Calcular estadísticas y resúmenes de rendimiento (BUG-16)
         var completedSets = 0
         var totalSets = 0
         var completedExercises = 0
@@ -126,16 +224,15 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
         
         for exercise in currentState.workout.exercises {
             let exerciseCompletedSets = exercise.sets.filter(\.isCompleted).count
+            let exerciseTotalSets = max(1, exercise.sets.count)
             completedSets += exerciseCompletedSets
             totalSets += exercise.sets.count
             
-            if exerciseCompletedSets > 0 {
+            if exerciseCompletedSets == exerciseTotalSets {
                 completedExercises += 1
                 
-                // Comparar última serie con la meta inicial
-                let lastCompleted = exercise.sets.filter(\.isCompleted).last
                 let targetKilos = exercise.sets.first?.targetKilos ?? 0
-                let actualKilos = lastCompleted?.actualKilos ?? targetKilos
+                let actualKilos = exercise.sets.last?.actualKilos ?? targetKilos
                 let diff = actualKilos - targetKilos
                 
                 let text: String
@@ -147,8 +244,8 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
                     text = "\(String(format: "%.0f", diff)) kg"
                     isPositive = false
                 } else {
-                    text = "Igual"
-                    isPositive = false
+                    text = "Completado"
+                    isPositive = true
                 }
                 
                 summaries.append(
@@ -158,16 +255,34 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
                         isPositive: isPositive
                     )
                 )
+            } else if exerciseCompletedSets > 0 {
+                summaries.append(
+                    ExercisePerformanceSummary(
+                        exerciseName: exercise.name,
+                        progressionText: "Incompleto (\(exerciseCompletedSets)/\(exerciseTotalSets) series)",
+                        isPositive: false
+                    )
+                )
+            } else {
+                summaries.append(
+                    ExercisePerformanceSummary(
+                        exerciseName: exercise.name,
+                        progressionText: "Saltado (0/\(exerciseTotalSets))",
+                        isPositive: false
+                    )
+                )
             }
         }
         
-        if summaries.isEmpty {
-            summaries = [
-                ExercisePerformanceSummary(exerciseName: currentState.workout.title, progressionText: "Hecho", isPositive: true)
-            ]
+        let feedback: String
+        let totalExercises = currentState.workout.exercises.count
+        if completedSets == 0 {
+            feedback = "Sesión finalizada sin series completadas. Descansa y vuelve con fuerza para la próxima."
+        } else if completedExercises < totalExercises {
+            feedback = "Completaste \(completedSets) de \(totalSets) series. Ajustaremos el volumen en la próxima sesión para que puedas completarla al 100%."
+        } else {
+            feedback = "Excelente sesión. Has completado todas las series con buen control técnico. Mantén este ritmo."
         }
-        
-        let feedback = "Buen control hoy. La próxima semana subimos medio paso en \(currentState.workout.exercises.first?.name ?? "sentadilla")."
         
         let record = WorkoutSessionRecord(
             id: UUID().uuidString,
@@ -197,24 +312,53 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
                     .setData(dict)
             }
             
-            // 3. Actualizar el estado del día en el plan actual de Firestore a "Hecho"
-            let planDocRef = db.collection("users").document(uid).collection("plans").document("current")
-            let planDoc = try? await planDocRef.getDocument()
-            if let planData = planDoc?.data() {
-                let decoder = JSONDecoder()
-                decoder.dateDecodingStrategy = .iso8601
-                if let jsonData = try? JSONSerialization.data(withJSONObject: planData),
-                   var plan = try? decoder.decode(WorkoutPlan.self, from: jsonData) {
-                    for i in 0..<plan.days.count {
-                        if plan.days[i].id == currentState.workout.id {
-                            plan.days[i].status = .done
+            // 3. Incrementar el contador de sesiones completadas del usuario (BUG-17)
+            try? await db.collection("users").document(uid).setData([
+                "completedSessionsCount": FieldValue.increment(Int64(1))
+            ], merge: true)
+            
+            // 4. Actualizar el estado del día y de sus ejercicios en el plan dinámico de Firestore
+            var targetPlanId: String? = nil
+            let userDoc = try? await db.collection("users").document(uid).getDocument()
+            if let currentPlanId = userDoc?.data()?["currentPlanId"] as? String, !currentPlanId.isEmpty {
+                targetPlanId = currentPlanId
+            }
+            
+            // Fallback si no está registrado currentPlanId en el perfil
+            if targetPlanId == nil {
+                let plansSnapshot = try? await db.collection("users").document(uid).collection("plans").limit(to: 1).getDocuments()
+                targetPlanId = plansSnapshot?.documents.first?.documentID
+            }
+            
+            if let planId = targetPlanId {
+                let planDocRef = db.collection("users").document(uid).collection("plans").document(planId)
+                let planDoc = try? await planDocRef.getDocument()
+                if let planData = planDoc?.data() {
+                    let decoder = JSONDecoder()
+                    decoder.dateDecodingStrategy = .iso8601
+                    if let jsonData = try? JSONSerialization.data(withJSONObject: planData),
+                       var plan = try? decoder.decode(WorkoutPlan.self, from: jsonData) {
+                        for i in 0..<plan.days.count {
+                            if plan.days[i].id == currentState.workout.id {
+                                if completedExercises == totalExercises && totalExercises > 0 {
+                                    plan.days[i].status = .done
+                                }
+                                // Marcar ejercicios completados
+                                for eIndex in 0..<plan.days[i].exercises.count {
+                                    let exName = plan.days[i].exercises[eIndex].name
+                                    if let summary = summaries.first(where: { $0.exerciseName == exName }),
+                                       summary.progressionText != "Saltado" && !summary.progressionText.contains("Incompleto") {
+                                        plan.days[i].exercises[eIndex].isCompleted = true
+                                    }
+                                }
+                            }
                         }
-                    }
-                    let planEncoder = JSONEncoder()
-                    planEncoder.dateEncodingStrategy = .iso8601
-                    if let updatedData = try? planEncoder.encode(plan),
-                       let updatedDict = try? JSONSerialization.jsonObject(with: updatedData) as? [String: Any] {
-                        try? await planDocRef.setData(updatedDict, merge: true)
+                        let planEncoder = JSONEncoder()
+                        planEncoder.dateEncodingStrategy = .iso8601
+                        if let updatedData = try? planEncoder.encode(plan),
+                           let updatedDict = try? JSONSerialization.jsonObject(with: updatedData) as? [String: Any] {
+                            try? await planDocRef.setData(updatedDict, merge: true)
+                        }
                     }
                 }
             }
@@ -223,6 +367,60 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
         self.recentSessionRecord = record
         endSession()
         return record
+    }
+    
+    /// Aplica las sobrecargas progresivas calculadas al plan del usuario y actualiza el esfuerzo en Firestore (Propuesta Subagente 3).
+    func applySessionProgression(effort: PerceivedEffort, record: WorkoutSessionRecord, workout: DailyWorkout?) async throws {
+        var updatedRecord = record
+        updatedRecord.perceivedEffort = effort
+        self.recentSessionRecord = updatedRecord
+        
+        guard let uid = Auth.auth().currentUser?.uid else { return }
+        
+        // 1. Guardar el esfuerzo percibido en la sesión en Firestore
+        try? await db.collection("users")
+            .document(uid)
+            .collection("sessions")
+            .document(record.id)
+            .setData(["perceivedEffort": effort.rawValue], merge: true)
+        
+        // 2. Localizar el plan activo del usuario
+        var targetPlanId: String? = nil
+        let userDoc = try? await db.collection("users").document(uid).getDocument()
+        if let currentPlanId = userDoc?.data()?["currentPlanId"] as? String, !currentPlanId.isEmpty {
+            targetPlanId = currentPlanId
+        }
+        if targetPlanId == nil {
+            let plansSnapshot = try? await db.collection("users").document(uid).collection("plans").limit(to: 1).getDocuments()
+            targetPlanId = plansSnapshot?.documents.first?.documentID
+        }
+        
+        guard let planId = targetPlanId else { return }
+        let planDocRef = db.collection("users").document(uid).collection("plans").document(planId)
+        let planDoc = try? await planDocRef.getDocument()
+        guard let planData = planDoc?.data() else { return }
+        
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        guard let jsonData = try? JSONSerialization.data(withJSONObject: planData),
+              let plan = try? decoder.decode(WorkoutPlan.self, from: jsonData) else { return }
+        
+        let targetWorkout = workout
+            ?? plan.days.first { $0.id == record.workoutId }
+            ?? plan.todaysWorkout
+            ?? plan.days.first
+        
+        guard let resolved = targetWorkout else { return }
+        
+        let adjustments = AdaptiveProgressionEngine.calculateAdjustments(workout: resolved, effort: effort)
+        let progressivePlan = AdaptiveProgressionEngine.applyProgressions(to: plan, workoutId: record.workoutId, adjustments: adjustments)
+        
+        let planEncoder = JSONEncoder()
+        planEncoder.dateEncodingStrategy = .iso8601
+        if let updatedData = try? planEncoder.encode(progressivePlan),
+           let updatedDict = try? JSONSerialization.jsonObject(with: updatedData) as? [String: Any] {
+            try? await planDocRef.setData(updatedDict, merge: true)
+        }
     }
     
     func discardSession() {
@@ -235,6 +433,7 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
         restTimer?.invalidate()
         restTimer = nil
         self.state = nil
+        clearPersistedSession()
     }
     
     private func startElapsedTimer() {
@@ -244,6 +443,9 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
                 guard let self = self, var currentState = self.state else { return }
                 currentState.elapsedSeconds += 1
                 self.state = currentState
+                if currentState.elapsedSeconds % 10 == 0 {
+                    self.persistActiveSession()
+                }
             }
         }
     }

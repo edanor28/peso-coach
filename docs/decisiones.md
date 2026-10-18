@@ -19,3 +19,19 @@ Registro de decisiones arquitectónicas y técnicas según `CONVENCIONES.md` y r
 - **Alternativas descartadas:** Máquina virtual macOS Sequoia local en Windows (VirtualBox/VMware/KVM).
 - **Por qué:** Elimina la necesidad de configurar y mantener una VM pesada en Windows, evita dudas legales de licencia de macOS en hardware no-Apple y permite un entorno limpio con Xcode oficial. Se ejecuta bajo demanda para no agotar la cuota de minutos de macOS en repositorio privado.
 
+### DEC-004: Autenticación por Correo/Contraseña en PMV y Exclusión de Sign in with Apple en Cuentas Gratuitas
+- **Qué:** Establecer Correo y Contraseña como método garantizado y exclusivo en el PMV para instalaciones mediante AltStore / SideStore.
+- **Alternativas descartadas:** Forzar "Sign in with Apple" en perfiles de aprovisionamiento gratuitos personales.
+- **Por qué:** La capability `com.apple.developer.applesignin` es una capacidad restringida que Apple reserva a miembros suscritos del Apple Developer Program (99 $/año). En perfiles personales gratuitos (los usados por AltStore/SideStore con duración de 7 días), Apple deniega este entitlement en la generación del perfil de aprovisionamiento, provocando fallos de firma en Xcode/AltServer o errores de autorización `ASAuthorizationError` en ejecución.
+
+### DEC-005: Despliegue de Cloud Functions en Plan Blaze y Gestión de Secretos con Secret Manager
+- **Qué:** Despliegue de la Cloud Function de 2ª generación `generateWorkoutPlan` en región `europe-west1` con Node 20 y secreto `GEMINI_API_KEY` gestionado mediante Firebase Secret Manager (`firebase functions:secrets:set GEMINI_API_KEY`).
+- **Alternativas descartadas:** Incrustar la API key en el bundle de la app iOS o usar el plan gratuito Spark (incompatible con Functions de 2ª generación y llamadas salientes a la API de Gemini).
+- **Por qué:** Cumple la regla innegociable de seguridad de `GEMINI.md`. El plan Blaze es requisito de Google Cloud para Cloud Functions / Cloud Run y acceso a red externa, manteniendo coste cero durante el desarrollo al amparo de la cuota gratuita mensual (2M invocaciones/mes).
+
+### DEC-006: Recuperación de Sesión Activa, Estados Vacíos y Notificaciones Locales
+- **Qué:** Persistencia reactiva del estado de sesión en curso (`UserDefaults` y Firestore), empty states informativos en `ProgressView` para < 2 registros, soporte de reseteo de contraseña en `AuthView` y servicio desacoplado `NotificationService` con `UNUserNotificationCenter`.
+- **Alternativas descartadas:** Dejar que las sesiones interrumpidas se pierdan silenciosamente o requieran llamadas a backend obligatorio en cada segundo; usar bibliotecas de terceros para notificaciones.
+- **Por qué:** Permite recuperar el entrenamiento tras cierre accidental o suspensión de la app, mejora la experiencia del usuario nuevo sin registros con explicaciones motivacionales y ofrece recordatorios locales y alerta de fin de descanso en segundo plano sin dependencias externas.
+
+

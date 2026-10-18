@@ -84,10 +84,18 @@ struct OnboardingContainerView: View {
         let currentUserId = services.auth.currentUser?.id ?? "user_\(UUID().uuidString.prefix(8))"
         let currentUserEmail = services.auth.currentUser?.email ?? "usuario@pesocoach.app"
         
+        let defaultName: String = {
+            if let existingName = services.auth.currentUser?.name, !existingName.isEmpty {
+                return existingName
+            }
+            let emailPrefix = currentUserEmail.components(separatedBy: "@").first ?? "Usuario"
+            return emailPrefix.prefix(1).uppercased() + emailPrefix.dropFirst()
+        }()
+        
         let profile = UserProfile(
             id: currentUserId,
             email: currentUserEmail,
-            name: services.auth.currentUser?.name ?? "Eduardo",
+            name: defaultName,
             currentWeight: currentWeight,
             targetWeight: targetWeight,
             heightCm: heightCm,
@@ -97,7 +105,8 @@ struct OnboardingContainerView: View {
             experienceLevel: experienceLevel,
             availableEquipment: selectedEquipment,
             completedSessionsCount: 0,
-            memberSince: Date()
+            memberSince: Date(),
+            hasCompletedOnboarding: true
         )
         
         Task {

@@ -112,11 +112,14 @@ struct ProgressView: View {
                             .font(.weightHero)
                             .foregroundStyle(Palette.paper)
                             .tracking(-3.5)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
                         
                         Text("kg")
                             .font(.statNumber(size: 28))
                             .foregroundStyle(Palette.textSecondary)
                     }
+                    .lineLimit(1)
                     
                     Chip(
                         text: variationChipText,
@@ -129,21 +132,79 @@ struct ProgressView: View {
                 }
                 
                 // Tarjeta de cristal con gráfica y selector de rango
-                VStack(alignment: .trailing, spacing: 14) {
+                VStack(alignment: .leading, spacing: 14) {
                     HStack {
                         Text("EVOLUCIÓN")
                             .font(.labelTag)
                             .tracking(0.8)
                             .foregroundStyle(Palette.textSecondary)
                         Spacer()
-                        RangeSegmented(selectedRange: $selectedRange)
+                        if entries.count >= 2 {
+                            RangeSegmented(selectedRange: $selectedRange)
+                        }
                     }
                     
-                    WeightChart(
-                        entries: filteredEntries,
-                        targetWeight: targetWeight,
-                        dateRange: currentRangeDomain
-                    )
+                    if entries.count < 2 {
+                        VStack(spacing: 16) {
+                            ZStack {
+                                Circle()
+                                    .fill(Palette.burgundy.opacity(0.35))
+                                    .frame(width: 54, height: 54)
+                                    .overlay {
+                                        Circle()
+                                            .strokeBorder(Palette.red.opacity(0.35), lineWidth: 1.5)
+                                    }
+                                
+                                Image(systemName: "chart.xyaxis.line")
+                                    .font(.system(size: 24, weight: .semibold))
+                                    .foregroundStyle(Palette.blush)
+                            }
+                            .padding(.top, 6)
+                            
+                            VStack(spacing: 6) {
+                                Text(entries.isEmpty ? "Comienza tu registro" : "Tendencia en preparación")
+                                    .font(.system(size: 17, weight: .bold))
+                                    .foregroundStyle(Palette.paper)
+                                
+                                Text("Registra tu peso al menos dos veces para ver la tendencia de tu progreso.")
+                                    .font(.bodyText)
+                                    .foregroundStyle(Palette.textSecondary)
+                                    .multilineTextAlignment(.center)
+                                    .lineSpacing(3)
+                                    .padding(.horizontal, 10)
+                            }
+                            
+                            Button {
+                                isShowingRegisterSheet = true
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "plus")
+                                        .font(.system(size: 13, weight: .bold))
+                                    Text(entries.isEmpty ? "Registrar primer peso" : "Registrar nuevo peso")
+                                        .font(.system(size: 14, weight: .semibold))
+                                }
+                                .foregroundStyle(Palette.paper)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 10)
+                                .background(Palette.burgundy.opacity(0.55), in: Capsule())
+                                .overlay {
+                                    Capsule()
+                                        .strokeBorder(Palette.red.opacity(0.4), lineWidth: 1)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            .padding(.bottom, 6)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                    } else {
+                        WeightChart(
+                            entries: filteredEntries,
+                            targetWeight: targetWeight,
+                            dateRange: currentRangeDomain
+                        )
+                        .id(selectedRange)
+                    }
                 }
                 .glassCard(cornerRadius: 28, padding: 20)
                 
@@ -172,16 +233,37 @@ struct ProgressView: View {
                             .foregroundStyle(Palette.redText)
                     }
                     
-                    VStack(spacing: 0) {
-                        ForEach(Array(entries.reversed().prefix(5).enumerated()), id: \.element.id) { index, entry in
-                            weightHistoryRow(entry, index: index)
+                    if entries.isEmpty {
+                        VStack(spacing: 10) {
+                            Image(systemName: "scalemass")
+                                .font(.system(size: 26))
+                                .foregroundStyle(Palette.textSecondary)
+                                .padding(.top, 4)
                             
-                            if index < min(entries.count, 5) - 1 {
-                                MatteDivider()
+                            Text("No hay registros todavía")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(Palette.paper)
+                            
+                            Text("Tus mediciones diarias aparecerán aquí conforme las anotes.")
+                                .font(.captionText)
+                                .foregroundStyle(Palette.textSecondary)
+                                .multilineTextAlignment(.center)
+                                .padding(.bottom, 4)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .matteCard(cornerRadius: 22, padding: 20)
+                    } else {
+                        VStack(spacing: 0) {
+                            ForEach(Array(entries.reversed().prefix(5).enumerated()), id: \.element.id) { index, entry in
+                                weightHistoryRow(entry, index: index)
+                                
+                                if index < min(entries.count, 5) - 1 {
+                                    MatteDivider()
+                                }
                             }
                         }
+                        .matteCard(cornerRadius: 22, padding: 14)
                     }
-                    .matteCard(cornerRadius: 22, padding: 14)
                 }
                 
                 // Espaciador inferior mínimo para scroll limpio
@@ -233,10 +315,13 @@ struct ProgressView: View {
                 Text(String(format: "%.1f kg", entry.weightKg).replacingOccurrences(of: ".", with: ","))
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(Palette.paper)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 
                 Text(diffWithNext(index: index))
                     .font(.captionText)
                     .foregroundStyle(Palette.redText)
+                    .lineLimit(1)
             }
         }
         .padding(.vertical, 8)
@@ -245,7 +330,7 @@ struct ProgressView: View {
     private func diffWithNext(index: Int) -> String {
         let reversedList = Array(entries.reversed())
         guard index + 1 < reversedList.count else {
-            return "—"
+            return reversedList.count == 1 ? "Primer registro" : "—"
         }
         let current = reversedList[index].weightKg
         let previous = reversedList[index + 1].weightKg

@@ -9,6 +9,8 @@ protocol PlanServiceProtocol: AnyObject {
     
     func fetchPlan() async throws -> WorkoutPlan
     func regeneratePlan(profile: UserProfile) async throws -> WorkoutPlan
+    func reset()
+    func startObserving(userId: String)
 }
 
 /// Implementación Mock de PlanService para el Hito 0 (sin Gemini ni Firestore).
@@ -17,6 +19,7 @@ protocol PlanServiceProtocol: AnyObject {
 final class MockPlanService: PlanServiceProtocol {
     var currentPlan: WorkoutPlan?
     var isGenerating: Bool = false
+    private var variantIndex: Int = 0
     
     init() {
         self.currentPlan = WorkoutPlan.mockWeekPlan
@@ -36,8 +39,17 @@ final class MockPlanService: PlanServiceProtocol {
         defer { self.isGenerating = false }
         // Simulación de retardo de la IA creando el plan
         try await Task.sleep(nanoseconds: 2_500_000_000)
-        let plan = WorkoutPlan.generateCustomPlan(for: profile)
+        variantIndex = (variantIndex + 1) % 3
+        let plan = WorkoutPlan.generateCustomPlan(for: profile, variant: variantIndex)
         self.currentPlan = plan
         return plan
+    }
+    
+    func reset() {
+        self.currentPlan = nil
+    }
+    
+    func startObserving(userId: String) {
+        // En mock no observa Firestore
     }
 }

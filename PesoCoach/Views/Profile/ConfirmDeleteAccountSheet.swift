@@ -15,27 +15,28 @@ struct ConfirmDeleteAccountSheet: View {
     }
     
     var body: some View {
-        VStack(spacing: 20) {
-            // Asa superior de arrastre
-            Capsule()
-                .fill(Color.white.opacity(0.20))
-                .frame(width: 38, height: 5)
-                .padding(.top, 14)
-            
-            Spacer().frame(height: 6)
-            
-            // Titular serif
-            SerifHeadline(text: "Eliminar *tu cuenta*", size: 36)
-            
-            // Texto explicativo de consecuencias
-            Text("Se borrarán de forma inmediata tu perfil, planes semanales, sesiones registradas e historial de peso. Esta acción es definitiva y no se puede deshacer.")
-                .font(.bodyText)
-                .foregroundStyle(Palette.textSecondary)
-                .multilineTextAlignment(.center)
-                .lineSpacing(3)
-                .lineLimit(nil)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 14)
+        ScrollView {
+            VStack(spacing: 20) {
+                // Asa superior de arrastre
+                Capsule()
+                    .fill(Color.white.opacity(0.20))
+                    .frame(width: 38, height: 5)
+                    .padding(.top, 14)
+                
+                Spacer().frame(height: 6)
+                
+                // Titular serif
+                SerifHeadline(text: "Eliminar *tu cuenta*", size: 36)
+                
+                // Texto explicativo de consecuencias
+                Text("Se borrarán de forma inmediata tu perfil, planes semanales, sesiones registradas e historial de peso. Esta acción es definitiva y no se puede deshacer.")
+                    .font(.bodyText)
+                    .foregroundStyle(Palette.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(3)
+                    .lineLimit(nil)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 14)
                 
                 // Campo de texto de confirmación
                 VStack(alignment: .leading, spacing: 8) {
@@ -63,19 +64,17 @@ struct ConfirmDeleteAccountSheet: View {
                 .padding(.horizontal, 4)
                 .padding(.top, 6)
                 
-                Spacer()
-                
                 // Acciones
                 VStack(spacing: 12) {
-                    // 1. Mejor no, conservar mi cuenta
+                    // 1. Mejor no, conservar mi cuenta (Secondary button neutral)
                     Button {
                         onCancel()
                     } label: {
                         Text("Mejor no, conservar mi cuenta")
                     }
-                    .buttonStyle(.primaryButton)
+                    .buttonStyle(.secondaryButton)
                     
-                    // 2. Eliminar definitivamente (Contorno destructivo)
+                    // 2. Eliminar definitivamente (Contorno destructivo reactivo)
                     Button {
                         if isConfirmed {
                             onConfirmDelete()
@@ -84,8 +83,14 @@ struct ConfirmDeleteAccountSheet: View {
                         Text("Eliminar definitivamente")
                     }
                     .buttonStyle(.destructiveButton)
-                    .opacity(isConfirmed ? 1.0 : 0.40)
+                    .background {
+                        if isConfirmed {
+                            Capsule().fill(Palette.burgundy.opacity(0.40))
+                        }
+                    }
+                    .opacity(isConfirmed ? 1.0 : 0.35)
                     .disabled(!isConfirmed)
+                    .animation(.easeInOut(duration: 0.2), value: isConfirmed)
                     
                     // 3. Exportar mis datos primero (Derecho de portabilidad RGPD)
                     Button {
@@ -94,20 +99,24 @@ struct ConfirmDeleteAccountSheet: View {
                         Text("Exportar mis datos primero")
                             .font(.system(size: 15, weight: .medium))
                             .foregroundStyle(Palette.blush)
-                            .padding(.vertical, 6)
+                            .padding(.vertical, 8)
+                            .frame(minHeight: 44)
                     }
                     .buttonStyle(.plain)
                 }
-                .padding(.bottom, 20)
+                .padding(.top, 10)
+                .padding(.bottom, 24)
+            }
+            .padding(.horizontal, 20)
         }
-        .padding(.horizontal, 20)
+        .scrollDismissesKeyboard(.interactively)
         .background {
             AmbientBackground(
                 topSpotOffset: CGSize(width: -60, height: -140),
                 bottomSpotOffset: CGSize(width: 60, height: 140)
             )
         }
-        .presentationDetents([.fraction(0.68), .large])
+        .presentationDetents([.fraction(0.85), .large])
         .presentationDragIndicator(.hidden)
     }
 }
