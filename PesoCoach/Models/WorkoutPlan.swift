@@ -719,8 +719,8 @@ extension WorkoutPlan {
                 targetReps: reps,
                 actualKilos: kilos > 0 ? kilos : nil,
                 actualReps: reps,
-                restSeconds: rest,
-                isCompleted: false
+                isCompleted: false,
+                restSeconds: rest
             )
         }
     }

@@ -56,6 +56,9 @@ El proyecto de Firebase `peso-coach` ya existe, con Auth (correo y anónimo) y F
 - [x] **Metrónomo Háptico de Ritmo (Tempo 3-1-1):** `TempoMetronome` con cadencia sensorial física y modo isométrico con cuenta regresiva.
 - [x] **Sobrecarga Progresiva Adaptativa:** `AdaptiveProgressionEngine` con cálculo de deltas por RPE/RIR (*Fácil*, *Justo*, *Duro*) y actualización reactiva en Firestore.
 - [x] **Casos borde y estabilización:** Recuperación de contraseña (`AuthView`), estados vacíos (`ProgressView`), recuperación de sesión interrumpida (`WorkoutSessionState`), notificaciones locales (`NotificationService`), áreas táctiles $\ge 44\times 44\text{ pt}$ y `AppError` tipado.
+- [x] **Ajuste rápido en vivo de series (`QuickSetEditSheet`):** edición de kilos y reps en tiempo real al tocar las píldoras en `SetRow` durante la sesión activa.
+- [x] **Línea de tendencia de peso (EMA):** filtro dinámico en `WeightChart` y micro-chip `[Tendencia]` en `ProgressView` para aislar la retención de agua.
+- [x] **Calibración fisiológica y seguridad en Onboarding:** diferenciación de ritmos para pérdida ($0,5\text{ kg/sem}$), ganancia ($0,25\text{ kg/sem}$) y recomposición, con alerta de seguridad OMS si el IMC objetivo $< 18,5$.
 - [ ] Verificar el cristal en el dispositivo real contra el Figma y ajustar blur y opacidades de las manchas.
 - [ ] Pruebas finales de estabilidad y rendimiento en el dispositivo físico (coste del blur del fondo y de los materiales).
 

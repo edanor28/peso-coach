@@ -74,6 +74,7 @@
 		1000000000000000000000D3 /* AdaptiveProgression.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000D2 /* AdaptiveProgression.swift */; };
 		1000000000000000000000D5 /* ExerciseGuideSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000D4 /* ExerciseGuideSheet.swift */; };
 		1000000000000000000000D7 /* TempoMetronome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000D6 /* TempoMetronome.swift */; };
+		1000000000000000000000D9 /* QuickSetEditSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000D8 /* QuickSetEditSheet.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -144,6 +145,7 @@
 		1000000000000000000000D2 /* AdaptiveProgression.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveProgression.swift; sourceTree = "<group>"; };
 		1000000000000000000000D4 /* ExerciseGuideSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseGuideSheet.swift; sourceTree = "<group>"; };
 		1000000000000000000000D6 /* TempoMetronome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TempoMetronome.swift; sourceTree = "<group>"; };
+		1000000000000000000000D8 /* QuickSetEditSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSetEditSheet.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -280,6 +282,7 @@
 				1000000000000000000000C8 /* SessionSummaryView.swift */,
 				1000000000000000000000D4 /* ExerciseGuideSheet.swift */,
 				1000000000000000000000D6 /* TempoMetronome.swift */,
+				1000000000000000000000D8 /* QuickSetEditSheet.swift */,
 			);
 			path = Session;
 			sourceTree = "<group>";
@@ -532,6 +535,7 @@
 				1000000000000000000000D3 /* AdaptiveProgression.swift in Sources */,
 				1000000000000000000000D5 /* ExerciseGuideSheet.swift in Sources */,
 				1000000000000000000000D7 /* TempoMetronome.swift in Sources */,
+				1000000000000000000000D9 /* QuickSetEditSheet.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

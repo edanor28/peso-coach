@@ -6,7 +6,7 @@ import Observation
 protocol AuthServiceProtocol: AnyObject {
     var currentUser: UserProfile? { get set }
     var isAuthenticated: Bool { get }
-    var hasCompletedOnboarding: Bool { get }
+    var hasCompletedOnboarding: Bool { get set }
     var currentUserEmail: String? { get }
     
     func signIn(email: String, password: String) async throws

@@ -13,17 +13,58 @@ struct OnboardingStep2View: View {
     var onContinue: () -> Void
     var onBack: () -> Void
     
+    private var targetBMI: Double {
+        let heightM = Double(heightCm) / 100.0
+        guard heightM > 0 else { return 22.0 }
+        return targetWeight / (heightM * heightM)
+    }
+    
+    private var formattedTargetBMI: String {
+        String(format: "%.1f", targetBMI).replacingOccurrences(of: ".", with: ",")
+    }
+    
     private var estimatedWeeks: Int {
-        let diff = max(0.5, currentWeight - targetWeight)
-        return max(1, Int(ceil(diff / 0.5)))
+        let weightDiff = currentWeight - targetWeight
+        if abs(weightDiff) < 0.3 {
+            return 0
+        } else if weightDiff > 0 {
+            // Pérdida de grasa a 0,5 kg/semana (~500 kcal/día de déficit moderado)
+            return max(1, Int(ceil(weightDiff / 0.5)))
+        } else {
+            // Ganancia muscular a 0,25 kg/semana (+250 kcal/día de superávit controlado)
+            return max(1, Int(ceil(abs(weightDiff) / 0.25)))
+        }
     }
     
     private var coachTipText: String {
-        if estimatedWeeks > 52 {
-            return "Al ser una meta a largo plazo (\(estimatedWeeks) semanas), estructuraremos fases intermedias de pérdida y mantenimiento para cuidar tu metabolismo."
-        } else {
-            return "A 0,5 kg por semana tardarás unas \(estimatedWeeks) semanas en alcanzar tu meta con déficit moderado y sin efecto rebote."
+        let weightDiff = currentWeight - targetWeight
+        
+        // Escenario c: Mantenimiento y Recomposición corporal (diferencia < 0.3 kg)
+        if abs(weightDiff) < 0.3 {
+            if targetBMI < 18.5 {
+                return "Consejo de atención médica: tu peso objetivo sitúa tu IMC en \(formattedTargetBMI), por debajo del rango saludable recomendado por la OMS (< 18,5). Te aconsejamos consultar con un profesional de la salud."
+            }
+            return "Tu meta es de recomposición corporal: mantener peso optimizando masa muscular y reduciendo porcentaje graso mediante sobrecarga progresiva."
         }
+        
+        // Escenario a: Pérdida de grasa (currentWeight > targetWeight)
+        if weightDiff > 0 {
+            // Seguridad / IMC
+            if targetBMI < 18.5 {
+                return "Consejo de atención médica: tu peso objetivo sitúa tu IMC en \(formattedTargetBMI), por debajo del rango saludable recomendado por la OMS (< 18,5). Te aconsejamos consultar con un profesional de la salud antes de buscar este peso."
+            }
+            
+            if estimatedWeeks > 52 {
+                return "Al ser una meta a largo plazo (\(estimatedWeeks) semanas), te aconsejamos estructurar fases intermedias de dieta y mantenimiento para proteger el metabolismo basal."
+            } else {
+                let weeksText = estimatedWeeks == 1 ? "1 semana" : "unas \(estimatedWeeks) semanas"
+                return "A 0,5 kg por semana tardarás \(weeksText) en alcanzar tu meta con déficit moderado y sin efecto rebote."
+            }
+        }
+        
+        // Escenario b: Ganancia muscular / Superávit controlado (currentWeight < targetWeight)
+        let weeksText = estimatedWeeks == 1 ? "1 semana" : "unas \(estimatedWeeks) semanas"
+        return "Para ganar masa muscular limpia con superávit calórico controlado (+250 kcal/día), tardarás \(weeksText)."
     }
     
     var body: some View {
@@ -135,9 +176,10 @@ struct OnboardingStep2View: View {
                     }
                 }
                 
-                // CoachTip con cálculo de ritmo saludable
+                // CoachTip con cálculo de ritmo saludable en tiempo real
                 CoachTip(tip: coachTipText)
-                .padding(.top, 4)
+                    .animation(.easeInOut(duration: 0.22), value: coachTipText)
+                    .padding(.top, 4)
                 
                 // Botones de acción
                 VStack(spacing: 12) {
@@ -156,6 +198,7 @@ struct OnboardingStep2View: View {
             }
         }
         .scrollIndicators(.hidden)
+        .sensoryFeedback(.selection, trigger: activeCard)
         .sheet(item: $editingMetric) { metric in
             DirectNumberInputSheet(
                 metric: metric,
@@ -308,7 +351,7 @@ private struct DirectNumberInputSheet: View {
     }
 }
 
-#Preview {
+#Preview("Pérdida de grasa") {
     ZStack {
         AmbientBackground()
         OnboardingStep2View(
@@ -316,6 +359,51 @@ private struct DirectNumberInputSheet: View {
             heightCm: .constant(178),
             age: .constant(32),
             targetWeight: .constant(73.0),
+            onContinue: {},
+            onBack: {}
+        )
+        .padding(.horizontal, 20)
+    }
+}
+
+#Preview("Ganancia muscular") {
+    ZStack {
+        AmbientBackground()
+        OnboardingStep2View(
+            currentWeight: .constant(70.0),
+            heightCm: .constant(178),
+            age: .constant(25),
+            targetWeight: .constant(75.0),
+            onContinue: {},
+            onBack: {}
+        )
+        .padding(.horizontal, 20)
+    }
+}
+
+#Preview("Recomposición") {
+    ZStack {
+        AmbientBackground()
+        OnboardingStep2View(
+            currentWeight: .constant(75.0),
+            heightCm: .constant(178),
+            age: .constant(28),
+            targetWeight: .constant(75.1),
+            onContinue: {},
+            onBack: {}
+        )
+        .padding(.horizontal, 20)
+    }
+}
+
+#Preview("Alerta IMC bajo") {
+    ZStack {
+        AmbientBackground()
+        OnboardingStep2View(
+            currentWeight: .constant(60.0),
+            heightCm: .constant(175),
+            age: .constant(24),
+            targetWeight: .constant(48.0),
             onContinue: {},
             onBack: {}
         )

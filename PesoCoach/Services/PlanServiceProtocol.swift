@@ -4,7 +4,7 @@ import Observation
 /// Protocolo de generación y gestión del plan de entrenamiento (guia-diseño.md §4 Pantallas 3 y 6).
 @MainActor
 protocol PlanServiceProtocol: AnyObject {
-    var currentPlan: WorkoutPlan? { get }
+    var currentPlan: WorkoutPlan? { get set }
     var isGenerating: Bool { get }
     
     func fetchPlan() async throws -> WorkoutPlan

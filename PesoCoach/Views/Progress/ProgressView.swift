@@ -6,6 +6,7 @@ struct ProgressView: View {
     
     @State private var selectedRange: WeightRange = .oneMonth
     @State private var isShowingRegisterSheet: Bool = false
+    @State private var isTrendlineActive: Bool = true
     
     private var entries: [WeightEntry] {
         services.weight.entries
@@ -133,14 +134,46 @@ struct ProgressView: View {
                 
                 // Tarjeta de cristal con gráfica y selector de rango
                 VStack(alignment: .leading, spacing: 14) {
-                    HStack {
-                        Text("EVOLUCIÓN")
-                            .font(.labelTag)
-                            .tracking(0.8)
-                            .foregroundStyle(Palette.textSecondary)
-                        Spacer()
-                        if entries.count >= 2 {
-                            RangeSegmented(selectedRange: $selectedRange)
+                    ViewThatFits(in: .horizontal) {
+                        // Disposición en una sola línea para pantallas estándar y amplias
+                        HStack(alignment: .center, spacing: 8) {
+                            Text("EVOLUCIÓN")
+                                .font(.labelTag)
+                                .tracking(0.8)
+                                .foregroundStyle(Palette.textSecondary)
+                                .lineLimit(1)
+                            
+                            Spacer(minLength: 4)
+                            
+                            if entries.count >= 2 {
+                                HStack(spacing: 6) {
+                                    if entries.count >= 3 {
+                                        trendlineButton
+                                    }
+                                    RangeSegmented(selectedRange: $selectedRange)
+                                }
+                            }
+                        }
+                        
+                        // Disposición adaptativa en dos líneas para pantallas estrechas o texto grande
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                Text("EVOLUCIÓN")
+                                    .font(.labelTag)
+                                    .tracking(0.8)
+                                    .foregroundStyle(Palette.textSecondary)
+                                Spacer()
+                            }
+                            
+                            if entries.count >= 2 {
+                                HStack(spacing: 6) {
+                                    Spacer()
+                                    if entries.count >= 3 {
+                                        trendlineButton
+                                    }
+                                    RangeSegmented(selectedRange: $selectedRange)
+                                }
+                            }
                         }
                     }
                     
@@ -201,7 +234,8 @@ struct ProgressView: View {
                         WeightChart(
                             entries: filteredEntries,
                             targetWeight: targetWeight,
-                            dateRange: currentRangeDomain
+                            dateRange: currentRangeDomain,
+                            showTrendline: isTrendlineActive
                         )
                         .id(selectedRange)
                     }
@@ -344,6 +378,46 @@ struct ProgressView: View {
         formatter.locale = Locale(identifier: "es_ES")
         formatter.dateFormat = "d 'de' MMMM"
         return formatter.string(from: date)
+    }
+    
+    private var trendlineButton: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.18)) {
+                isTrendlineActive.toggle()
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "chart.line.uptrend.xyaxis")
+                    .font(.system(size: 11, weight: .semibold))
+                
+                Text("Tendencia")
+                    .font(.system(size: 12, weight: isTrendlineActive ? .semibold : .medium))
+            }
+            .foregroundStyle(isTrendlineActive ? Palette.blush : Palette.textSecondary)
+            .padding(.vertical, 5)
+            .padding(.horizontal, 9)
+            .background {
+                if isTrendlineActive {
+                    Capsule(style: .continuous)
+                        .fill(Palette.burgundy.opacity(0.35))
+                        .overlay {
+                            Capsule(style: .continuous)
+                                .strokeBorder(Palette.blush.opacity(0.45), lineWidth: 1)
+                        }
+                } else {
+                    Capsule(style: .continuous)
+                        .fill(Color.white.opacity(0.05))
+                        .overlay {
+                            Capsule(style: .continuous)
+                                .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+                        }
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: isTrendlineActive)
+        .accessibilityLabel(isTrendlineActive ? "Ocultar línea de tendencia" : "Mostrar línea de tendencia")
+        .accessibilityHint("Alterna la línea discontinua de tendencia en la gráfica de evolución")
     }
 }
 

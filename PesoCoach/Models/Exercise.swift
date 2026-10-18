@@ -164,6 +164,7 @@ struct Exercise: Identifiable, Codable, Equatable {
         isCompleted: Bool = false,
         metricUnit: ExerciseMetricUnit = .reps,
         equipmentType: ExerciseEquipmentType = .bodyweight,
+        isTimed: Bool? = nil,
         technicalGuide: ExerciseTechnicalGuide? = nil
     ) {
         self.id = id
@@ -173,7 +174,32 @@ struct Exercise: Identifiable, Codable, Equatable {
         self.coachTip = coachTip
         self.sets = sets
         self.isCompleted = isCompleted
-        self.metricUnit = metricUnit
+        self.metricUnit = (isTimed == true && metricUnit == .reps) ? .seconds : metricUnit
+        self.equipmentType = equipmentType
+        self.technicalGuide = technicalGuide
+    }
+    
+    init(
+        id: String = UUID().uuidString,
+        name: String,
+        summary: String,
+        targetValueText: String,
+        coachTip: String,
+        sets: [WorkoutSet] = [],
+        isCompleted: Bool = false,
+        equipmentType: ExerciseEquipmentType,
+        metricUnit: ExerciseMetricUnit = .reps,
+        isTimed: Bool? = nil,
+        technicalGuide: ExerciseTechnicalGuide? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.summary = summary
+        self.targetValueText = targetValueText
+        self.coachTip = coachTip
+        self.sets = sets
+        self.isCompleted = isCompleted
+        self.metricUnit = (isTimed == true && metricUnit == .reps) ? .seconds : metricUnit
         self.equipmentType = equipmentType
         self.technicalGuide = technicalGuide
     }

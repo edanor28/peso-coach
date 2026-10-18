@@ -151,6 +151,23 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
         startElapsedTimer()
     }
     
+    func updateSet(exerciseIndex: Int, setIndex: Int, actualKilos: Double?, actualReps: Int?) {
+        guard var currentState = state else { return }
+        guard exerciseIndex < currentState.workout.exercises.count else { return }
+        var exercise = currentState.workout.exercises[exerciseIndex]
+        guard setIndex < exercise.sets.count else { return }
+        
+        if let kilos = actualKilos {
+            exercise.sets[setIndex].actualKilos = kilos
+        }
+        if let reps = actualReps {
+            exercise.sets[setIndex].actualReps = reps
+        }
+        currentState.workout.exercises[exerciseIndex] = exercise
+        self.state = currentState
+        persistActiveSession()
+    }
+    
     func completeCurrentSet(actualKilos: Double, actualReps: Int) {
         guard var currentState = state else { return }
         

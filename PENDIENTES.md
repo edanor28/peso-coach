@@ -25,6 +25,6 @@
 - [x] **Sobrecarga Progresiva Adaptativa:** Implementado `AdaptiveProgressionEngine` con cálculo de incrementos según RPE/RIR (*Fácil*, *Justo*, *Duro*) y actualización reactiva en `SessionSummaryView` y Firestore.
 - [x] **Icono oficial de la app:** Elegida e integrada la Propuesta 5 ("La Elipse de Recomposición") en 1024×1024 px en `Assets.xcassets`.
 - [x] **Chat de voz en tiempo real y suscripciones/pagos in-app:** Descartados permanentemente (DEC-007; app de uso personal exclusivo vía AltStore / SideStore).
-- [ ] Control de edición directa de kilos y reps en `SetRow` (teclado numérico rápido opcional para cambiar objetivo prefijado en vivo).
-- [ ] Línea de tendencia en la gráfica de peso (propuesta, sin diseñar).
-- [ ] Criterio del plazo que muestra el consejo del onboarding paso 2 ("0,5 kg por semana") y qué hacer con metas poco realistas. Revisarlo antes de lanzar.
+- [x] **Control de edición directa de kilos y reps en `SetRow`:** Resuelto con `QuickSetEditSheet.swift`, permitiendo ajustar kilos ($\pm 1$, $\pm 2,5$, $\pm 0,5\text{ kg}$) y reps ($\pm 1$, $\pm 5$) al tocar las píldoras durante el entrenamiento, con sincronización reactiva en `WorkoutSessionState`.
+- [x] **Línea de tendencia en la gráfica de peso:** Resuelta en `WeightChart.swift` con media móvil exponencial (EMA) discontinua en `Palette.blush` y micro-chip táctil `[Tendencia]` en `ProgressView.swift`.
+- [x] **Criterio del plazo y metas de salud en Onboarding Paso 2:** Resuelto en `OnboardingStep2View.swift` con distinción fisiológica de 3 vías (pérdida a $0,5\text{ kg/sem}$, ganancia muscular a $0,25\text{ kg/sem}$, recomposición corporal a peso neutro) y aviso de atención médica si el IMC objetivo $< 18,5$ (OMS).

@@ -176,10 +176,17 @@ struct SessionView: View {
                                 isCurrent: index == currentSetIndex,
                                 isBodyweight: currentExercise.isBodyweight,
                                 metricUnit: currentExercise.metricUnit,
+                                exerciseName: currentExercise.name,
                                 onToggleCheck: {
                                     if index == currentSetIndex {
                                         completeSet()
                                     }
+                                },
+                                onKilosChange: { newKilos in
+                                    handleKilosChange(for: index, newKilos: newKilos)
+                                },
+                                onRepsChange: { newReps in
+                                    handleRepsChange(for: index, newReps: newReps)
                                 }
                             )
                             
@@ -294,6 +301,30 @@ struct SessionView: View {
             currentKilos = set.actualKilos ?? set.targetKilos
             currentReps = set.actualReps ?? set.targetReps
         }
+    }
+    
+    private func handleKilosChange(for index: Int, newKilos: Double) {
+        if index == currentSetIndex {
+            currentKilos = newKilos
+        }
+        services.session.updateSet(
+            exerciseIndex: currentExerciseIndex,
+            setIndex: index,
+            actualKilos: newKilos,
+            actualReps: nil
+        )
+    }
+    
+    private func handleRepsChange(for index: Int, newReps: Int) {
+        if index == currentSetIndex {
+            currentReps = newReps
+        }
+        services.session.updateSet(
+            exerciseIndex: currentExerciseIndex,
+            setIndex: index,
+            actualKilos: nil,
+            actualReps: newReps
+        )
     }
     
     private func countCompletedSets() -> Int {

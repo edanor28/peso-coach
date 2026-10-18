@@ -1,18 +1,49 @@
 import SwiftUI
 import Charts
 
+/// Punto de la línea de tendencia para cálculo y representación en Swift Charts.
+private struct TrendPoint: Identifiable {
+    let id: String
+    let date: Date
+    let value: Double
+}
+
 /// Gráfica de evolución de peso corporal mediante Swift Charts (guia-diseño.md §4 Pantalla 4).
 /// - LineMark en `paper` (2.4 pt)
 /// - AreaMark degradado `redHi` 42% -> 0%
+/// - Línea de tendencia discontinua en `blush` 80% (1.8 pt, dash [5, 4])
 /// - PointMark en el último dato con halo y borde rojo
 /// - Eje Y ajustado al rango de los datos y la meta
 struct WeightChart: View {
     let entries: [WeightEntry]
     var targetWeight: Double = 73.0
     var dateRange: ClosedRange<Date>? = nil
+    var showTrendline: Bool = true
     
     private var sortedEntries: [WeightEntry] {
         entries.sorted { $0.date < $1.date }
+    }
+    
+    /// Línea de tendencia calculada mediante Suavizado Exponencial Ponderado (EMA con atenuación temporal).
+    /// Filtra las fluctuaciones agudas debidas a retención de líquidos y recargas de glucógeno.
+    private var trendlinePoints: [TrendPoint] {
+        guard showTrendline, sortedEntries.count >= 3 else { return [] }
+        
+        var points: [TrendPoint] = []
+        var currentEMA = sortedEntries[0].weightKg
+        points.append(TrendPoint(id: "\(sortedEntries[0].id)-trend", date: sortedEntries[0].date, value: currentEMA))
+        
+        let baseAlpha = 0.25
+        for i in 1..<sortedEntries.count {
+            let entry = sortedEntries[i]
+            let prevEntry = sortedEntries[i - 1]
+            let seconds = entry.date.timeIntervalSince(prevEntry.date)
+            let days = max(1.0, seconds / 86400.0)
+            let effectiveAlpha = min(1.0, max(0.05, 1.0 - pow(1.0 - baseAlpha, days)))
+            currentEMA = currentEMA + effectiveAlpha * (entry.weightKg - currentEMA)
+            points.append(TrendPoint(id: "\(entry.id)-trend", date: entry.date, value: currentEMA))
+        }
+        return points
     }
     
     private var minY: Double {
@@ -57,6 +88,19 @@ struct WeightChart: View {
         ]
     }
     
+    private var chartAccessibilityLabel: String {
+        let lastWeight = sortedEntries.last?.weightKg ?? targetWeight
+        let weightString = String(format: "%.1f", lastWeight).replacingOccurrences(of: ".", with: ",")
+        var label = "Gráfica de evolución de peso. Último peso registrado: \(weightString) kilos"
+        
+        if showTrendline, let currentTrend = trendlinePoints.last?.value {
+            let trendString = String(format: "%.1f", currentTrend).replacingOccurrences(of: ".", with: ",")
+            label += ". Tendencia actual: \(trendString) kilos"
+        }
+        
+        return label
+    }
+    
     var body: some View {
         Group {
             if let dateRange {
@@ -99,7 +143,7 @@ struct WeightChart: View {
         }
         .frame(height: 190)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Gráfica de evolución de peso. Último peso registrado: \(String(format: "%.1f", sortedEntries.last?.weightKg ?? targetWeight).replacingOccurrences(of: ".", with: ",")) kilos")
+        .accessibilityLabel(chartAccessibilityLabel)
     }
     
     private func formatAxisDate(_ date: Date) -> String {
@@ -131,6 +175,19 @@ struct WeightChart: View {
                         endPoint: .bottom
                     )
                 )
+            }
+            
+            // Línea de tendencia de peso (Media móvil / EMA)
+            if showTrendline && trendlinePoints.count >= 3 {
+                ForEach(trendlinePoints) { point in
+                    LineMark(
+                        x: .value("Fecha", point.date, unit: .day),
+                        y: .value("Tendencia", point.value)
+                    )
+                    .interpolationMethod(.catmullRom)
+                    .lineStyle(StrokeStyle(lineWidth: 1.8, dash: [5, 4]))
+                    .foregroundStyle(Palette.blush.opacity(0.80))
+                }
             }
             
             // Línea de peso
@@ -172,7 +229,7 @@ struct WeightChart: View {
 #Preview {
     ZStack {
         AmbientBackground()
-        WeightChart(entries: WeightEntry.mockEntries)
+        WeightChart(entries: WeightEntry.mockEntries, showTrendline: true)
             .glassCard()
             .padding()
     }

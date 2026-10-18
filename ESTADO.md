@@ -124,6 +124,20 @@
   - Micro-interacciones hápticas (`.sensoryFeedback`) al completar series, finalizar entrenamiento y al agotarse el descanso.
   - Manejo de errores tipado con `AppError` en `PesoCoach/Models/AppError.swift` y erradicación del silenciado silencioso con `try?` en `ProfileView` y `GeneratingPlanView`.
   - Registro de `AppError.swift`, `ExerciseGuideSheet.swift`, `TempoMetronome.swift` y `AdaptiveProgression.swift` en `PesoCoach.xcodeproj/project.pbxproj`.
+- **Ajuste Rápido de Cargas en Sesión Activa (`QuickSetEditSheet.swift`):**
+  - Pulsación directa en las píldoras de kilos y repeticiones/tiempo en `SetRow.swift`.
+  - Selector táctil con incrementos directos ($\pm 1$, $\pm 2,5$, $\pm 0,5\text{ kg}$) y repeticiones ($\pm 1$, $\pm 5$), con sincronización inmediata en `SessionView`, `WorkoutSessionState` y persistencia en Firestore (`services.session.updateSet`).
+  - Registro de `QuickSetEditSheet.swift` en `PesoCoach.xcodeproj/project.pbxproj`.
+- **Línea de Tendencia de Peso en Swift Charts (Media Móvil Exponencial EMA):**
+  - Implementación en `WeightChart.swift` de filtrado exponencial temporal ($\alpha = 0,25$) para aislar la retención hídrica diaria.
+  - Trazado de `LineMark` discontinuo en `Palette.blush.opacity(0.80)` y micro-chip táctil `[Tendencia]` en la cabecera de `ProgressView.swift` con layout adaptable (`ViewThatFits`) y accesibilidad VoiceOver.
+- **Calibración Fisiológica y Seguridad en Onboarding (Paso 2):**
+  - Soporte diferencial para pérdida de grasa ($0,5\text{ kg/sem}$ con aviso de periodización si $>52$ sem), ganancia muscular limpia ($0,25\text{ kg/sem}$) y recomposición corporal.
+  - Alerta de salud preventiva de la OMS si el peso objetivo sitúa el IMC por debajo de $18,5$.
+- **Remediación de Compilador Xcode (Swift 5.10 / iOS 17):**
+  - Mutabilidad `{ get set }` en `currentPlan` (`PlanServiceProtocol`) y `hasCompletedOnboarding` (`AuthServiceProtocol`).
+  - Inicializadores flexibles y sobrecargados en `Exercise.swift` (soportando `isTimed` y cualquier orden de `equipmentType` / `metricUnit`) y en `WorkoutSet.swift` (soportando cualquier orden de `isCompleted` / `restSeconds`).
+
 
 ## Qué no existe todavía
 
