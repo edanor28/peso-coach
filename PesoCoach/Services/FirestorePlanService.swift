@@ -125,9 +125,7 @@ final class FirestorePlanService: PlanServiceProtocol {
                     "heightCm": profile.heightCm,
                     "age": profile.age,
                     "daysPerWeek": profile.daysPerWeek,
-                    "trainingLocation": profile.trainingLocation.rawValue,
-                    "availableEquipment": profile.availableEquipment,
-                    "limitations": profile.limitations
+                    "availableEquipment": profile.availableEquipment
                 ]
             ]
             

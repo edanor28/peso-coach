@@ -197,8 +197,8 @@ struct HoyDescansoView: View {
         return (0..<7).map { index in
             let date = calendar.date(byAdding: .day, value: index, to: monday) ?? today
             let dayNum = "\(calendar.component(.day, from: date))"
-            let isToday = dayId == WorkoutPlan.currentDayId()
             let dayId = dayIds[index]
+            let isToday = dayId == WorkoutPlan.currentDayId()
             let dayWorkout = activePlan.days.first(where: { $0.id == dayId })
             let isDone = dayWorkout?.status == .done
             let isRest = dayWorkout?.status == .rest || dayWorkout == nil
