@@ -26,7 +26,7 @@ struct ConfirmDeleteAccountSheet: View {
                 Spacer().frame(height: 6)
                 
                 // Titular serif
-                SerifHeadline(text: "Eliminar *tu cuenta*", size: 36)
+                SerifHeadline(text: "Eliminar tu *cuenta*", size: 36)
                 
                 // Texto explicativo de consecuencias
                 Text("Se borrarán de forma inmediata tu perfil, planes semanales, sesiones registradas e historial de peso. Esta acción es definitiva y no se puede deshacer.")

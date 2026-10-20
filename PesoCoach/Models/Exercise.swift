@@ -143,7 +143,19 @@ struct Exercise: Identifiable, Codable, Equatable {
     var technicalGuide: ExerciseTechnicalGuide?
     
     var isBodyweight: Bool {
-        equipmentType == .bodyweight || targetValueText.lowercased().contains("corporal") || sets.allSatisfy { $0.targetKilos == 0 }
+        if equipmentType == .bodyweight { return true }
+        let lowerTarget = targetValueText.lowercased()
+        if lowerTarget.contains("corporal") || lowerTarget.contains("propio") || lowerTarget.contains("sin peso") || lowerTarget.contains("autocarga") {
+            return true
+        }
+        if !sets.isEmpty && sets.allSatisfy({ $0.targetKilos == 0 }) {
+            return true
+        }
+        let lowerName = name.lowercased()
+        if lowerName.contains("flexion") || lowerName.contains("flexión") || lowerName.contains("plancha") || lowerName.contains("dominada") || lowerName.contains("fondo") || lowerName.contains("crunch") || lowerName.contains("abdominal") {
+            return true
+        }
+        return false
     }
     
     var isTimed: Bool {

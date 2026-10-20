@@ -9,6 +9,7 @@ PesoCoach/
 ├── App/                  # Punto de entrada de la app y configuración de Firebase
 ├── Models/               # Structs inmutables, Codable, Identifiable
 ├── Views/                # SwiftUI Views puras, divididas por módulos
+│   ├── Auth/             # Acceso y autenticación (correo/contraseña, recuperación)
 │   ├── Onboarding/       # Cuestionario inicial (3 pasos)
 │   ├── PlanGeneration/   # GeneratingPlanView: la IA creando el plan
 │   ├── Home/             # HoyView

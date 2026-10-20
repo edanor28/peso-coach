@@ -143,7 +143,7 @@ Reglas:
       }
 
       const generatedPlan = JSON.parse(responseText);
-      generatedPlan.createdAt = admin.firestore.Timestamp.now();
+      generatedPlan.createdAt = new Date().toISOString();
 
       // 4. Persistir en Firestore bajo users/{uid}/plans/{planId}
       const planRef = db.collection("users").doc(uid).collection("plans").doc(generatedPlan.id || admin.firestore().collection("tmp").doc().id);
@@ -154,7 +154,7 @@ Reglas:
       await db.collection("users").doc(uid).set(
         {
           currentPlanId: generatedPlan.id,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+          updatedAt: new Date().toISOString()
         },
         { merge: true }
       );

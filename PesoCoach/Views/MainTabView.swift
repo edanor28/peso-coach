@@ -46,8 +46,8 @@ struct MainTabView: View {
                         LinearGradient(
                             stops: [
                                 .init(color: Palette.ink.opacity(0.0), location: 0.0),
-                                .init(color: Palette.ink.opacity(0.50), location: 0.35),
-                                .init(color: Palette.ink.opacity(0.85), location: 0.75),
+                                .init(color: Palette.ink.opacity(0.85), location: 0.16),
+                                .init(color: Palette.ink, location: 0.32),
                                 .init(color: Palette.ink, location: 1.0)
                             ],
                             startPoint: .top,

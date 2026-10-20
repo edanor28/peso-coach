@@ -15,6 +15,10 @@ final class FirebaseAuthService: AuthServiceProtocol {
         currentUser?.email ?? auth.currentUser?.email
     }
     
+    var accountCreationDate: Date? {
+        auth.currentUser?.metadata.creationDate ?? currentUser?.memberSince
+    }
+    
     private let auth = Auth.auth()
     private let db = Firestore.firestore()
     nonisolated(unsafe) private var authStateHandle: AuthStateDidChangeListenerHandle?
@@ -56,12 +60,12 @@ final class FirebaseAuthService: AuthServiceProtocol {
         do {
             let docSnapshot = try await db.collection("users").document(userId).getDocument()
             if docSnapshot.exists, let data = docSnapshot.data() {
-                var memberDate = Date()
+                var memberDate = auth.currentUser?.metadata.creationDate ?? Date()
                 if let ts = data["memberSince"] as? Timestamp {
                     memberDate = ts.dateValue()
                 } else if let str = data["memberSince"] as? String {
                     let formatter = ISO8601DateFormatter()
-                    memberDate = formatter.date(from: str) ?? Date()
+                    memberDate = formatter.date(from: str) ?? memberDate
                 }
                 
                 let goalStr = data["primaryGoal"] as? String ?? ""
@@ -141,7 +145,7 @@ final class FirebaseAuthService: AuthServiceProtocol {
             experienceLevel: .intermediate,
             availableEquipment: ["Mancuernas"],
             completedSessionsCount: 0,
-            memberSince: Date(),
+            memberSince: authResult.user.metadata.creationDate ?? Date(),
             hasCompletedOnboarding: false
         )
         self.currentUser = tempProfile
@@ -180,6 +184,9 @@ final class FirebaseAuthService: AuthServiceProtocol {
         var updatedProfile = profile
         updatedProfile.id = currentUid
         updatedProfile.hasCompletedOnboarding = true
+        if let creationDate = auth.currentUser?.metadata.creationDate {
+            updatedProfile.memberSince = creationDate
+        }
         
         let dict: [String: Any] = [
             "id": currentUid,
@@ -221,35 +228,62 @@ final class FirebaseAuthService: AuthServiceProtocol {
         let uid = user.uid
         
         // 1. Borrar subcolección de pesos
-        if let weights = try? await db.collection("users").document(uid).collection("weights").getDocuments() {
+        do {
+            let weights = try await db.collection("users").document(uid).collection("weights").getDocuments()
             for doc in weights.documents {
-                try? await doc.reference.delete()
+                try await doc.reference.delete()
             }
+        } catch {
+            #if DEBUG
+            print("Aviso al borrar colección weights: \(error.localizedDescription)")
+            #endif
         }
         
         // 2. Borrar subcolección de planes
-        if let plans = try? await db.collection("users").document(uid).collection("plans").getDocuments() {
+        do {
+            let plans = try await db.collection("users").document(uid).collection("plans").getDocuments()
             for doc in plans.documents {
-                try? await doc.reference.delete()
+                try await doc.reference.delete()
             }
+        } catch {
+            #if DEBUG
+            print("Aviso al borrar colección plans: \(error.localizedDescription)")
+            #endif
         }
         
         // 3. Borrar subcolección de sesiones
-        if let sessions = try? await db.collection("users").document(uid).collection("sessions").getDocuments() {
+        do {
+            let sessions = try await db.collection("users").document(uid).collection("sessions").getDocuments()
             for doc in sessions.documents {
-                try? await doc.reference.delete()
+                try await doc.reference.delete()
             }
+        } catch {
+            #if DEBUG
+            print("Aviso al borrar colección sessions: \(error.localizedDescription)")
+            #endif
         }
         
         // 4. Borrar documento raíz del usuario en Firestore
-        try? await db.collection("users").document(uid).delete()
+        do {
+            try await db.collection("users").document(uid).delete()
+        } catch {
+            #if DEBUG
+            print("Aviso al borrar documento de usuario: \(error.localizedDescription)")
+            #endif
+        }
         
         // 5. Borrar usuario en FirebaseAuth (operación crítica de credenciales)
         do {
             try await user.delete()
         } catch {
             // Si Firebase requiere relogin o falla, deslogueamos para evitar sesión fantasma
-            try? auth.signOut()
+            do {
+                try auth.signOut()
+            } catch {
+                #if DEBUG
+                print("Error al cerrar sesión de rescate: \(error.localizedDescription)")
+                #endif
+            }
             throw error
         }
         
@@ -269,23 +303,46 @@ final class FirebaseAuthService: AuthServiceProtocol {
             "email": auth.currentUser?.email ?? ""
         ]
         
-        if let userDoc = try? await db.collection("users").document(uid).getDocument(), let userData = userDoc.data() {
-            exportDict["profile"] = userData
+        do {
+            let userDoc = try await db.collection("users").document(uid).getDocument()
+            if let userData = userDoc.data() {
+                exportDict["profile"] = userData
+            }
+        } catch {
+            #if DEBUG
+            print("Aviso al exportar perfil: \(error.localizedDescription)")
+            #endif
         }
         
-        if let weights = try? await db.collection("users").document(uid).collection("weights").getDocuments() {
+        do {
+            let weights = try await db.collection("users").document(uid).collection("weights").getDocuments()
             exportDict["weights"] = weights.documents.map { $0.data() }
+        } catch {
+            #if DEBUG
+            print("Aviso al exportar pesos: \(error.localizedDescription)")
+            #endif
         }
         
-        if let plans = try? await db.collection("users").document(uid).collection("plans").getDocuments() {
+        do {
+            let plans = try await db.collection("users").document(uid).collection("plans").getDocuments()
             exportDict["plans"] = plans.documents.map { $0.data() }
+        } catch {
+            #if DEBUG
+            print("Aviso al exportar planes: \(error.localizedDescription)")
+            #endif
         }
         
-        if let sessions = try? await db.collection("users").document(uid).collection("sessions").getDocuments() {
+        do {
+            let sessions = try await db.collection("users").document(uid).collection("sessions").getDocuments()
             exportDict["sessions"] = sessions.documents.map { $0.data() }
+        } catch {
+            #if DEBUG
+            print("Aviso al exportar sesiones: \(error.localizedDescription)")
+            #endif
         }
         
-        let jsonData = try JSONSerialization.data(withJSONObject: exportDict, options: [.prettyPrinted, .sortedKeys])
+        let sanitizedExport = exportDict.sanitizingFirestoreTypes()
+        let jsonData = try JSONSerialization.data(withJSONObject: sanitizedExport, options: [.prettyPrinted, .sortedKeys])
         return String(data: jsonData, encoding: .utf8) ?? "{}"
     }
 }

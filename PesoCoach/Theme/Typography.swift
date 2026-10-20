@@ -51,8 +51,8 @@ extension Font {
     static let captionText: Font = .system(size: 13, weight: .regular, design: .default)
 }
 
-/// Componente que renderiza un titular con una palabra destacada en cursiva color `blush`
-/// según la regla §2.4 de guia-diseño.md.
+/// Componente que renderiza un titular con una sola palabra destacada en cursiva color `blush`
+/// según la regla §2.4 de guia-diseño.md (exclusivamente la última palabra del titular).
 /// Ejemplo: `SerifHeadline(text: "Hoy toca *pierna.*")`
 struct SerifHeadline: View {
     let text: String
@@ -60,9 +60,21 @@ struct SerifHeadline: View {
     var textColor: Color = Palette.paper
     var highlightColor: Color = Palette.blush
     
+    /// Formatea cualquier cadena para que destaque únicamente la última palabra en cursiva blush (§2.4)
+    static func highlightingLastWord(_ rawText: String) -> String {
+        let cleanText = rawText.replacingOccurrences(of: "*", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let words = cleanText.split(separator: " ").map(String.init)
+        guard words.count > 1, let last = words.last else {
+            return "*\(cleanText)*"
+        }
+        let rest = words.dropLast().joined(separator: " ")
+        return "\(rest) *\(last)*"
+    }
+    
     var body: some View {
-        // Separa partes marcadas con asterisco para cursiva
-        let parts = parseHighlightedText(text)
+        // Asegura que si la cadena tiene asteriscos envolviendo varias palabras, solo la última palabra esté en cursiva
+        let normalizedText = Self.normalizeItalicWords(text)
+        let parts = parseHighlightedText(normalizedText)
         
         parts.reduce(Text("")) { accumulated, part in
             let font: Font = part.isHighlighted ? .screenHeadlineItalic(size: size) : .screenHeadline(size: size)
@@ -81,6 +93,30 @@ struct SerifHeadline: View {
     private struct TextPart {
         let content: String
         let isHighlighted: Bool
+    }
+    
+    private static func normalizeItalicWords(_ input: String) -> String {
+        guard input.contains("*") else {
+            return highlightingLastWord(input)
+        }
+        let parts = input.components(separatedBy: "*")
+        var result = ""
+        for (idx, comp) in parts.enumerated() {
+            if idx % 2 == 1 {
+                // Fragmento en cursiva: si contiene espacios (múltiples palabras), solo la última queda en cursiva
+                let words = comp.split(separator: " ").map(String.init)
+                if words.count > 1 {
+                    let normalPart = words.dropLast().joined(separator: " ")
+                    let italicPart = words.last ?? ""
+                    result += "\(normalPart) *\(italicPart)*"
+                } else {
+                    result += "*\(comp)*"
+                }
+            } else {
+                result += comp
+            }
+        }
+        return result
     }
     
     private func parseHighlightedText(_ input: String) -> [TextPart] {

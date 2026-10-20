@@ -28,16 +28,23 @@ struct HoyView: View {
         max(1, currentDailyWorkout.exercises.count)
     }
     
-    private var progressRatio: Double {
-        Double(completedCount) / Double(totalCount)
+    private var isWorkoutComplete: Bool {
+        currentDailyWorkout.status == .done || (completedCount == totalCount && !currentDailyWorkout.exercises.isEmpty)
     }
     
-    private var isWorkoutComplete: Bool {
-        completedCount == totalCount && !currentDailyWorkout.exercises.isEmpty
+    private var effectiveCompletedCount: Int {
+        if currentDailyWorkout.status == .done {
+            return totalCount
+        }
+        return completedCount
+    }
+    
+    private var progressRatio: Double {
+        Double(effectiveCompletedCount) / Double(totalCount)
     }
     
     private var hasPartialProgress: Bool {
-        completedCount > 0 && completedCount < totalCount
+        effectiveCompletedCount > 0 && effectiveCompletedCount < totalCount
     }
     
     private var remainingMinutesText: String {
@@ -45,7 +52,7 @@ struct HoyView: View {
             return "¡Entrenamiento completado!"
         } else {
             let perExercise = max(6, currentDailyWorkout.targetMinutes / max(1, totalCount))
-            let remaining = currentDailyWorkout.targetMinutes - (completedCount * perExercise)
+            let remaining = currentDailyWorkout.targetMinutes - (effectiveCompletedCount * perExercise)
             return "Te quedan unos \(max(5, remaining)) minutos"
         }
     }
@@ -59,7 +66,7 @@ struct HoyView: View {
         } else if titleLower.contains("tracción") || titleLower.contains("espalda") {
             return "Hoy toca *tracción.*"
         } else if titleLower.contains("cuerpo completo") || titleLower.contains("acondicionamiento") || titleLower.contains("full body") {
-            return "Hoy toca *cuerpo completo.*"
+            return "Hoy toca cuerpo *completo.*"
         } else {
             return "Hoy toca *entrenar.*"
         }
@@ -79,9 +86,13 @@ struct HoyView: View {
     }
     
     private func syncWorkoutFromPlan() {
-        let todayId = WorkoutPlan.currentDayId()
-        if let plan = services.plan.currentPlan, let found = plan.days.first(where: { $0.id == todayId }) {
-            localWorkout = found
+        if var plan = services.plan.currentPlan {
+            plan.resetCompletedDaysIfNewWeek()
+            services.plan.currentPlan = plan
+            let todayId = WorkoutPlan.currentDayId()
+            if let found = plan.days.first(where: { $0.id == todayId }) {
+                localWorkout = found
+            }
         }
     }
     
@@ -130,13 +141,13 @@ struct HoyView: View {
                                 .frame(width: 38, height: 38)
                                 .rotationEffect(.degrees(-90))
                             
-                            Text("\(completedCount)/\(totalCount)")
+                            Text("\(effectiveCompletedCount)/\(totalCount)")
                                 .font(.system(size: 11, weight: .bold))
                                 .foregroundStyle(Palette.paper)
                         }
                         
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("\(completedCount) de \(totalCount) ejercicios completados")
+                            Text("\(effectiveCompletedCount) de \(totalCount) ejercicios completados")
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(Palette.paper)
                             Text(remainingMinutesText)
@@ -172,15 +183,22 @@ struct HoyView: View {
                 
                 // Sección de ejercicios
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("EJERCICIOS · \(completedCount) DE \(totalCount) HECHO")
+                    Text("EJERCICIOS · \(effectiveCompletedCount) DE \(totalCount) HECHO")
                         .font(.labelTag)
                         .tracking(0.8)
                         .foregroundStyle(Palette.textSecondary)
                     
                     VStack(spacing: 0) {
                         ForEach(Array(currentDailyWorkout.exercises.enumerated()), id: \.element.id) { index, exercise in
+                            let displayExercise: Exercise = {
+                                var ex = exercise
+                                if currentDailyWorkout.status == .done {
+                                    ex.isCompleted = true
+                                }
+                                return ex
+                            }()
                             ExerciseRow(
-                                exercise: exercise,
+                                exercise: displayExercise,
                                 onRowTap: {
                                     onStartWorkout(currentDailyWorkout)
                                 }
@@ -198,6 +216,22 @@ struct HoyView: View {
                 Spacer().frame(height: 20)
             }
             .padding(.horizontal, 20)
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            Color.clear
+                .frame(height: 12)
+                .background {
+                    LinearGradient(
+                        colors: [
+                            Palette.ink.opacity(0.95),
+                            Palette.ink.opacity(0.60),
+                            Palette.ink.opacity(0.0)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .ignoresSafeArea(edges: .top)
+                }
         }
     }
     

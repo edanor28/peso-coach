@@ -10,7 +10,37 @@ struct WorkoutPlan: Identifiable, Codable, Equatable {
     
     var todaysWorkout: DailyWorkout? {
         let todayId = WorkoutPlan.currentDayId()
-        return days.first { $0.id == todayId } ?? days.first { $0.status == .today } ?? days.first
+        return days.first { $0.id == todayId } ?? days.first
+    }
+    
+    /// Comprueba si el plan corresponde a una semana natural anterior y, de ser así, resetea los estados .done a .planned.
+    mutating func resetCompletedDaysIfNewWeek() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.firstWeekday = 2 // Lunes
+        let now = Date()
+        
+        let planWeek = calendar.component(.weekOfYear, from: createdAt)
+        let planYear = calendar.component(.yearForWeekOfYear, from: createdAt)
+        let currentWeek = calendar.component(.weekOfYear, from: now)
+        let currentYear = calendar.component(.yearForWeekOfYear, from: now)
+        
+        if planYear != currentYear || planWeek != currentWeek {
+            for i in 0..<days.count {
+                if days[i].status == .done {
+                    days[i].status = .planned
+                }
+                for j in 0..<days[i].exercises.count {
+                    days[i].exercises[j].isCompleted = false
+                    for k in 0..<days[i].exercises[j].sets.count {
+                        days[i].exercises[j].sets[k].isCompleted = false
+                        days[i].exercises[j].sets[k].actualKilos = nil
+                        days[i].exercises[j].sets[k].actualReps = nil
+                    }
+                }
+            }
+            self.createdAt = now
+            self.weekNumber += 1
+        }
     }
     
     /// Devuelve el identificador del día de la semana correspondiente a la fecha actual.

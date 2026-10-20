@@ -8,7 +8,7 @@ struct SessionView: View {
     var workout: DailyWorkout
     var onClose: () -> Void
     var onSetCompleted: () -> Void
-    var onSessionCompleted: (WorkoutSessionRecord) -> Void
+    var onSessionCompleted: (WorkoutSessionRecord, DailyWorkout) -> Void
     
     @State private var currentKilos: Double = 14.0
     @State private var currentReps: Int = 12
@@ -17,6 +17,10 @@ struct SessionView: View {
     @State private var isShowingMetronome: Bool = false
     @State private var setCompletedTrigger: Int = 0
     @State private var sessionFinishedTrigger: Int = 0
+    
+    private var sessionWorkout: DailyWorkout {
+        services.session.state?.workout ?? workout
+    }
     
     private var currentExerciseIndex: Int {
         services.session.state?.currentExerciseIndex ?? 0
@@ -27,18 +31,20 @@ struct SessionView: View {
     }
     
     private var currentExercise: Exercise {
-        let activeWorkout = services.session.state?.workout ?? workout
-        guard currentExerciseIndex < activeWorkout.exercises.count else {
-            return activeWorkout.exercises.first ?? workout.exercises[0]
+        guard currentExerciseIndex < sessionWorkout.exercises.count else {
+            return sessionWorkout.exercises.first ?? workout.exercises[0]
         }
-        return activeWorkout.exercises[currentExerciseIndex]
+        return sessionWorkout.exercises[currentExerciseIndex]
     }
     
     private var isFinalSetOfWorkout: Bool {
-        let activeWorkout = services.session.state?.workout ?? workout
-        let isLastExercise = currentExerciseIndex >= activeWorkout.exercises.count - 1
+        let isLastExercise = currentExerciseIndex >= sessionWorkout.exercises.count - 1
         let isLastSet = currentSetIndex >= currentExercise.sets.count - 1
         return isLastExercise && isLastSet
+    }
+    
+    private var isBodyweightExercise: Bool {
+        currentExercise.isBodyweight || currentKilos == 0 || (currentExercise.sets.first?.targetKilos ?? 0) == 0
     }
     
     private var exerciseSubtitle: String {
@@ -52,197 +58,205 @@ struct SessionView: View {
             prescriptionText = "\(currentReps) repeticiones"
         }
         
-        if currentExercise.isBodyweight {
+        if isBodyweightExercise {
             return "Peso corporal · \(prescriptionText)"
         } else {
             return "Mancuernas de \(String(format: "%.0f", currentKilos)) kg · \(prescriptionText)"
         }
     }
     
+    private var currentSetRestSeconds: Int {
+        currentExercise.sets[safe: currentSetIndex]?.restSeconds ?? 90
+    }
+    
+    private var formattedCurrentSetRest: String {
+        let mins = currentSetRestSeconds / 60
+        let secs = currentSetRestSeconds % 60
+        return String(format: "%d:%02d", mins, secs)
+    }
+    
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             // Barra superior
             HStack {
-                    Button {
-                        isShowingDiscardSheet = true
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(Palette.paper)
-                            .frame(width: 44, height: 44)
-                            .background(Color.white.opacity(0.08), in: Circle())
-                    }
-                    .buttonStyle(.plain)
-                    
-                    Spacer()
-                    
-                    VStack(spacing: 2) {
-                        Text(workout.title)
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(Palette.paper)
-                        Text("Ejercicio \(currentExerciseIndex + 1) de \(workout.exercises.count)")
-                            .font(.captionText)
-                            .foregroundStyle(Palette.textSecondary)
-                    }
-                    
-                    Spacer()
-                    
-                    // Cronómetro real en marcha
-                    HStack(spacing: 4) {
-                        Image(systemName: "stopwatch")
-                            .font(.system(size: 13))
-                            .foregroundStyle(Palette.redText)
-                        Text(services.session.formattedElapsed)
-                            .font(.system(size: 14, weight: .semibold).monospacedDigit())
-                            .foregroundStyle(Palette.paper)
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Color.white.opacity(0.08), in: Capsule())
+                Button {
+                    isShowingDiscardSheet = true
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(Palette.paper)
+                        .frame(width: 44, height: 44)
+                        .background(Color.white.opacity(0.08), in: Circle())
                 }
-                .padding(.top, 12)
+                .buttonStyle(.plain)
                 
-                // Segmentos de progreso de ejercicios
-                ProgressSegments(totalSegments: workout.exercises.count, currentStep: currentExerciseIndex + 1)
+                Spacer()
                 
-                // Titular del ejercicio actual con acceso a Guía Técnica
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .firstTextBaseline) {
-                        SerifHeadline(text: "\(currentExercise.name.components(separatedBy: " ").first ?? "") *\(currentExercise.name.components(separatedBy: " ").dropFirst().joined(separator: " "))*")
-                        
-                        Spacer()
-                        
-                        Button {
-                            isShowingGuideSheet = true
-                        } label: {
-                            HStack(spacing: 5) {
-                                Image(systemName: "questionmark.circle.fill")
-                                    .font(.system(size: 13, weight: .semibold))
-                                Text("Ver técnica")
-                                    .font(.system(size: 12, weight: .semibold))
-                            }
-                            .foregroundStyle(Palette.blush)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(Palette.burgundy.opacity(0.40), in: Capsule())
-                            .overlay {
-                                Capsule().strokeBorder(Palette.red.opacity(0.30), lineWidth: 1)
-                            }
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Ver técnica de \(currentExercise.name)")
-                    }
-                    
-                    Text(exerciseSubtitle)
-                        .font(.bodyText)
+                VStack(spacing: 2) {
+                    Text(sessionWorkout.title)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Palette.paper)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Text("Ejercicio \(currentExerciseIndex + 1) de \(sessionWorkout.exercises.count)")
+                        .font(.captionText)
                         .foregroundStyle(Palette.textSecondary)
-                }
-                .padding(.top, 4)
-                
-                // Consejo del Coach IA
-                CoachTip(tip: currentExercise.coachTip)
-                
-                // Lista de series
-                VStack(alignment: .leading, spacing: 10) {
-                    // Cabecera adaptativa (Corporal vs Kilos)
-                    HStack {
-                        Text("#")
-                            .frame(width: 20, alignment: .leading)
-                        if currentExercise.isBodyweight {
-                            Text("MODALIDAD")
-                                .frame(width: 80, alignment: .leading)
-                            Text(currentExercise.metricUnit == .seconds ? "TIEMPO" : "REPS")
-                                .frame(width: 65, alignment: .leading)
-                        } else {
-                            Text("KILOS")
-                                .frame(width: 70, alignment: .leading)
-                            Text(currentExercise.metricUnit == .seconds ? "TIEMPO" : "REPS")
-                                .frame(width: 70, alignment: .leading)
-                        }
-                        Spacer()
-                        Text("ESTADO")
-                    }
-                    .font(.labelTag)
-                    .tracking(0.8)
-                    .foregroundStyle(Palette.textSecondary)
-                    .padding(.horizontal, 14)
-                    
-                    VStack(spacing: 0) {
-                        ForEach(Array(currentExercise.sets.enumerated()), id: \.element.id) { index, setItem in
-                            SetRow(
-                                setItem: setItem,
-                                isCurrent: index == currentSetIndex,
-                                isBodyweight: currentExercise.isBodyweight,
-                                metricUnit: currentExercise.metricUnit,
-                                exerciseName: currentExercise.name,
-                                onToggleCheck: {
-                                    if index == currentSetIndex {
-                                        completeSet()
-                                    }
-                                },
-                                onKilosChange: { newKilos in
-                                    handleKilosChange(for: index, newKilos: newKilos)
-                                },
-                                onRepsChange: { newReps in
-                                    handleRepsChange(for: index, newReps: newReps)
-                                }
-                            )
-                            
-                            if index < currentExercise.sets.count - 1 {
-                                MatteDivider()
-                            }
-                        }
-                    }
-                    .matteCard(cornerRadius: 20, padding: 14)
+                        .lineLimit(1)
                 }
                 
                 Spacer()
                 
-                // Pie: Aviso de descanso y botones de ejecución (Doble modalidad: Coach guiado o Check rápido)
-                VStack(spacing: 10) {
-                    Text(isFinalSetOfWorkout ? "Última serie del entrenamiento" : "Después descansas 1:30")
-                        .font(.captionText)
-                        .foregroundStyle(Palette.textSecondary)
+                // Cronómetro real en marcha
+                HStack(spacing: 4) {
+                    Image(systemName: "stopwatch")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Palette.redText)
+                    Text(services.session.formattedElapsed)
+                        .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(Palette.paper)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(Color.white.opacity(0.08), in: Capsule())
+            }
+            .padding(.top, 12)
+            
+            // Segmentos de progreso de ejercicios
+            ProgressSegments(totalSegments: sessionWorkout.exercises.count, currentStep: currentExerciseIndex + 1)
+            
+            // Titular del ejercicio actual con acceso a Guía Técnica
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline) {
+                    SerifHeadline(text: SerifHeadline.highlightingLastWord(currentExercise.name))
                     
-                    // Botón primario: Hacer serie con Coach (Metrónomo de ritmo sensorial o temporizador)
+                    Spacer()
+                    
                     Button {
-                        isShowingMetronome = true
+                        isShowingGuideSheet = true
                     } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: currentExercise.isTimed ? "stopwatch.fill" : "metronome.fill")
-                                .font(.system(size: 15, weight: .semibold))
-                            Text(currentExercise.isTimed ? "Hacer tiempo con Coach" : "Hacer serie con Coach")
-                                .font(.system(size: 16, weight: .bold))
+                        HStack(spacing: 5) {
+                            Image(systemName: "questionmark.circle.fill")
+                                .font(.system(size: 13, weight: .semibold))
+                            Text("Ver técnica")
+                                .font(.system(size: 12, weight: .semibold))
+                        }
+                        .foregroundStyle(Palette.blush)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Palette.burgundy.opacity(0.40), in: Capsule())
+                        .overlay {
+                            Capsule().strokeBorder(Palette.red.opacity(0.30), lineWidth: 1)
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Ver técnica de \(currentExercise.name)")
+                }
+                
+                Text(exerciseSubtitle)
+                    .font(.bodyText)
+                    .foregroundStyle(Palette.textSecondary)
+            }
+            .padding(.top, 4)
+            
+            // Consejo del Coach IA
+            CoachTip(tip: currentExercise.coachTip)
+            
+            // Lista de series
+            VStack(alignment: .leading, spacing: 10) {
+                // Cabecera adaptativa (Corporal vs Kilos)
+                HStack {
+                    Text("#")
+                        .frame(width: 20, alignment: .leading)
+                    if !isBodyweightExercise {
+                        Text("KILOS")
+                            .frame(width: 70, alignment: .leading)
+                    }
+                    Text(currentExercise.metricUnit == .seconds ? "TIEMPO" : "REPS")
+                        .frame(width: 70, alignment: .leading)
+                    Spacer()
+                    Text("ESTADO")
+                }
+                .font(.labelTag)
+                .tracking(0.8)
+                .foregroundStyle(Palette.textSecondary)
+                .padding(.horizontal, 14)
+                
+                VStack(spacing: 0) {
+                    ForEach(Array(currentExercise.sets.enumerated()), id: \.element.id) { index, setItem in
+                        SetRow(
+                            setItem: setItem,
+                            isCurrent: index == currentSetIndex,
+                            isBodyweight: isBodyweightExercise,
+                            metricUnit: currentExercise.metricUnit,
+                            exerciseName: currentExercise.name,
+                            onToggleCheck: {
+                                if index == currentSetIndex {
+                                    completeSet()
+                                }
+                            },
+                            onKilosChange: { newKilos in
+                                handleKilosChange(for: index, newKilos: newKilos)
+                            },
+                            onRepsChange: { newReps in
+                                handleRepsChange(for: index, newReps: newReps)
+                            }
+                        )
+                        
+                        if index < currentExercise.sets.count - 1 {
+                            MatteDivider()
                         }
                     }
-                    .buttonStyle(.primaryButton)
-                    
-                    // Botón secundario: Check directo para veteranos
-                    Button(isFinalSetOfWorkout ? "Finalizar sin coach" : "Serie \(currentSetIndex + 1) hecha") {
-                        completeSet()
-                    }
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(Palette.paper.opacity(0.85))
-                    .frame(minHeight: 44)
-                    
-                    Button("Saltar ejercicio") {
-                        skipExercise()
-                    }
+                }
+                .matteCard(cornerRadius: 20, padding: 14)
+            }
+            
+            Spacer()
+            
+            // Pie: Aviso de descanso y botones de ejecución (Doble modalidad: Coach guiado o Check rápido)
+            VStack(spacing: 10) {
+                Text(isFinalSetOfWorkout ? "Última serie del entrenamiento" : "Después descansas \(formattedCurrentSetRest)")
                     .font(.captionText)
                     .foregroundStyle(Palette.textSecondary)
+                
+                // Botón primario: Hacer serie con Coach (Metrónomo de ritmo sensorial o temporizador)
+                Button {
+                    isShowingMetronome = true
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: currentExercise.isTimed ? "stopwatch.fill" : "metronome.fill")
+                            .font(.system(size: 15, weight: .semibold))
+                        Text(currentExercise.isTimed ? "Hacer tiempo con Coach" : "Hacer serie con Coach")
+                            .font(.system(size: 16, weight: .bold))
+                    }
                 }
-                .padding(.bottom, 24)
+                .buttonStyle(.primaryButton)
+                
+                // Botón secundario: Check directo para veteranos
+                Button(isFinalSetOfWorkout ? "Finalizar sin coach" : "Serie \(currentSetIndex + 1) hecha") {
+                    completeSet()
+                }
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(Palette.paper.opacity(0.85))
+                .frame(minHeight: 44)
+                
+                Button("Saltar ejercicio") {
+                    skipExercise()
+                }
+                .font(.captionText)
+                .foregroundStyle(Palette.textSecondary)
             }
-            .padding(.horizontal, 20)
-            .background {
-                AmbientBackground(
-                    topSpotOffset: CGSize(width: -100, height: -280),
-                    bottomSpotOffset: CGSize(width: 100, height: 260)
-                )
-            }
-            .onAppear {
+            .padding(.bottom, 24)
+        }
+        .padding(.horizontal, 20)
+        .background {
+            AmbientBackground(
+                topSpotOffset: CGSize(width: -100, height: -280),
+                bottomSpotOffset: CGSize(width: 100, height: 260)
+            )
+        }
+        .onAppear {
             if !services.session.isSessionActive {
                 services.session.startSession(workout: workout)
             }
@@ -258,7 +272,7 @@ struct SessionView: View {
         .sensoryFeedback(.success, trigger: sessionFinishedTrigger)
         .sheet(isPresented: $isShowingDiscardSheet) {
             ConfirmDiscardSessionSheet(
-                workoutTitle: workout.title,
+                workoutTitle: sessionWorkout.title,
                 elapsedMinutes: max(0, (services.session.state?.elapsedSeconds ?? 0) / 60),
                 completedSets: countCompletedSets(),
                 onResume: {
@@ -283,7 +297,7 @@ struct SessionView: View {
                 exercise: currentExercise,
                 setNumber: currentSetIndex + 1,
                 targetRepsOrSeconds: currentReps,
-                kilosText: currentExercise.isBodyweight ? "Peso corporal" : "\(String(format: "%.0f", currentKilos)) kg",
+                kilosText: isBodyweightExercise ? "Peso corporal" : "\(String(format: "%.0f", currentKilos)) kg",
                 onComplete: { completedCount in
                     isShowingMetronome = false
                     currentReps = completedCount
@@ -328,8 +342,7 @@ struct SessionView: View {
     }
     
     private func countCompletedSets() -> Int {
-        let activeWorkout = services.session.state?.workout ?? workout
-        return activeWorkout.exercises.reduce(0) { sum, ex in
+        sessionWorkout.exercises.reduce(0) { sum, ex in
             sum + ex.sets.filter(\.isCompleted).count
         }
     }
@@ -346,18 +359,22 @@ struct SessionView: View {
     
     private func finishSessionAndOpenSummary() {
         sessionFinishedTrigger += 1
+        let completedWorkout = sessionWorkout
         Task {
-            if let record = try? await services.session.finishAndSaveSession(perceivedEffort: nil) {
-                onSessionCompleted(record)
-            } else {
-                onSessionCompleted(WorkoutSessionRecord.mockSummary)
+            do {
+                let record = try await services.session.finishAndSaveSession(perceivedEffort: nil)
+                onSessionCompleted(record, completedWorkout)
+            } catch {
+                #if DEBUG
+                print("Error al guardar sesión: \(error.localizedDescription)")
+                #endif
+                onSessionCompleted(WorkoutSessionRecord.mockSummary, completedWorkout)
             }
         }
     }
     
     private func skipExercise() {
-        let activeWorkout = services.session.state?.workout ?? workout
-        if currentExerciseIndex + 1 < activeWorkout.exercises.count {
+        if currentExerciseIndex + 1 < sessionWorkout.exercises.count {
             if var state = services.session.state {
                 state.currentExerciseIndex += 1
                 state.currentSetIndex = 0
@@ -380,6 +397,6 @@ private extension Array {
         workout: WorkoutPlan.mockWeekPlan.days[0],
         onClose: {},
         onSetCompleted: {},
-        onSessionCompleted: { _ in }
+        onSessionCompleted: { _, _ in }
     )
 }

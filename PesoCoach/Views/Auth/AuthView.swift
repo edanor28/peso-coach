@@ -256,22 +256,7 @@ struct AuthView: View {
                 }
                 .glassCard(cornerRadius: 28, padding: 22)
                 
-                // Botón Continuar con Apple
-                Button {
-                    handleAppleSignIn()
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "apple.logo")
-                            .font(.system(size: 18, weight: .semibold))
-                        Text("Continuar con Apple")
-                            .font(.buttonText)
-                    }
-                    .foregroundStyle(Palette.ink)
-                    .padding(.vertical, 16)
-                    .frame(maxWidth: .infinity)
-                    .background(Palette.paper, in: Capsule())
-                }
-                
+
                 // Aviso legal
                 Text("Al continuar aceptas los Términos de uso y la Política de privacidad.")
                     .font(.captionText)
@@ -359,25 +344,7 @@ struct AuthView: View {
         }
     }
     
-    private func handleAppleSignIn() {
-        errorMessage = nil
-        isLoading = true
-        Task {
-            do {
-                try await services.auth.signInWithApple()
-                if let uid = services.auth.currentUser?.id {
-                    services.weight.startObserving(userId: uid)
-                    services.plan.startObserving(userId: uid)
-                }
-                isLoading = false
-                onLoginSuccess(services.auth.hasCompletedOnboarding)
-            } catch {
-                isLoading = false
-                errorMessage = "Acceso con Apple no disponible en este dispositivo."
-            }
-        }
-    }
-    
+
     // MARK: - Recuperación de contraseña
     
     private var resetPasswordSheet: some View {

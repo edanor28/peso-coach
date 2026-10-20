@@ -37,7 +37,7 @@ struct PlanView: View {
                 // Tarjeta Hero del día seleccionado
                 VStack(alignment: .leading, spacing: 14) {
                     HStack {
-                        Chip(text: chipTextFor(selectedDay), style: selectedDay.status == .today ? .redTint : .neutral)
+                        Chip(text: chipTextFor(selectedDay), style: selectedDay.id == WorkoutPlan.currentDayId() ? .redTint : .neutral)
                         Spacer()
                     }
                     
@@ -138,15 +138,38 @@ struct PlanView: View {
             }
             .padding(.horizontal, 20)
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            Color.clear
+                .frame(height: 12)
+                .background {
+                    LinearGradient(
+                        colors: [
+                            Palette.ink.opacity(0.95),
+                            Palette.ink.opacity(0.60),
+                            Palette.ink.opacity(0.0)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .ignoresSafeArea(edges: .top)
+                }
+        }
         .onAppear {
-            if let current = services.plan.currentPlan {
+            if var current = services.plan.currentPlan {
+                current.resetCompletedDaysIfNewWeek()
+                services.plan.currentPlan = current
                 self.plan = current
                 self.selectedDayId = WorkoutPlan.currentDayId()
             } else {
                 Task {
-                    if let loaded = try? await services.plan.fetchPlan() {
+                    do {
+                        let loaded = try await services.plan.fetchPlan()
                         self.plan = loaded
                         self.selectedDayId = WorkoutPlan.currentDayId()
+                    } catch {
+                        #if DEBUG
+                        print("Error al cargar plan de entrenamiento: \(error.localizedDescription)")
+                        #endif
                     }
                 }
             }
@@ -154,7 +177,8 @@ struct PlanView: View {
     }
     
     private func chipTextFor(_ day: DailyWorkout) -> String {
-        if day.status == .today {
+        let isToday = day.id == WorkoutPlan.currentDayId()
+        if isToday {
             let totalTrainingDays = plan.days.filter { $0.dayNumberInPlan != nil }.count
             let currentNum = day.dayNumberInPlan ?? 1
             return "HOY · DÍA \(currentNum) DE \(totalTrainingDays)"

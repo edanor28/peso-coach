@@ -41,6 +41,7 @@
 		1000000000000000000000A5 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000A4 /* GoogleService-Info.plist */; };
 		1000000000000000000000A7 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 1000000000000000000000F1 /* FirebaseAuth */; };
 		1000000000000000000000A9 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 1000000000000000000000F2 /* FirebaseFirestore */; };
+		1000000000000000000000AB /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = 1000000000000000000000F3 /* FirebaseFunctions */; };
 		100000000000000000000073 /* FloatingTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000072 /* FloatingTabBar.swift */; };
 		100000000000000000000075 /* NumberCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000074 /* NumberCard.swift */; };
 		100000000000000000000077 /* DayStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000076 /* DayStrip.swift */; };
@@ -155,6 +156,7 @@
 			files = (
 				1000000000000000000000A7 /* FirebaseAuth in Frameworks */,
 				1000000000000000000000A9 /* FirebaseFirestore in Frameworks */,
+				1000000000000000000000AB /* FirebaseFunctions in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -414,6 +416,7 @@
 			packageProductDependencies = (
 				1000000000000000000000F1 /* FirebaseAuth */,
 				1000000000000000000000F2 /* FirebaseFirestore */,
+				1000000000000000000000F3 /* FirebaseFunctions */,
 			);
 			productName = PesoCoach;
 			productReference = 100000000000000000000005 /* PesoCoach.app */;
@@ -562,6 +565,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 1000000000000000000000F0 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseFirestore;
+		};
+		1000000000000000000000F3 /* FirebaseFunctions */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1000000000000000000000F0 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFunctions;
 		};
 /* End XCSwiftPackageProductDependency section */
 

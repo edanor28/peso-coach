@@ -15,6 +15,9 @@ struct RegisterWeightSheet: View {
     @State private var isDragging: Bool = false
     @State private var isShowingDirectInput: Bool = false
     @State private var isShowingJumpAlert: Bool = false
+    @State private var currentAppError: AppError? = nil
+    @State private var isShowingErrorAlert: Bool = false
+    @State private var isSaving: Bool = false
     
     private let hapticFeedback = UIImpactFeedbackGenerator(style: .light)
     private let stepWidth: CGFloat = 8.5
@@ -23,14 +26,15 @@ struct RegisterWeightSheet: View {
         services.weight.entries.last
     }
     
-    private var lastRecordedWeight: Double {
+    private var lastRecordedWeight: Double? {
         lastEntry?.weightKg ?? services.auth.currentUser?.currentWeight ?? services.weight.latestWeight
     }
-    
+
     private var weightDelta: Double {
-        weight - lastRecordedWeight
+        guard let base = lastRecordedWeight else { return 0.0 }
+        return weight - base
     }
-    
+
     private var todayChipText: String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "es_ES")
@@ -134,7 +138,7 @@ struct RegisterWeightSheet: View {
                                             dragStartWeight = weight
                                         }
                                         let deltaKg = -Double(value.translation.width / stepWidth) * 0.1
-                                        let rawNew = max(30.0, min(250.0, (dragStartWeight + deltaKg * 10).rounded() / 10))
+                                        let rawNew = max(30.0, min(250.0, ((dragStartWeight + deltaKg) * 10.0).rounded() / 10.0))
                                         if rawNew != weight {
                                             weight = rawNew
                                             hapticFeedback.impactOccurred()
@@ -249,6 +253,15 @@ struct RegisterWeightSheet: View {
             let diffFormatted = String(format: "%.1f", abs(weightDelta)).replacingOccurrences(of: ".", with: ",")
             Text("Has seleccionado una variación de \(diffFormatted) kg respecto a tu último dato registrado. ¿Deseas confirmarlo?")
         }
+        .alert(
+            "Error al registrar peso",
+            isPresented: $isShowingErrorAlert,
+            presenting: currentAppError
+        ) { _ in
+            Button("Aceptar", role: .cancel) {}
+        } message: { error in
+            Text(error.localizedDescription)
+        }
     }
     
     private var rulerMarksView: some View {
@@ -287,18 +300,16 @@ struct RegisterWeightSheet: View {
     }
     
     private func initializeWeight() {
-        let current = services.weight.entries.last?.weightKg
-            ?? services.auth.currentUser?.currentWeight
-            ?? services.weight.latestWeight
-        let clamped = max(30.0, min(250.0, (current * 10).rounded() / 10))
+        let current = lastRecordedWeight ?? 75.0
+        let clamped = max(30.0, min(250.0, ((current * 10.0).rounded() / 10.0)))
         self.weight = clamped
         self.initialWeight = clamped
         self.dragStartWeight = clamped
         self.hapticFeedback.prepare()
     }
-    
+
     private func adjustWeight(by delta: Double) {
-        let newWeight = max(30.0, min(250.0, (weight + delta * 10).rounded() / 10))
+        let newWeight = max(30.0, min(250.0, ((weight + delta) * 10.0).rounded() / 10.0))
         if newWeight != weight {
             weight = newWeight
             dragStartWeight = newWeight
@@ -315,13 +326,22 @@ struct RegisterWeightSheet: View {
     }
     
     private func commitSaveWeight() {
+        guard !isSaving else { return }
+        isSaving = true
         Task {
-            _ = try? await services.weight.addEntry(weightKg: weight, date: Date(), note: nil)
-            if var user = services.auth.currentUser {
-                user.currentWeight = weight
-                services.auth.currentUser = user
+            do {
+                _ = try await services.weight.addEntry(weightKg: weight, date: Date(), note: nil)
+                if var user = services.auth.currentUser {
+                    user.currentWeight = weight
+                    services.auth.currentUser = user
+                }
+                isPresented = false
+            } catch {
+                let appError = AppError.from(error)
+                self.currentAppError = appError
+                self.isShowingErrorAlert = true
             }
-            isPresented = false
+            isSaving = false
         }
     }
 }

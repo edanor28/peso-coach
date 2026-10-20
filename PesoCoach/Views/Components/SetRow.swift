@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Fila de serie en sesión activa (guia-diseño.md §3 SetRow).
-/// Número de serie, píldora de kilos, píldora de repeticiones y check de 40 pt.
+/// Número de serie, píldora de kilos (solo ejercicios con carga), píldora de repeticiones y check de 40 pt.
 /// Estados: hecha (check relleno), actual (borde red 60%), pendiente.
 struct SetRow: View {
     let setItem: WorkoutSet
@@ -39,16 +39,8 @@ struct SetRow: View {
                 .foregroundStyle(isCurrent ? Palette.redText : Palette.textSecondary)
                 .frame(width: 20, alignment: .leading)
             
-            // Píldora de modalidad / kilos (interactiva si no es ejercicio corporal)
-            if isBodyweight {
-                Text("Corporal")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Palette.paper)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
-                    .frame(minHeight: 44)
-            } else {
+            // Píldora de kilos (solo si NO es ejercicio corporal)
+            if !isBodyweight {
                 Button {
                     isShowingEditSheet = true
                 } label: {

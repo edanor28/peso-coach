@@ -11,7 +11,7 @@ struct DayStrip: View {
         HStack(spacing: 8) {
             ForEach(days) { day in
                 let isSelected = day.id == selectedDayId
-                let isToday = day.status == .today
+                let isToday = day.id == WorkoutPlan.currentDayId()
                 let isDone = day.status == .done
                 let isRest = day.status == .rest
                 

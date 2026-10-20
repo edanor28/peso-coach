@@ -135,6 +135,6 @@ extension UserProfile {
         experienceLevel: .intermediate,
         availableEquipment: ["Mancuernas", "Barra", "Banco regulable"],
         completedSessionsCount: 18,
-        memberSince: Calendar.current.date(from: DateComponents(year: 2024, month: 9, day: 15)) ?? Date()
+        memberSince: Date()
     )
 }

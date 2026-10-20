@@ -33,8 +33,8 @@ struct ProgressView: View {
         return result.isEmpty ? entries : result
     }
     
-    private var latestWeight: Double {
-        services.weight.latestWeight
+    private var currentWeightValue: Double? {
+        services.weight.latestWeight ?? services.auth.currentUser?.currentWeight
     }
     
     private var targetWeight: Double {
@@ -107,20 +107,36 @@ struct ProgressView: View {
                     .padding(.top, 16)
                 
                 // Cifra protagonista y chip de variación
-                HStack(alignment: .bottom, spacing: 14) {
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text(String(format: "%.1f", latestWeight).replacingOccurrences(of: ".", with: ","))
-                            .font(.weightHero)
-                            .foregroundStyle(Palette.paper)
-                            .tracking(-3.5)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                        
-                        Text("kg")
-                            .font(.statNumber(size: 28))
-                            .foregroundStyle(Palette.textSecondary)
+                HStack(alignment: .bottom, spacing: 12) {
+                    if let currentWeight = currentWeightValue {
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                            Text(String(format: "%.1f", currentWeight).replacingOccurrences(of: ".", with: ","))
+                                .font(.weightHero)
+                                .foregroundStyle(Palette.paper)
+                                .tracking(-3.5)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                            
+                            Text("kg")
+                                .font(.statNumber(size: 28))
+                                .foregroundStyle(Palette.textSecondary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                        }
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    } else {
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                            Text("—")
+                                .font(.weightHero)
+                                .foregroundStyle(Palette.textSecondary)
+                                .tracking(-3.5)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                        }
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                     }
-                    .lineLimit(1)
                     
                     Chip(
                         text: variationChipText,
@@ -131,6 +147,8 @@ struct ProgressView: View {
                     
                     Spacer()
                 }
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 
                 // Tarjeta de cristal con gráfica y selector de rango
                 VStack(alignment: .leading, spacing: 14) {
@@ -307,22 +325,18 @@ struct ProgressView: View {
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             Color.clear
-                .frame(height: 8)
+                .frame(height: 12)
                 .background {
-                    Rectangle()
-                        .fill(.ultraThinMaterial)
-                        .overlay {
-                            LinearGradient(
-                                colors: [
-                                    Palette.ink.opacity(0.95),
-                                    Palette.ink.opacity(0.50),
-                                    Palette.ink.opacity(0.0)
-                                ],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        }
-                        .ignoresSafeArea(edges: .top)
+                    LinearGradient(
+                        colors: [
+                            Palette.ink.opacity(0.95),
+                            Palette.ink.opacity(0.60),
+                            Palette.ink.opacity(0.0)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .ignoresSafeArea(edges: .top)
                 }
         }
         .sheet(isPresented: $isShowingRegisterSheet) {
@@ -330,7 +344,13 @@ struct ProgressView: View {
         }
         .onAppear {
             Task {
-                _ = try? await services.weight.fetchEntries()
+                do {
+                    _ = try await services.weight.fetchEntries()
+                } catch {
+                    #if DEBUG
+                    print("Error al cargar historial de peso: \(error.localizedDescription)")
+                    #endif
+                }
             }
         }
     }

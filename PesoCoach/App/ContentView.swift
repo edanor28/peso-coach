@@ -7,7 +7,7 @@ enum AppRoute: Equatable {
     case mainApp
     case activeSession(DailyWorkout)
     case activeRest
-    case sessionSummary(WorkoutSessionRecord)
+    case sessionSummary(WorkoutSessionRecord, DailyWorkout)
 }
 
 /// Enrutador principal de la aplicación PesoCoach (guia-diseño.md §5 Navegación y BUG-02).
@@ -69,7 +69,8 @@ struct ContentView: View {
                     }
                 })
                 .id("route_generatingPlan")
-                .transition(.opacity)
+                .background(Palette.ink)
+                .transition(.asymmetric(insertion: .opacity, removal: .identity))
                 
             case .mainApp:
                 MainTabView(
@@ -91,7 +92,8 @@ struct ContentView: View {
                     }
                 )
                 .id("route_mainApp")
-                .transition(.opacity)
+                .background(Palette.ink)
+                .transition(.asymmetric(insertion: .opacity, removal: .identity))
                 
             case .activeSession(let workout):
                 SessionView(
@@ -106,9 +108,10 @@ struct ContentView: View {
                             currentRoute = .activeRest
                         }
                     },
-                    onSessionCompleted: { record in
+                    onSessionCompleted: { record, completedWorkout in
+                        activeWorkout = completedWorkout
                         withAnimation(.easeInOut(duration: 0.25)) {
-                            currentRoute = .sessionSummary(record)
+                            currentRoute = .sessionSummary(record, completedWorkout)
                         }
                     }
                 )
@@ -119,7 +122,9 @@ struct ContentView: View {
                 RestView(
                     onRestFinished: {
                         withAnimation(.easeInOut(duration: 0.25)) {
-                            if let workout = activeWorkout {
+                            let workoutToResume = services.session.state?.workout ?? activeWorkout
+                            if let workout = workoutToResume {
+                                activeWorkout = workout
                                 currentRoute = .activeSession(workout)
                             } else {
                                 currentRoute = .mainApp
@@ -136,43 +141,45 @@ struct ContentView: View {
                 .id("route_rest")
                 .transition(.opacity)
                 
-            case .sessionSummary(let record):
+            case .sessionSummary(let record, let completedWorkout):
                 SessionSummaryView(
                     record: record,
-                    workout: activeWorkout,
+                    workout: completedWorkout,
                     onFinish: { perceivedEffort in
                         // BUG-17: Persistir sesión en el estado del usuario
                         if var user = services.auth.currentUser {
                             user.completedSessionsCount += 1
                             services.auth.currentUser = user
                         }
-                        
+
                         // Guardar esfuerzo y aplicar progresión en servicio
                         Task {
-                            try? await services.session.applySessionProgression(
-                                effort: perceivedEffort,
-                                record: record,
-                                workout: activeWorkout
-                            )
+                            do {
+                                try await services.session.applySessionProgression(
+                                    effort: perceivedEffort,
+                                    record: record,
+                                    workout: completedWorkout
+                                )
+                            } catch {
+                                #if DEBUG
+                                print("Error al aplicar progresión de sesión: \(error.localizedDescription)")
+                                #endif
+                            }
                         }
-                        
+
                         // Aplicar sobrecarga progresiva adaptativa al plan en memoria
                         if var plan = services.plan.currentPlan {
                             for i in 0..<plan.days.count {
                                 if plan.days[i].id == record.workoutId {
-                                    if record.completedExercisesCount == record.totalExercisesCount && record.totalExercisesCount > 0 {
-                                        plan.days[i].status = .done
-                                    }
+                                    plan.days[i].status = .done
                                 }
                             }
-                            
-                            if let resolved = activeWorkout ?? plan.days.first(where: { $0.id == record.workoutId }) {
-                                let adjustments = AdaptiveProgressionEngine.calculateAdjustments(workout: resolved, effort: perceivedEffort)
-                                plan = AdaptiveProgressionEngine.applyProgressions(to: plan, workoutId: record.workoutId, adjustments: adjustments)
-                            }
+
+                            let adjustments = AdaptiveProgressionEngine.calculateAdjustments(workout: completedWorkout, effort: perceivedEffort)
+                            plan = AdaptiveProgressionEngine.applyProgressions(to: plan, workoutId: record.workoutId, adjustments: adjustments)
                             services.plan.currentPlan = plan
                         }
-                        
+
                         withAnimation(.easeInOut(duration: 0.25)) {
                             currentRoute = .mainApp
                         }

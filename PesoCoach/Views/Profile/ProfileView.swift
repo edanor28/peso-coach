@@ -41,6 +41,10 @@ struct ProfileView: View {
         services.weight.entries.last?.weightKg ?? user.currentWeight
     }
     
+    private var memberSinceDate: Date {
+        services.auth.accountCreationDate ?? services.auth.currentUser?.memberSince ?? user.memberSince
+    }
+    
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
@@ -71,7 +75,7 @@ struct ProfileView: View {
                                 .font(.sectionTitle)
                                 .foregroundStyle(Palette.paper)
                             
-                            Text("Entrenando desde \(formattedMemberSince(user.memberSince))")
+                            Text("Entrenando desde \(formattedMemberSince(memberSinceDate))")
                                 .font(.captionText)
                                 .foregroundStyle(Palette.textSecondary)
                         }
@@ -82,12 +86,14 @@ struct ProfileView: View {
                     MatteDivider()
                     
                     // 3 Cifras
-                    HStack(spacing: 24) {
+                    HStack(spacing: 12) {
                         statColumn(value: "\(user.completedSessionsCount)", label: "sesiones")
                         statColumn(value: String(format: "%.1f kg", currentWeightValue).replacingOccurrences(of: ".", with: ","), label: "ahora")
                         statColumn(value: String(format: "%.1f kg", user.targetWeight).replacingOccurrences(of: ".", with: ","), label: "meta")
                     }
                     .frame(maxWidth: .infinity)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                 }
                 .glassCard(cornerRadius: 28, padding: 22)
                 
@@ -207,7 +213,13 @@ struct ProfileView: View {
                             Button("Cerrar sesión", role: .destructive) {
                                 Task {
                                     services.resetSessionState()
-                                    try? await services.auth.signOut()
+                                    do {
+                                        try await services.auth.signOut()
+                                    } catch {
+                                        #if DEBUG
+                                        print("Error al cerrar sesión: \(error.localizedDescription)")
+                                        #endif
+                                    }
                                     onSignOut()
                                 }
                             }
@@ -241,22 +253,18 @@ struct ProfileView: View {
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             Color.clear
-                .frame(height: 8)
+                .frame(height: 12)
                 .background {
-                    Rectangle()
-                        .fill(.ultraThinMaterial)
-                        .overlay {
-                            LinearGradient(
-                                colors: [
-                                    Palette.ink.opacity(0.95),
-                                    Palette.ink.opacity(0.50),
-                                    Palette.ink.opacity(0.0)
-                                ],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        }
-                        .ignoresSafeArea(edges: .top)
+                    LinearGradient(
+                        colors: [
+                            Palette.ink.opacity(0.95),
+                            Palette.ink.opacity(0.60),
+                            Palette.ink.opacity(0.0)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .ignoresSafeArea(edges: .top)
                 }
         }
         .sheet(isPresented: $isShowingDeleteAccountSheet) {
@@ -323,11 +331,17 @@ struct ProfileView: View {
             Text(value)
                 .font(.statNumber(size: 24))
                 .foregroundStyle(Palette.paper)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
             Text(label)
                 .font(.captionText)
                 .foregroundStyle(Palette.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
     }
     
     private func profileRow(title: String, value: String) -> some View {

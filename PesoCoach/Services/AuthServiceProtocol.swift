@@ -8,6 +8,7 @@ protocol AuthServiceProtocol: AnyObject {
     var isAuthenticated: Bool { get }
     var hasCompletedOnboarding: Bool { get set }
     var currentUserEmail: String? { get }
+    var accountCreationDate: Date? { get }
     
     func signIn(email: String, password: String) async throws
     func signUp(email: String, password: String, name: String) async throws
@@ -35,6 +36,10 @@ final class MockAuthService: AuthServiceProtocol {
     
     var currentUserEmail: String? {
         currentUser?.email
+    }
+    
+    var accountCreationDate: Date? {
+        currentUser?.memberSince
     }
     
     private static var registeredEmails: Set<String> = []

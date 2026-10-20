@@ -11,8 +11,8 @@ final class FirestoreService: WeightServiceProtocol {
     var entries: [WeightEntry] = []
     var targetWeight: Double = 73.0
     
-    var latestWeight: Double {
-        entries.last?.weightKg ?? 78.4
+    var latestWeight: Double? {
+        entries.last?.weightKg
     }
     
     var monthlyDifference: Double {
@@ -119,7 +119,7 @@ final class FirestoreService: WeightServiceProtocol {
         
         let calendar = Calendar.current
         let existingIndex = entries.firstIndex(where: { calendar.isDate($0.date, inSameDayAs: date) })
-        let targetId = existingIndex != nil ? entries[existingIndex!].id : UUID().uuidString
+        let targetId = existingIndex.map { entries[$0].id } ?? UUID().uuidString
         
         var entryToSave = WeightEntry(weightKg: weightKg, date: date, note: note)
         entryToSave.id = targetId

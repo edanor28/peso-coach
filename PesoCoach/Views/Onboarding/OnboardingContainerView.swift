@@ -111,7 +111,13 @@ struct OnboardingContainerView: View {
         
         Task {
             // Guardar peso inicial en el servicio de pesos para que ProgressView y ProfileView arranquen sincronizados
-            _ = try? await services.weight.addEntry(weightKg: currentWeight, date: Date(), note: "Peso inicial de onboarding")
+            do {
+                _ = try await services.weight.addEntry(weightKg: currentWeight, date: Date(), note: "Peso inicial de onboarding")
+            } catch {
+                #if DEBUG
+                print("Error al registrar peso inicial de onboarding: \(error.localizedDescription)")
+                #endif
+            }
             
             do {
                 try await services.auth.completeOnboarding(profile: profile)

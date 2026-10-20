@@ -5,7 +5,7 @@ import Observation
 @MainActor
 protocol WeightServiceProtocol: AnyObject {
     var entries: [WeightEntry] { get }
-    var latestWeight: Double { get }
+    var latestWeight: Double? { get }
     var targetWeight: Double { get }
     var monthlyDifference: Double { get }
     
@@ -22,8 +22,8 @@ final class MockWeightService: WeightServiceProtocol {
     var entries: [WeightEntry] = []
     var targetWeight: Double = 73.0
     
-    var latestWeight: Double {
-        entries.last?.weightKg ?? 78.4
+    var latestWeight: Double? {
+        entries.last?.weightKg
     }
     
     var monthlyDifference: Double {

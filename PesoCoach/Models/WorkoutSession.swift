@@ -9,6 +9,8 @@ struct WorkoutSessionState: Codable, Equatable {
     var isResting: Bool
     var restRemainingSeconds: Int
     var restTotalSeconds: Int
+    var sessionStartDate: Date = Date()
+    var restEndDate: Date? = nil
     var lastSavedTimestamp: Date?
     
     var currentExercise: Exercise? {
@@ -21,18 +23,18 @@ struct WorkoutSessionState: Codable, Equatable {
         return exercise.sets[currentSetIndex]
     }
     
-    var nextSetPreview: (exerciseName: String, setNumber: Int, totalSets: Int, kilos: Double, reps: Int)? {
+    var nextSetPreview: (exerciseName: String, setNumber: Int, totalSets: Int, kilos: Double, reps: Int, isBodyweight: Bool)? {
         guard let exercise = currentExercise else { return nil }
         // Si hay siguiente serie en este ejercicio:
         if currentSetIndex + 1 < exercise.sets.count {
             let nextSet = exercise.sets[currentSetIndex + 1]
-            return (exercise.name, nextSet.setNumber, exercise.sets.count, nextSet.targetKilos, nextSet.targetReps)
+            return (exercise.name, nextSet.setNumber, exercise.sets.count, nextSet.targetKilos, nextSet.targetReps, exercise.isBodyweight)
         }
         // Si no, siguiente ejercicio:
         if currentExerciseIndex + 1 < workout.exercises.count {
             let nextEx = workout.exercises[currentExerciseIndex + 1]
             if let firstSet = nextEx.sets.first {
-                return (nextEx.name, 1, nextEx.sets.count, firstSet.targetKilos, firstSet.targetReps)
+                return (nextEx.name, 1, nextEx.sets.count, firstSet.targetKilos, firstSet.targetReps, nextEx.isBodyweight)
             }
         }
         return nil

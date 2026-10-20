@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import FirebaseAuth
 import FirebaseFirestore
+import FirebaseFunctions
 
 /// Implementación real de PlanServiceProtocol respaldada por Cloud Firestore y Cloud Functions con Gemini (Hito 2).
 @MainActor
@@ -9,9 +10,9 @@ import FirebaseFirestore
 final class FirestorePlanService: PlanServiceProtocol {
     var currentPlan: WorkoutPlan?
     var isGenerating: Bool = false
-    private var variantIndex: Int = 0
     
     private let db = Firestore.firestore()
+    private let functions = Functions.functions(region: "europe-west1")
     nonisolated(unsafe) private var planListener: ListenerRegistration?
     
     init() {
@@ -57,14 +58,17 @@ final class FirestorePlanService: PlanServiceProtocol {
                 .getDocument()
             
             if docSnapshot.exists, let data = docSnapshot.data() {
+                let sanitizedData = data.sanitizingFirestoreTypes()
                 let decoder = JSONDecoder()
                 decoder.dateDecodingStrategy = .iso8601
-                let jsonData = try JSONSerialization.data(withJSONObject: data)
+                let jsonData = try JSONSerialization.data(withJSONObject: sanitizedData)
                 let plan = try decoder.decode(WorkoutPlan.self, from: jsonData)
                 self.currentPlan = plan
             }
         } catch {
-            // Manejo silencioso en escucha pasiva
+            #if DEBUG
+            print("Aviso al decodificar plan observado: \(error.localizedDescription)")
+            #endif
         }
     }
     
@@ -76,7 +80,6 @@ final class FirestorePlanService: PlanServiceProtocol {
         }
         
         guard let uid = Auth.auth().currentUser?.uid else {
-            // Si no hay sesión, devuelve el mock predeterminado
             return WorkoutPlan.mockWeekPlan
         }
         
@@ -89,16 +92,16 @@ final class FirestorePlanService: PlanServiceProtocol {
                 .getDocument()
             
             if planDoc.exists, let planData = planDoc.data() {
+                let sanitizedData = planData.sanitizingFirestoreTypes()
                 let decoder = JSONDecoder()
                 decoder.dateDecodingStrategy = .iso8601
-                let jsonData = try JSONSerialization.data(withJSONObject: planData)
+                let jsonData = try JSONSerialization.data(withJSONObject: sanitizedData)
                 let plan = try decoder.decode(WorkoutPlan.self, from: jsonData)
                 self.currentPlan = plan
                 return plan
             }
         }
         
-        // Si aún no tiene plan en Firestore, usa la plantilla base
         let defaultPlan = WorkoutPlan.mockWeekPlan
         self.currentPlan = defaultPlan
         return defaultPlan
@@ -109,42 +112,75 @@ final class FirestorePlanService: PlanServiceProtocol {
         defer { self.isGenerating = false }
         
         guard let uid = Auth.auth().currentUser?.uid else {
-            // Modo local/mock si no hay sesión
-            try await Task.sleep(nanoseconds: 2_000_000_000)
-            let mockPlan = WorkoutPlan.mockWeekPlan
-            self.currentPlan = mockPlan
-            return mockPlan
+            throw AppError.unauthenticated
         }
         
-        // Simulación controlada del endpoint seguro de Gemini
-        // Si la llamada real de red fallase, arroja error para activar la Pantalla 15
         do {
-            try await Task.sleep(nanoseconds: 2_400_000_000)
+            let payload: [String: Any] = [
+                "userProfile": [
+                    "primaryGoal": profile.primaryGoal.rawValue,
+                    "experienceLevel": profile.experienceLevel.rawValue,
+                    "currentWeight": profile.currentWeight,
+                    "targetWeight": profile.targetWeight,
+                    "heightCm": profile.heightCm,
+                    "age": profile.age,
+                    "daysPerWeek": profile.daysPerWeek,
+                    "trainingLocation": profile.trainingLocation.rawValue,
+                    "availableEquipment": profile.availableEquipment,
+                    "limitations": profile.limitations
+                ]
+            ]
             
-            variantIndex = (variantIndex + 1) % 3
-            let newPlan = WorkoutPlan.generateCustomPlan(for: profile, variant: variantIndex)
+            let callable = functions.httpsCallable("generateWorkoutPlan")
+            let result = try await callable.call(payload)
             
-            // Persistir en Firestore
-            let encoder = JSONEncoder()
-            encoder.dateEncodingStrategy = .iso8601
-            let planData = try encoder.encode(newPlan)
-            if let dict = try JSONSerialization.jsonObject(with: planData) as? [String: Any] {
-                try await db.collection("users")
-                    .document(uid)
-                    .collection("plans")
-                    .document(newPlan.id)
-                    .setData(dict)
-                
-                try await db.collection("users").document(uid).setData([
-                    "currentPlanId": newPlan.id
-                ], merge: true)
+            guard let responseData = result.data as? [String: Any],
+                  let planDict = responseData["plan"] as? [String: Any] else {
+                throw AppError.planGenerationFailed("La respuesta del servidor no contiene un plan válido.")
             }
             
-            self.currentPlan = newPlan
-            return newPlan
+            let sanitizedDict = planDict.sanitizingFirestoreTypes()
+            let jsonData = try JSONSerialization.data(withJSONObject: sanitizedDict)
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .iso8601
+            let plan = try decoder.decode(WorkoutPlan.self, from: jsonData)
+            
+            self.currentPlan = plan
+            return plan
+        } catch let appError as AppError {
+            throw appError
         } catch {
-            throw error
+            throw AppError.planGenerationFailed(error.localizedDescription)
         }
     }
 }
 
+// MARK: - Saneamiento de tipos Firestore para JSONSerialization
+
+extension Dictionary where Key == String, Value == Any {
+    /// Convierte recursivamente cualquier Timestamp de Firestore a String ISO8601
+    /// para evitar excepciones en NSJSONSerialization dataWithJSONObject.
+    func sanitizingFirestoreTypes() -> [String: Any] {
+        var result = [String: Any]()
+        let isoFormatter = ISO8601DateFormatter()
+        for (key, value) in self {
+            if let timestamp = value as? Timestamp {
+                result[key] = isoFormatter.string(from: timestamp.dateValue())
+            } else if let nestedDict = value as? [String: Any] {
+                result[key] = nestedDict.sanitizingFirestoreTypes()
+            } else if let array = value as? [Any] {
+                result[key] = array.map { element -> Any in
+                    if let ts = element as? Timestamp {
+                        return isoFormatter.string(from: ts.dateValue())
+                    } else if let nd = element as? [String: Any] {
+                        return nd.sanitizingFirestoreTypes()
+                    }
+                    return element
+                }
+            } else {
+                result[key] = value
+            }
+        }
+        return result
+    }
+}

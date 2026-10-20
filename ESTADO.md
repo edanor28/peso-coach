@@ -1,6 +1,6 @@
 # Estado - PesoCoach iOS
 
-Última actualización: 2026-10-18
+Última actualización: 2026-10-20
 
 ## Qué funciona de verdad
 
@@ -9,7 +9,7 @@
 - Integración completa con Firebase iOS SDK (SPM, v11.0.0+):
   - `FirebaseAuthService`: autenticación (correo/contraseña), registro (`signUp`), listener de estado en tiempo real, persistencia de perfil y eliminación de cuenta.
   - `FirestoreService`: registro y sincronización en tiempo real de mediciones de peso en `users/{uid}/weights/` con actualización de `currentWeight`.
-  - `FirestorePlanService`: persistencia y lectura en tiempo real del plan de entrenamiento en `users/{uid}/plans/current` y llamada a la Cloud Function de generación.
+  - `FirestorePlanService`: persistencia y lectura en tiempo real del plan de entrenamiento en `users/{uid}/plans/{planId}` indexado por `users/{uid}.currentPlanId` y llamada a la Cloud Function de generación (`generateWorkoutPlan`).
   - `FirestoreWorkoutSessionService`: gestión en vivo de sesiones de entrenamiento, cronómetros de trabajo y descanso, persistencia en subcolección `users/{uid}/sessions/{sessionId}` y actualización del estado del plan semanal a "Hecho".
 - Flujo interactivo de entrenamiento:
   - `HoyView` con anillo de progreso dinámico, cálculo de tiempo restante y soporte automático para día de descanso (`HoyDescansoView`, pantalla 14).
@@ -122,7 +122,7 @@
   - Áreas táctiles accesibles ($\ge 44 \times 44\text{ pt}$) en `SetRow.swift`, `RestView.swift` y `OnboardingStep1View.swift`.
   - Dinamización completa de `HoyDescansoView.swift` (eliminadas fechas fijas de octubre 2024, cálculo en vivo con `Calendar.current` en español) y corrección de titular/chips en `PlanGenerationErrorView.swift`.
   - Micro-interacciones hápticas (`.sensoryFeedback`) al completar series, finalizar entrenamiento y al agotarse el descanso.
-  - Manejo de errores tipado con `AppError` en `PesoCoach/Models/AppError.swift` y erradicación del silenciado silencioso con `try?` en `ProfileView` y `GeneratingPlanView`.
+  - Manejo de errores tipado con `AppError` en `PesoCoach/Models/AppError.swift` y erradicación total del silenciado silencioso con `try?` y force unwrap (`!`) en todo el proyecto (`Views/`, `Services/` y `App/`).
   - Registro de `AppError.swift`, `ExerciseGuideSheet.swift`, `TempoMetronome.swift` y `AdaptiveProgression.swift` en `PesoCoach.xcodeproj/project.pbxproj`.
 - **Ajuste Rápido de Cargas en Sesión Activa (`QuickSetEditSheet.swift`):**
   - Pulsación directa en las píldoras de kilos y repeticiones/tiempo en `SetRow.swift`.
@@ -137,6 +137,25 @@
 - **Remediación de Compilador Xcode (Swift 5.10 / iOS 17):**
   - Mutabilidad `{ get set }` en `currentPlan` (`PlanServiceProtocol`) y `hasCompletedOnboarding` (`AuthServiceProtocol`).
   - Inicializadores flexibles y sobrecargados en `Exercise.swift` (soportando `isTimed` y cualquier orden de `equipmentType` / `metricUnit`) y en `WorkoutSet.swift` (soportando cualquier orden de `isCompleted` / `restSeconds`).
+- **Corrección de Bugs Visuales (iPhone con Dynamic Island):**
+  - **AmbientBackground:** Rediseñado con `GeometryReader` y `Color.clear.overlay { ... }.clipped()` para tomar exactamente el tamaño del contenedor y no ensanchar layouts a 440 pt.
+  - **Banda superior segura:** Eliminada la banda gris plana de `.ultraThinMaterial` en cabeceras superiores (~67 pt) de `HoyView`, `PlanView`, `ProgressView`, `ProfileView` y `HoyDescansoView`, reemplazándola por degradado suave puro de `Palette.ink` (95% -> 0%).
+  - **Cifras de peso (100,0 kg):** Blindadas contra saltos de línea con `.lineLimit(1)` y `.minimumScaleFactor(0.6)` en `ProfileView` (`statColumn` y contenedor de 3 cifras) y `ProgressView`.
+  - **Eliminación de fantasma en navegación:** Transición asimétrica (`.asymmetric(insertion: .opacity, removal: .identity)`) con base opaca `Palette.ink` en `ContentView` al regenerar el plan, impidiendo que `MainTabView` permanezca visible.
+  - **Opacidad bajo FloatingTabBar:** Degradado de fondo en `MainTabView` calibrado a `Palette.ink` sólido bajo el cristal de la barra para bloquear la lectura de listas en scroll.
+  - **SessionView y SerifHeadline:** Título del workout protegido con `.lineLimit(1)` y `.minimumScaleFactor(0.8)` frente al cronómetro, y `SerifHeadline` normalizado para destacar en cursiva `blush` exclusivamente la última palabra del titular.
+- **Calibración de RegisterWeightSheet y Fuente de Verdad del Peso:**
+  - **Sensibilidad y estabilidad de la regla:** Corrección del error aritmético de precedencia en `DragGesture` y `adjustWeight(by:)` en `RegisterWeightSheet.swift`. Con `((dragStartWeight + deltaKg) * 10.0).rounded() / 10.0`, 1 marca equivale rigurosamente a 0,1 kg y se elimina el salto accidental a 30,0 kg.
+  - **Sincronización inicial y delta neutro:** `RegisterWeightSheet` inicializa `weight` con el último registro real (`lastRecordedWeight`), arrancando con `weightDelta == 0.0` y estado visual "Sin cambios".
+  - **Eliminación del fallback arbitrario 78,4 kg:** `latestWeight` tipado como `Double?` en `WeightServiceProtocol`, `FirestoreService` y `MockWeightService`. En `ProgressView`, con 0 mediciones se usa `currentWeight` del perfil o se presenta `"—"` como empty state, nunca un número ficticio.
+  - **Manejo de errores tipado con AppError en commitSaveWeight:** Erradicado el silenciado de errores en `RegisterWeightSheet`. Ante un fallo de red o Firestore, no se cierra la hoja modal ni se actualiza el peso en memoria, presentando una alerta nativa con `AppError`.
+  - **Fecha de antigüedad real en Perfil:** `ProfileView` extrae la fecha de creación real de la cuenta desde Firebase Auth (`auth.currentUser?.metadata.creationDate`) a través de `services.auth.accountCreationDate`, erradicando el valor fijo "sept 2024" de `mockEduardo`.
+- **Sobrecarga Progresiva Adaptativa, Estados de Sesión y Dinamismo de Calendario:**
+  - **Sobrecarga progresiva real (captura de workout completado):** En `SessionView.finishSessionAndOpenSummary`, `state.workout` con las series efectivamente registradas se captura antes de llamar a `finishAndSaveSession` (evitando su eliminación por `endSession`) y se transmite a `ContentView`, `SessionSummaryView` y `applySessionProgression`. El motor RPE/RIR ya no cae falsamente a "Consolidar" y calcula sobrecargas positivas (+1 kg, +2 kg, +1 rep). Idéntico flujo para sesiones restauradas tras interrupción.
+  - **Diferenciación de sesión hecha hoy frente a semana siguiente:** `HoyView` lee `currentDailyWorkout.status == .done` para mostrar el anillo al 100%, titular "¡Entrenamiento completado!" y botón "Entrenamiento completado" con check rojo, sin verse afectado por el reseteo de series que `applyProgressions` prepara para el siguiente ciclo.
+  - **Reseteo semanal automático de estados .done:** Método `WorkoutPlan.resetCompletedDaysIfNewWeek()` que detecta el inicio de semana natural (lunes) mediante `Calendar.current` y resetea los días `.done` a `.planned` para el nuevo microciclo.
+  - **Cálculo de "Hoy" dinámico en calendario:** Eliminada la dependencia del valor persistido `status == .today`. `DayStrip`, el chip "HOY · DÍA X DE Y" de `PlanView`, `HoyDescansoView` y `todaysWorkout` calculan en vivo con `WorkoutPlan.currentDayId()`, avanzando automáticamente cada medianoche.
+  - **Exclusión de Sign in with Apple en AuthView (DEC-004):** Eliminado el botón "Continuar con Apple" y su handler en `AuthView.swift`, evitando fallos de entitlements en perfiles personales de AltStore/SideStore.
 
 
 ## Qué no existe todavía

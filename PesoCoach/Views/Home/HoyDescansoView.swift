@@ -154,22 +154,18 @@ struct HoyDescansoView: View {
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             Color.clear
-                .frame(height: 8)
+                .frame(height: 12)
                 .background {
-                    Rectangle()
-                        .fill(.ultraThinMaterial)
-                        .overlay {
-                            LinearGradient(
-                                colors: [
-                                    Palette.ink.opacity(0.95),
-                                    Palette.ink.opacity(0.50),
-                                    Palette.ink.opacity(0.0)
-                                ],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        }
-                        .ignoresSafeArea(edges: .top)
+                    LinearGradient(
+                        colors: [
+                            Palette.ink.opacity(0.95),
+                            Palette.ink.opacity(0.60),
+                            Palette.ink.opacity(0.0)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .ignoresSafeArea(edges: .top)
                 }
         }
     }
@@ -201,7 +197,7 @@ struct HoyDescansoView: View {
         return (0..<7).map { index in
             let date = calendar.date(byAdding: .day, value: index, to: monday) ?? today
             let dayNum = "\(calendar.component(.day, from: date))"
-            let isToday = index == daysFromMonday
+            let isToday = dayId == WorkoutPlan.currentDayId()
             let dayId = dayIds[index]
             let dayWorkout = activePlan.days.first(where: { $0.id == dayId })
             let isDone = dayWorkout?.status == .done
