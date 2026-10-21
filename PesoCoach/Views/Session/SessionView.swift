@@ -48,6 +48,16 @@ struct SessionView: View {
         currentExercise.isBodyweight || currentKilos == 0 || (currentExercise.sets.first?.targetKilos ?? 0) == 0
     }
     
+    private var currentKilosText: String {
+        if isBodyweightExercise {
+            return "Peso corporal"
+        }
+        let formatted = currentKilos.truncatingRemainder(dividingBy: 1) == 0
+            ? String(format: "%.0f", currentKilos)
+            : String(format: "%.1f", currentKilos).replacingOccurrences(of: ".", with: ",")
+        return "\(formatted) kg"
+    }
+    
     private var exerciseSubtitle: String {
         let prescriptionText: String
         switch currentExercise.metricUnit {
@@ -233,7 +243,7 @@ struct SessionView: View {
                 exercise: currentExercise,
                 setNumber: currentSetIndex + 1,
                 targetRepsOrSeconds: currentReps,
-                kilosText: isBodyweightExercise ? "Peso corporal" : "\(String(format: \"%.0f\", currentKilos)) kg",
+                kilosText: currentKilosText,
                 onComplete: { completedCount in
                     isShowingMetronome = false
                     currentReps = completedCount
