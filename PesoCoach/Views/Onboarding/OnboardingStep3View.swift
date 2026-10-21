@@ -8,6 +8,7 @@ struct OnboardingStep3View: View {
     @Binding var experienceLevel: UserProfile.ExperienceLevel
     @Binding var selectedEquipment: [String]
     
+    var isSaving: Bool = false
     var onCreatePlan: () -> Void
     var onBack: () -> Void
     
@@ -163,12 +164,21 @@ struct OnboardingStep3View: View {
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 12) {
-                Button("Crear mi plan") {
+                Button {
                     onCreatePlan()
+                } label: {
+                    if isSaving {
+                        ProgressView()
+                            .tint(Palette.paper)
+                            .frame(maxWidth: .infinity)
+                    } else {
+                        Text("Crear mi plan")
+                            .frame(maxWidth: .infinity)
+                    }
                 }
                 .buttonStyle(.primaryButton)
-                .disabled(selectedEquipment.isEmpty)
-                .opacity(selectedEquipment.isEmpty ? 0.45 : 1.0)
+                .disabled(selectedEquipment.isEmpty || isSaving)
+                .opacity((selectedEquipment.isEmpty || isSaving) ? 0.45 : 1.0)
                 
                 Button("Atrás") {
                     onBack()

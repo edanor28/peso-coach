@@ -7,7 +7,7 @@
 - [x] **Acceso de Antigravity al diseño.** Frames 1-12 (PNG) y 13-17 (JPG) disponibles en `docs/design/`.
 - [x] **Fuentes.** Descargadas Instrument Serif (Regular e Italic, licencia OFL) en `PesoCoach/Resources/Fonts/` y registradas en `Info.plist`.
 - [x] **Bundle Identifier.** Fijado `com.edward.pesocoach` en el proyecto Xcode.
-- [ ] **GitHub Actions (runner macOS):** Ejecutar solo bajo demanda (`workflow_dispatch`) o en hitos clave para no consumir la cuota de minutos de macOS en repo privado. Genera `.ipa` sin firmar para AltStore/SideStore.
+- [x] **GitHub Actions (runner macOS):** Resuelto. Workflow `.github/workflows/build.yml` configurado con `runs-on: macos-latest` y trigger manual `workflow_dispatch`. Primera compilación en Xcode 16 completada, `.ipa` generado como artefacto e instalado exitosamente en el iPhone físico vía AltStore. Las siguientes compilaciones (Build 2+) se ejecutan bajo demanda para optimizar la cuota de minutos.
 
 ## Diseño pendiente
 
@@ -28,3 +28,6 @@
 - [x] **Control de edición directa de kilos y reps en `SetRow`:** Resuelto con `QuickSetEditSheet.swift`, permitiendo ajustar kilos ($\pm 1$, $\pm 2,5$, $\pm 0,5\text{ kg}$) y reps ($\pm 1$, $\pm 5$) al tocar las píldoras durante el entrenamiento, con sincronización reactiva en `WorkoutSessionState`.
 - [x] **Línea de tendencia en la gráfica de peso:** Resuelta en `WeightChart.swift` con media móvil exponencial (EMA) discontinua en `Palette.blush` y micro-chip táctil `[Tendencia]` en `ProgressView.swift`.
 - [x] **Criterio del plazo y metas de salud en Onboarding Paso 2:** Resuelto en `OnboardingStep2View.swift` con distinción fisiológica de 3 vías (pérdida a $0,5\text{ kg/sem}$, ganancia muscular a $0,25\text{ kg/sem}$, recomposición corporal a peso neutro) y aviso de atención médica si el IMC objetivo $< 18,5$ (OMS).
+
+- Nota (Tarea 6): Al pulsar "Volver más tarde" en `PlanGenerationErrorView`, la app navega a la app principal sin un plan guardado en Firestore y `HoyView` cae al plan mock local.
+- Nota (Tarea 10 / DEC-011): El reseteo semanal de estados `.done` se evalúa dinámicamente en cliente al inicio de semana natural (lunes) mediante `Calendar.current` (`resetCompletedDaysIfNewWeek()`); no se persiste un campo `weekStartDate` en Firestore para preservar el esquema estricto validado en `isValidWorkoutPlan`.

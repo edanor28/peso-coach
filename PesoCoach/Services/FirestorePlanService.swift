@@ -146,9 +146,16 @@ final class FirestorePlanService: PlanServiceProtocol {
             self.currentPlan = plan
             return plan
         } catch let appError as AppError {
+            #if DEBUG
+            print("[FirestorePlanService.regeneratePlan] Error AppError al generar plan: \(appError)")
+            #endif
             throw appError
         } catch {
-            throw AppError.planGenerationFailed(error.localizedDescription)
+            #if DEBUG
+            let nsErr = error as NSError
+            print("[FirestorePlanService.regeneratePlan] Error al generar plan: domain=\(nsErr.domain) code=\(nsErr.code) userInfo=\(nsErr.userInfo)")
+            #endif
+            throw AppError.from(error)
         }
     }
 }

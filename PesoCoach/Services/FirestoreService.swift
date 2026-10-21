@@ -10,9 +10,11 @@ import FirebaseFirestore
 final class FirestoreService: WeightServiceProtocol {
     var entries: [WeightEntry] = []
     var targetWeight: Double = 73.0
+    var lastWriteWasPending: Bool = false
     
-    var latestWeight: Double? {
-        entries.last?.weightKg
+    /// Último peso registrado en kilogramos o 0.0 si no hay entradas (0 = sin datos).
+    var latestWeight: Double {
+        entries.last?.weightKg ?? 0.0
     }
     
     var monthlyDifference: Double {
@@ -39,6 +41,7 @@ final class FirestoreService: WeightServiceProtocol {
         weightsListener?.remove()
         weightsListener = nil
         self.entries = []
+        self.lastWriteWasPending = false
     }
     
     func startObserving(userId: String) {
@@ -131,25 +134,37 @@ final class FirestoreService: WeightServiceProtocol {
             throw NSError(domain: "PesoCoach.Serialization", code: 500)
         }
         
-        // 1. Guardar o actualizar en subcolección weights con targetId
-        try await db.collection("users")
-            .document(uid)
-            .collection("weights")
-            .document(targetId)
-            .setData(dict, merge: true)
-        
-        // 2. Actualizar campo currentWeight en el documento raíz del usuario
-        try await db.collection("users").document(uid).setData([
-            "currentWeight": weightKg
-        ], merge: true)
-        
-        // 3. Actualización reactiva en memoria local (@MainActor) para reactividad instantánea
+        // 1. Actualización reactiva en memoria local (@MainActor) inmediata para que la UI responda al instante
         if let idx = existingIndex {
             self.entries[idx] = entryToSave
         } else {
             self.entries.append(entryToSave)
             self.entries.sort { $0.date < $1.date }
         }
+        
+        // 2. Persistencia en Firestore protegida con timeout para no congelar la UI offline
+        let outcome = try await FirestoreWrite.commit(timeoutSeconds: 4) { [db] in
+            // Guardar o actualizar en subcolección weights con targetId
+            try await db.collection("users")
+                .document(uid)
+                .collection("weights")
+                .document(targetId)
+                .setData(dict, merge: true)
+            
+            // Actualizar currentWeight en users/{uid}
+            do {
+                try await db.collection("users").document(uid).setData([
+                    "currentWeight": weightKg
+                ], merge: true)
+            } catch {
+                #if DEBUG
+                let nsErr = error as NSError
+                print("[FirestoreService] Error secundario al actualizar currentWeight en users/\(uid): domain=\(nsErr.domain) code=\(nsErr.code) desc=\(error.localizedDescription)")
+                #endif
+            }
+        }
+        
+        self.lastWriteWasPending = (outcome == .pendingSync)
         
         return entryToSave
     }

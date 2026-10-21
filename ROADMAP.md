@@ -29,7 +29,7 @@ El proyecto de Firebase `peso-coach` ya existe, con Auth (correo y anónimo) y F
 - [x] `AuthView` (pantalla 9): correo y contraseña, y Apple si la cuenta de desarrollador lo permite (ver `PENDIENTES.md`).
 - [x] Modelos de datos: `UserProfile`, `WorkoutPlan`, `DailyWorkout`, `Exercise` (con campo de consejo del coach por ejercicio).
 - [x] Onboarding interactivo en 3 pasos (edad, peso actual, peso objetivo, días semanales, experiencia, material). Diseñado: pasos 1, 2 y 3 (pantallas 1, 10 y 11).
-- [x] Cloud Function o endpoint seguro con Google Gemini API (`gemini-2.5-flash`) y salida JSON estructurada.
+- [x] Cloud Function o endpoint seguro con Google Gemini API (`gemini-2.5-flash`) y salida JSON estructurada (verificado en `functions/src/index.ts` y conectado en `FirestorePlanService.swift` mediante `FirebaseFunctions`).
 - [x] `GeneratingPlanView` (pantalla 6): chips con los datos usados, semana en construcción, línea de estado y barra de avance. Transición a `MainTabView` al terminar. **Estado de error y reintento:** pantalla 15 (diseño en `docs/design/15-error-plan.jpg`).
 - [x] Servicio de persistencia y renderizado de la rutina semanal en `PlanView` (pantalla 3), incluido "Rehacer la semana", que reabre la pantalla 6.
 
@@ -46,8 +46,8 @@ El proyecto de Firebase `peso-coach` ya existe, con Auth (correo y anónimo) y F
 ## Hito 4: Hardening, RGPD y Optimización (Días 11–12)
 
 - [x] Reglas de seguridad estrictas de Firestore (`firestore.rules`) por usuario autenticado.
-- [x] Flujo de borrado completo de cuenta y datos asociados en Firestore (RGPD), desde `ProfileView` (pantalla 5). Diálogo de confirmación: pantalla 17 (`ConfirmDeleteAccountSheet.swift`, según `docs/design/17-confirmar-eliminar-cuenta.jpg`).
-- [x] Habilitar persistencia de caché offline en Firestore (`PersistentCacheSettings(sizeBytes: 100MB)`).
+- [x] Flujo de borrado completo de cuenta y datos asociados en Firestore (RGPD), desde `ProfileView` (pantalla 5). Diálogo de confirmación: pantalla 17 (`ConfirmDeleteAccountSheet.swift`, según `docs/design/17-confirmar-eliminar-cuenta.jpg`). Borrado seguro en cascada con comprobación previa de reautenticación (`lastSignInDate <= 300 s`) y freno estricto ante fallos parciales (Tarea 14).
+- [x] Habilitar persistencia de caché offline en Firestore (`PersistentCacheSettings(sizeBytes: 100MB)`) con escrituras resilientes con timeout de 4 s (`FirestoreWrite.swift`, Tarea 14) para evitar bloqueos en modo avión.
 - [x] Accesibilidad: Reducir transparencia (cristal a mate), Reducir movimiento, Dynamic Type en titulares serif (`relativeTo: .largeTitle` / `.title`), etiquetas de VoiceOver en anillos y gráfica.
 - [x] Primera compilación en Xcode 16 vía GitHub Actions (runner macOS con trigger manual) y generación del .ipa sin firmar como artefacto.
 - [x] Sideloading y firma con AltStore/SideStore en el iPhone físico desde el .ipa descargado de GitHub Actions.

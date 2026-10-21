@@ -707,7 +707,7 @@ extension WorkoutPlan {
                 return [
                     Exercise(id: "ex_gym_\(dayId)_1", name: "Thruster con mancuernas", summary: "3 series · 10 reps", targetValueText: "12 kg", coachTip: "Enlaza la sentadilla directamente con el empuje de hombro arriba.", sets: makeSets(count: 3, kilos: 12, reps: 10, rest: 60), isCompleted: false, equipmentType: .dumbbells, metricUnit: .reps),
                     Exercise(id: "ex_gym_\(dayId)_2", name: "Remo de renegado alterno", summary: "3 series · 8 reps/lado", targetValueText: "12 kg", coachTip: "En posición de plancha, rema un brazo sin rotar la pelvis.", sets: makeSets(count: 3, kilos: 12, reps: 8, rest: 60), isCompleted: false, equipmentType: .dumbbells, metricUnit: .repsPerSide),
-                    Exercise(id: "ex_gym_\(dayId)_3", name: "Plancha isométrica sobre mancuernas", summary: "3 series · 40 s", targetValueText: "Corporal", coachTip: "Agarre neutro en mancuernas activando antebrazo y hombro.", sets: makeSets(count: 3, kilos: 0, reps: 40, rest: 45), isCompleted: false, equipmentType: .dumbbells, metricUnit: .seconds, isTimed: true)
+                    Exercise(id: "ex_gym_\(dayId)_3", name: "Plancha isométrica sobre mancuernas", summary: "3 series · 40 s", targetValueText: "Corporal", coachTip: "Agarre neutro en mancuernas activando antebrazo y hombro.", sets: makeSets(count: 3, kilos: 0, reps: 40, rest: 45), isCompleted: false, equipmentType: .bodyweight, metricUnit: .seconds, isTimed: true)
                 ]
             default:
                 return [

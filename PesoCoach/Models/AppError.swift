@@ -87,6 +87,18 @@ enum AppError: LocalizedError, Equatable, Identifiable {
         }
     }
     
+    /// Subtítulo honesto y comprensible para la pantalla de error al generar el plan (Pantalla 15).
+    var planErrorSubtitle: String {
+        switch self {
+        case .networkUnavailable:
+            return "Parece que se ha cortado la conexión. Tus datos están a salvo."
+        case .unauthorized:
+            return "No hemos podido guardar tu plan. Inténtalo de nuevo en unos minutos."
+        default:
+            return "No hemos podido crear tu plan. Inténtalo de nuevo."
+        }
+    }
+    
     /// Convierte cualquier Error en un AppError tipado con mensaje comprensible.
     static func from(_ error: Error) -> AppError {
         if let appErr = error as? AppError {
@@ -110,6 +122,28 @@ enum AppError: LocalizedError, Equatable, Identifiable {
                 return .networkUnavailable
             default:
                 return .unknown(nsError.localizedDescription)
+            }
+        }
+        // Mapeo de errores de Cloud Firestore
+        if nsError.domain == "FIRFirestoreErrorDomain" {
+            switch nsError.code {
+            case 7: // Permission Denied
+                return .unauthorized
+            case 14, 4: // Unavailable, Deadline Exceeded
+                return .networkUnavailable
+            default:
+                break
+            }
+        }
+        // Mapeo de errores de Cloud Functions
+        if nsError.domain == "FIRFunctionsErrorDomain" {
+            switch nsError.code {
+            case 7: // Permission Denied
+                return .unauthorized
+            case 14, 4: // Unavailable, Deadline Exceeded
+                return .networkUnavailable
+            default:
+                break
             }
         }
         if nsError.domain == NSURLErrorDomain {

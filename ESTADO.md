@@ -22,13 +22,13 @@
 - Generación de rutinas de entrenamiento con IA mediante Google Gemini (`gemini-2.5-flash`) en Cloud Functions (`functions/src/index.ts`) con validación y esquema JSON estricto.
 - Pantalla `GeneratingPlanView` (pantalla 6) interactiva y pantalla de error con recuperación `PlanGenerationErrorView` (pantalla 15).
 - Inicialización centralizada de Firebase en `PesoCoachApp.swift` (`FirebaseApp.configure()`).
-- Proyecto Xcode `PesoCoach.xcodeproj` configurado con dependencias de SPM, `-ObjC` en flags del linker y `GoogleService-Info.plist` enlazado en recursos.
+- Proyecto Xcode `PesoCoach.xcodeproj` configurado con dependencias de SPM, `-ObjC` en flags del linker y `GoogleService-Info.plist` enlazado en recursos (`PesoCoach/Resources/GoogleService-Info.plist`; existe una copia redundante en la raíz que no está enlazada en el target).
 - Cero acoplamiento entre interfaz y backend: las vistas de SwiftUI consumen exclusivamente protocolos inyectados en `@Environment(\.services)`.
 
 - Implementación de la pantalla 17 (`ConfirmDeleteAccountSheet.swift`, según `docs/design/17-confirmar-eliminar-cuenta.jpg`): diálogo modal de confirmación para eliminación definitiva de cuenta, exigiendo escribir "ELIMINAR" textualmente, con botón destructivo de contorno (`.destructiveButton`) y opción de exportación de datos RGPD previa.
 - Flujo de portabilidad y eliminación RGPD completo en `FirebaseAuthService`:
   - `exportUserData()`: genera un volcado JSON formateado de perfil, mediciones de peso, rutinas y sesiones completadas para descarga o compartición vía `ShareSheet`.
-  - `deleteAccount()`: borrado atómico/recursivo de todas las subcolecciones de Firestore (`weights`, `plans`, `sessions`), del documento de perfil `/users/{uid}` y de la cuenta en `FirebaseAuth`.
+  - `deleteAccount()`: borrado seguro por etapas en cascada con comprobación preventiva de reautenticación (`lastSignInDate <= 300 s`), acumulación de fallos en subcolecciones (`weights`, `plans`, `sessions`, `activeSession`) y freno estricto sin borrar `users/{uid}` ni `user.delete()` si ocurre algún error parcial (Tarea 14). Los planes residen en `users/{uid}/plans/{planId}` referenciados por `users/{uid}.currentPlanId` (la ruta `plans/current` no existe).
 - Reglas de seguridad estrictas de Cloud Firestore (`firestore.rules`) y configuración en `firebase.json`:
   - Default Deny en toda la base de datos (`match /{document=**} { allow read, write: if false; }`).
   - Restricción estricta de propiedad `isOwner(userId)` (`request.auth != null && request.auth.uid == userId`) en `/users/{userId}` y todas sus subcolecciones.
@@ -176,5 +176,10 @@
 
 ## Siguiente
 
-1. Disparar el workflow de GitHub Actions (`Build PesoCoach iOS` en `build.yml` con `generate_ipa: true`) para compilar en runner `macos-latest` y descargar el artefacto `.ipa`.
-2. Instalar el `.ipa` en el iPhone físico mediante AltStore o SideStore y verificar en dispositivo real la respuesta táctil del metrónomo, el renderizado del icono oficial y la fluidez del glassmorphism.
+1. Disparar el workflow de GitHub Actions (`Build PesoCoach iOS` en `build.yml` con `generate_ipa: true`) para compilar la **Build 2** (con las 15 tareas de estabilización integradas: borrado seguro, escrituras resilientes offline con timeout, temporizadores por fechas absolutas, Gemini 2.5 Flash conectado vía Cloud Functions, icono centrado y protegido, y eliminación de fugas de datos) y descargar el nuevo artefacto `.ipa`.
+2. Reinstalar la Build 2 en el iPhone personal mediante AltStore o SideStore.
+3. Validar en dispositivo real:
+   - Registro de peso en modo avión (timeout $\le 4\text{ s}$, sin bloqueos y con aviso de sincronización pendiente).
+   - Bloqueo de pantalla durante el descanso y entrenamiento (cronómetro y descanso sin perder tiempo al volver a primer plano).
+   - Generación real de rutinas con Gemini 2.5 Flash en `europe-west1`.
+   - Visualización centrada del nuevo icono de la app en la pantalla de inicio de iOS sin bordes cortados.

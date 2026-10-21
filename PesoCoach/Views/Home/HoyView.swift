@@ -21,7 +21,10 @@ struct HoyView: View {
     }
     
     private var completedCount: Int {
-        currentDailyWorkout.exercises.filter(\.isCompleted).count
+        if currentDailyWorkout.status == .done {
+            return totalCount
+        }
+        return currentDailyWorkout.exercises.filter(\.isCompleted).count
     }
     
     private var totalCount: Int {
@@ -32,19 +35,12 @@ struct HoyView: View {
         currentDailyWorkout.status == .done || (completedCount == totalCount && !currentDailyWorkout.exercises.isEmpty)
     }
     
-    private var effectiveCompletedCount: Int {
-        if currentDailyWorkout.status == .done {
-            return totalCount
-        }
-        return completedCount
-    }
-    
     private var progressRatio: Double {
-        Double(effectiveCompletedCount) / Double(totalCount)
+        Double(completedCount) / Double(totalCount)
     }
     
     private var hasPartialProgress: Bool {
-        effectiveCompletedCount > 0 && effectiveCompletedCount < totalCount
+        completedCount > 0 && completedCount < totalCount
     }
     
     private var remainingMinutesText: String {
@@ -52,7 +48,7 @@ struct HoyView: View {
             return "¡Entrenamiento completado!"
         } else {
             let perExercise = max(6, currentDailyWorkout.targetMinutes / max(1, totalCount))
-            let remaining = currentDailyWorkout.targetMinutes - (effectiveCompletedCount * perExercise)
+            let remaining = currentDailyWorkout.targetMinutes - (completedCount * perExercise)
             return "Te quedan unos \(max(5, remaining)) minutos"
         }
     }
@@ -141,13 +137,13 @@ struct HoyView: View {
                                 .frame(width: 38, height: 38)
                                 .rotationEffect(.degrees(-90))
                             
-                            Text("\(effectiveCompletedCount)/\(totalCount)")
+                            Text("\(completedCount)/\(totalCount)")
                                 .font(.system(size: 11, weight: .bold))
                                 .foregroundStyle(Palette.paper)
                         }
                         
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("\(effectiveCompletedCount) de \(totalCount) ejercicios completados")
+                            Text("\(completedCount) de \(totalCount) ejercicios completados")
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(Palette.paper)
                             Text(remainingMinutesText)
@@ -183,7 +179,7 @@ struct HoyView: View {
                 
                 // Sección de ejercicios
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("EJERCICIOS · \(effectiveCompletedCount) DE \(totalCount) HECHO")
+                    Text("EJERCICIOS · \(completedCount) DE \(totalCount) HECHO")
                         .font(.labelTag)
                         .tracking(0.8)
                         .foregroundStyle(Palette.textSecondary)

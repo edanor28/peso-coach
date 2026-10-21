@@ -23,7 +23,6 @@ rules_version = '2';
 //   - memberSince: timestamp or string (required, immutable, ISO 8601 date or Firestore timestamp)
 //   - currentPlanId: string (optional, max 100 chars, pointer to active plan)
 //   - updatedAt: timestamp or string (optional, last profile update time)
-//   - activeSession: map (optional, transient active session state)
 //
 // 2. Weight Entries
 // Path: /users/{userId}/weights/{weightId}
@@ -119,7 +118,7 @@ service cloud.firestore {
           'id', 'email', 'name', 'currentWeight', 'targetWeight',
           'heightCm', 'age', 'primaryGoal', 'daysPerWeek',
           'experienceLevel', 'availableEquipment', 'completedSessionsCount',
-          'memberSince', 'currentPlanId', 'updatedAt', 'activeSession'
+          'memberSince', 'currentPlanId', 'updatedAt'
         ]) &&
         hasRequiredFields([
           'id', 'email', 'name', 'currentWeight', 'targetWeight',
@@ -141,8 +140,7 @@ service cloud.firestore {
         data.completedSessionsCount is number && data.completedSessionsCount >= 0 && data.completedSessionsCount <= 100000 &&
         isValidDateOrTimestamp(data.memberSince) &&
         (!('currentPlanId' in data) || (data.currentPlanId is string && data.currentPlanId.size() <= 100)) &&
-        (!('updatedAt' in data) || isValidDateOrTimestamp(data.updatedAt)) &&
-        (!('activeSession' in data) || data.activeSession is map);
+        (!('updatedAt' in data) || isValidDateOrTimestamp(data.updatedAt));
     }
 
     // Validates /users/{userId}/weights/{weightId} document schema and constraints
@@ -210,6 +208,12 @@ service cloud.firestore {
         isValidUser(request.resource.data, userId) &&
         areImmutableFieldsUnchanged(['id', 'memberSince']);
       allow delete: if isOwner(userId);
+
+      // Active session transient state subcollection
+      match /activeSession/{docId} {
+        allow read, write: if isOwner(userId) &&
+          (request.method == 'delete' || request.resource.data.keys().size() <= 12);
+      }
 
       // Weight tracking subcollection
       match /weights/{weightId} {

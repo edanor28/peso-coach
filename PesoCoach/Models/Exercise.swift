@@ -143,29 +143,47 @@ struct Exercise: Identifiable, Codable, Equatable {
     var technicalGuide: ExerciseTechnicalGuide?
     
     var isBodyweight: Bool {
-        if equipmentType == .bodyweight { return true }
-        let lowerTarget = targetValueText.lowercased()
-        if lowerTarget.contains("corporal") || lowerTarget.contains("propio") || lowerTarget.contains("sin peso") || lowerTarget.contains("autocarga") {
-            return true
-        }
-        if !sets.isEmpty && sets.allSatisfy({ $0.targetKilos == 0 }) {
-            return true
-        }
-        let lowerName = name.lowercased()
-        if lowerName.contains("flexion") || lowerName.contains("flexión") || lowerName.contains("plancha") || lowerName.contains("dominada") || lowerName.contains("fondo") || lowerName.contains("crunch") || lowerName.contains("abdominal") {
-            return true
-        }
-        return false
+        equipmentType == .bodyweight
     }
     
     var isTimed: Bool {
-        metricUnit == .seconds || summary.contains(" s") || summary.contains(" seg") || summary.contains("40 s")
+        metricUnit == .seconds
     }
     
     var resolvedGuide: ExerciseTechnicalGuide {
         technicalGuide ?? ExerciseTechnicalGuide.defaultGuide(for: name, equipment: equipmentType, unit: metricUnit)
     }
     
+    private static func inferMetricUnit(fromSummary summary: String) -> ExerciseMetricUnit {
+        do {
+            let regex = try NSRegularExpression(pattern: #"\b\d+\s?(s|seg)\b"#, options: [.caseInsensitive])
+            let range = NSRange(summary.startIndex..<summary.endIndex, in: summary)
+            if regex.firstMatch(in: summary, options: [], range: range) != nil {
+                return .seconds
+            }
+        } catch {
+            // Manejo defensivo en caso de error de compilación de expresión regular
+        }
+        
+        let lower = summary.lowercased()
+        if lower.contains("por pierna") || lower.contains("por lado") || lower.contains("/lado") || lower.contains("/pierna") {
+            return .repsPerSide
+        }
+        
+        return .reps
+    }
+    
+    private static func inferEquipmentType(fromTargetValueText targetValueText: String) -> ExerciseEquipmentType {
+        let lower = targetValueText.lowercased()
+        if lower.contains("corporal") {
+            return .bodyweight
+        } else if lower.contains("kg") {
+            return .dumbbells
+        } else {
+            return .bodyweight
+        }
+    }
+    
     init(
         id: String = UUID().uuidString,
         name: String,
@@ -174,8 +192,8 @@ struct Exercise: Identifiable, Codable, Equatable {
         coachTip: String,
         sets: [WorkoutSet] = [],
         isCompleted: Bool = false,
-        metricUnit: ExerciseMetricUnit = .reps,
-        equipmentType: ExerciseEquipmentType = .bodyweight,
+        metricUnit: ExerciseMetricUnit? = nil,
+        equipmentType: ExerciseEquipmentType? = nil,
         isTimed: Bool? = nil,
         technicalGuide: ExerciseTechnicalGuide? = nil
     ) {
@@ -186,8 +204,19 @@ struct Exercise: Identifiable, Codable, Equatable {
         self.coachTip = coachTip
         self.sets = sets
         self.isCompleted = isCompleted
-        self.metricUnit = (isTimed == true && metricUnit == .reps) ? .seconds : metricUnit
-        self.equipmentType = equipmentType
+        
+        let inferredUnit = Exercise.inferMetricUnit(fromSummary: summary)
+        let resolvedUnit: ExerciseMetricUnit
+        if let metricUnit = metricUnit {
+            resolvedUnit = metricUnit
+        } else if isTimed == true {
+            resolvedUnit = .seconds
+        } else {
+            resolvedUnit = inferredUnit
+        }
+        self.metricUnit = resolvedUnit
+        
+        self.equipmentType = equipmentType ?? Exercise.inferEquipmentType(fromTargetValueText: targetValueText)
         self.technicalGuide = technicalGuide
     }
     
@@ -199,21 +228,24 @@ struct Exercise: Identifiable, Codable, Equatable {
         coachTip: String,
         sets: [WorkoutSet] = [],
         isCompleted: Bool = false,
-        equipmentType: ExerciseEquipmentType,
-        metricUnit: ExerciseMetricUnit = .reps,
+        equipmentType: ExerciseEquipmentType?,
+        metricUnit: ExerciseMetricUnit? = nil,
         isTimed: Bool? = nil,
         technicalGuide: ExerciseTechnicalGuide? = nil
     ) {
-        self.id = id
-        self.name = name
-        self.summary = summary
-        self.targetValueText = targetValueText
-        self.coachTip = coachTip
-        self.sets = sets
-        self.isCompleted = isCompleted
-        self.metricUnit = (isTimed == true && metricUnit == .reps) ? .seconds : metricUnit
-        self.equipmentType = equipmentType
-        self.technicalGuide = technicalGuide
+        self.init(
+            id: id,
+            name: name,
+            summary: summary,
+            targetValueText: targetValueText,
+            coachTip: coachTip,
+            sets: sets,
+            isCompleted: isCompleted,
+            metricUnit: metricUnit,
+            equipmentType: equipmentType,
+            isTimed: isTimed,
+            technicalGuide: technicalGuide
+        )
     }
     
     enum CodingKeys: String, CodingKey {
@@ -233,20 +265,14 @@ struct Exercise: Identifiable, Codable, Equatable {
         
         if let unit = try container.decodeIfPresent(ExerciseMetricUnit.self, forKey: .metricUnit) {
             self.metricUnit = unit
-        } else if summary.contains(" s") || summary.contains(" seg") {
-            self.metricUnit = .seconds
-        } else if summary.contains("por pierna") || summary.contains("por lado") {
-            self.metricUnit = .repsPerSide
         } else {
-            self.metricUnit = .reps
+            self.metricUnit = Exercise.inferMetricUnit(fromSummary: summary)
         }
         
         if let eq = try container.decodeIfPresent(ExerciseEquipmentType.self, forKey: .equipmentType) {
             self.equipmentType = eq
-        } else if targetValueText.lowercased().contains("corporal") {
-            self.equipmentType = .bodyweight
         } else {
-            self.equipmentType = .dumbbells
+            self.equipmentType = Exercise.inferEquipmentType(fromTargetValueText: targetValueText)
         }
     }
 }

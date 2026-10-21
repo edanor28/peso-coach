@@ -27,7 +27,7 @@ struct RegisterWeightSheet: View {
     }
     
     private var lastRecordedWeight: Double? {
-        lastEntry?.weightKg ?? services.auth.currentUser?.currentWeight ?? services.weight.latestWeight
+        lastEntry?.weightKg ?? services.auth.currentUser?.currentWeight ?? (services.weight.latestWeight > 0 ? services.weight.latestWeight : nil)
     }
 
     private var weightDelta: Double {
@@ -43,6 +43,12 @@ struct RegisterWeightSheet: View {
     }
     
     private var deltaSubtitle: String {
+        let calendar = Calendar.current
+        if let todayEntry = services.weight.entries.first(where: { calendar.isDateInToday($0.date) }) {
+            let todayFormatted = String(format: "%.1f", todayEntry.weightKg).replacingOccurrences(of: ".", with: ",")
+            return "Sustituirá tu registro de hoy (\(todayFormatted) kg)"
+        }
+        
         guard let entry = lastEntry else {
             return "Primer registro de peso"
         }
@@ -131,7 +137,7 @@ struct RegisterWeightSheet: View {
                             .clipped()
                             .contentShape(Rectangle())
                             .gesture(
-                                DragGesture(minimumDistance: 0)
+                                DragGesture(minimumDistance: 1)
                                     .onChanged { value in
                                         if !isDragging {
                                             isDragging = true
@@ -287,6 +293,8 @@ struct RegisterWeightSheet: View {
                             Text("\(Int(tickVal.rounded()))")
                                 .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(Palette.textSecondary)
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
                         } else {
                             Text("")
                                 .font(.system(size: 11))
@@ -295,7 +303,7 @@ struct RegisterWeightSheet: View {
                     .frame(width: stepWidth)
                 }
             }
-            .offset(x: centerX - (CGFloat(0) * stepWidth) + fineOffset)
+            .offset(x: centerX - 35.5 * stepWidth + fineOffset)
         }
     }
     

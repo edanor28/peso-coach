@@ -2,27 +2,31 @@
 
 ## 1. Arquitectura
 
-Patrón **MVVM (Model-View-ViewModel)** adaptado a SwiftUI moderno (iOS 17+):
+Arquitectura **Service-Driven Views** adaptada a SwiftUI moderno (iOS 17+):
 
 ```
 PesoCoach/
 ├── App/                  # Punto de entrada de la app y configuración de Firebase
 ├── Models/               # Structs inmutables, Codable, Identifiable
-├── Views/                # SwiftUI Views puras, divididas por módulos
+├── Views/                # SwiftUI Views declarativas que consumen @Environment(\.services)
 │   ├── Auth/             # Acceso y autenticación (correo/contraseña, recuperación)
 │   ├── Onboarding/       # Cuestionario inicial (3 pasos)
 │   ├── PlanGeneration/   # GeneratingPlanView: la IA creando el plan
-│   ├── Home/             # HoyView
+│   ├── Home/             # HoyView y HoyDescansoView
 │   ├── Session/          # SessionView (sesión en curso) y RestView (descanso)
 │   ├── Plan/             # PlanView
 │   ├── Progress/         # ProgressView
 │   ├── Profile/          # ProfileView
 │   └── Components/       # Componentes reutilizables (GlassCard, MatteCard, FloatingTabBar...)
-├── ViewModels/           # Clases con @Observable (iOS 17+) o ObservableObject para gestionar estado
-├── Services/             # Lógica de negocio, clientes de Firebase y servicios de IA
-│   ├── AuthService.swift
-│   ├── FirestoreService.swift
-│   └── AICoachService.swift
+├── ViewModels/           # Reserva arquitectónica (vacío en PMV actual; lógica en Servicios y Vistas)
+├── Services/             # Lógica de negocio y clientes de Firebase con @Observable y protocolos
+│   ├── AuthServiceProtocol.swift / FirebaseAuthService.swift
+│   ├── PlanServiceProtocol.swift / FirestorePlanService.swift
+│   ├── WeightServiceProtocol.swift / FirestoreService.swift
+│   ├── WorkoutSessionServiceProtocol.swift / FirestoreWorkoutSessionService.swift
+│   ├── NotificationService.swift
+│   ├── FirestoreWrite.swift (helper de carrera con timeout offline)
+│   └── ServiceContainer.swift (inyección de dependencias .live() / .mock())
 ├── Theme/                # Única fuente de colores, tipografías y estilos
 │   ├── Palette.swift
 │   ├── Typography.swift
@@ -32,6 +36,10 @@ PesoCoach/
 ├── Resources/Fonts/      # InstrumentSerif-Regular.ttf, InstrumentSerif-Italic.ttf
 └── Utils/                # Extensiones, formateadores y helpers puros
 ```
+
+- **Vistas (`Views/`):** Vistas declarativas de SwiftUI que consumen directamente los protocolos de servicio inyectados mediante `@Environment(\.services)` (`ServiceContainer`). Manejan estado local efímero de UI mediante `@State` (hojas modales, selecciones temporales, animaciones).
+- **Servicios (`Services/`):** Clases `@Observable` y `@MainActor` que implementan los protocolos (`AuthServiceProtocol`, `PlanServiceProtocol`, `WeightServiceProtocol`, `WorkoutSessionServiceProtocol`) encapsulando la lógica de negocio, clientes de Firebase (Auth, Firestore, Functions) y persistencia offline. Cuentan con implementaciones duales (`.live()` para producción y `.mock()` para previsualizaciones/pruebas).
+- **ViewModels (`ViewModels/`):** En el PMV actual, la lógica reactiva está centralizada en los Servicios y en el estado `@State` de las Vistas (`ViewModels/` permanece vacío como reserva arquitectónica). Si una pantalla futura requiere agregaciones complejas que no pertenezcan a los servicios globales ni a la vista, se creará un ViewModel `@Observable` dedicado.
 
 La referencia visual completa está en `guia-diseño.md` y en el archivo de Figma que enlaza. Esta sección solo fija **cómo se implementa**.
 

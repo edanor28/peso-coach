@@ -76,13 +76,14 @@ Nunca, en este repositorio:
 | Para | Comando |
 |---|---|
 | Compilar proyecto (Xcode CLI) | `xcodebuild -scheme PesoCoach -destination 'generic/platform=iOS' build` |
-| Tests unitarios | `xcodebuild test -scheme PesoCoach -destination 'platform=iOS Simulator,name=iPhone 15'` |
+| Tests unitarios | `xcodebuild test -scheme PesoCoach -destination 'platform=iOS Simulator,name=iPhone 15'` (pendiente de creación de target `PesoCoachTests` en Xcode) |
 | Verificación de sintaxis Swift | `swift build` (si se usa Package.swift complementario) |
 
 **Validación innegociable (Definición de terminado)**
 
 ```
-Compilación limpia en Xcode sin advertencias de tipos, tests unitarios de modelos y servicios pasando, y verificación visual en dispositivo real o simulador comparando la pantalla tocada con su frame de Figma (captura lado a lado).
+Compilación limpia en Xcode/CI (GitHub Actions) sin advertencias de tipos, verificación estricta de convenciones/tokens de diseño sin colores prohibidos ni fatalError(), y verificación visual y funcional en dispositivo real iPhone personal mediante instalación sideloaded con AltStore / SideStore.
+Nota de estado real: El target de tests unitarios automáticos en Xcode no está creado en el pbxproj actual; la validación de modelos y lógica de servicios se ejecuta mediante Mocks en ServiceContainer y pruebas interactivas en dispositivo físico.
 ```
 
 **Excepción temporal (Hito 0, interfaz con datos de ejemplo):** no se exige compilación en dispositivo, sideload ni tests de servicios. Sí se exige código coherente con `CONVENCIONES.md` y cada pantalla comparada con su PNG de `docs/design/`. La excepción se retira al empezar el Hito 4; la compilación completa y el sideload se hacen ahí.

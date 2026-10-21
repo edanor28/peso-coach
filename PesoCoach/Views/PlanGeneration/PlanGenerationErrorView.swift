@@ -7,6 +7,8 @@ struct PlanGenerationErrorView: View {
     @Environment(\.services) private var services
     
     var profile: UserProfile? = nil
+    var error: AppError? = nil
+    var completedDays: Int = 0
     var onRetry: () -> Void
     var onLater: () -> Void
     
@@ -68,7 +70,7 @@ struct PlanGenerationErrorView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     SerifHeadline(text: "Se nos ha *atascado.*")
                     
-                    Text("Parece que se ha cortado la conexión. Tus datos están a salvo.")
+                    Text(error?.planErrorSubtitle ?? "No hemos podido crear tu plan. Inténtalo de nuevo.")
                         .font(.bodyText)
                         .foregroundStyle(Palette.textSecondary)
                 }
@@ -98,7 +100,7 @@ struct PlanGenerationErrorView: View {
                         ForEach(0..<totalDays, id: \.self) { idx in
                             let dayNum = idx + 1
                             let title = (idx < trainingTitles.count) ? trainingTitles[idx] : "Entrenamiento \(dayNum)"
-                            let status: RowStatus = idx == 0 ? .success : (idx == 1 ? .failed : .pending)
+                            let status: RowStatus = idx < completedDays ? .success : (idx == completedDays ? .failed : .pending)
                             dayStatusRow(day: "DÍA \(dayNum)", title: title, status: status)
                             
                             if idx < totalDays - 1 {
@@ -107,17 +109,19 @@ struct PlanGenerationErrorView: View {
                         }
                     }
                     
-                    // Aviso de guardado parcial
-                    HStack(spacing: 8) {
-                        Image(systemName: "checkmark.shield")
-                            .font(.system(size: 13))
-                            .foregroundStyle(Palette.redText)
-                        
-                        Text("Guardamos lo que ya estaba hecho.")
-                            .font(.captionText)
-                            .foregroundStyle(Palette.textSecondary)
+                    // Aviso de guardado parcial (solo si se completó algún día)
+                    if completedDays > 0 {
+                        HStack(spacing: 8) {
+                            Image(systemName: "checkmark.shield")
+                                .font(.system(size: 13))
+                                .foregroundStyle(Palette.redText)
+                            
+                            Text("Guardamos lo que ya estaba hecho.")
+                                .font(.captionText)
+                                .foregroundStyle(Palette.textSecondary)
+                        }
+                        .padding(.top, 4)
                     }
-                    .padding(.top, 4)
                 }
                 .glassCard(cornerRadius: 26, padding: 20)
                 
@@ -152,18 +156,23 @@ struct PlanGenerationErrorView: View {
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
                 .background(Palette.red.opacity(0.18), in: RoundedRectangle(cornerRadius: 6))
+                .fixedSize()
             
             Text(title)
                 .font(.bodyMedium)
                 .foregroundStyle(status == .pending ? Palette.textTertiary : Palette.paper)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
             
-            Spacer()
+            Spacer(minLength: 8)
             
             switch status {
             case .success:
                 Image(systemName: "checkmark")
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(Palette.red)
+                    .fixedSize()
             case .failed:
                 HStack(spacing: 4) {
                     Image(systemName: "exclamationmark.triangle.fill")
@@ -176,10 +185,12 @@ struct PlanGenerationErrorView: View {
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
                 .background(Palette.red.opacity(0.2), in: Capsule())
+                .fixedSize()
             case .pending:
                 Text("Pendiente")
                     .font(.captionText)
                     .foregroundStyle(Palette.textTertiary)
+                    .fixedSize()
             }
         }
     }

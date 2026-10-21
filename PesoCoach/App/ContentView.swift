@@ -13,6 +13,7 @@ enum AppRoute: Equatable {
 /// Enrutador principal de la aplicación PesoCoach (guia-diseño.md §5 Navegación y BUG-02).
 struct ContentView: View {
     @Environment(\.services) private var services
+    @Environment(\.scenePhase) private var scenePhase
     
     @State private var currentRoute: AppRoute = .unauthenticated
     @State private var activeWorkout: DailyWorkout?
@@ -43,7 +44,8 @@ struct ContentView: View {
                     }
                 )
                 .id("route_auth_\(authInitialSignUp)")
-                .transition(.opacity)
+                .background(Palette.ink)
+                .transition(.asymmetric(insertion: .opacity, removal: .identity))
                 
             case .onboarding:
                 OnboardingContainerView(
@@ -60,7 +62,8 @@ struct ContentView: View {
                     }
                 )
                 .id("route_onboarding")
-                .transition(.opacity)
+                .background(Palette.ink)
+                .transition(.asymmetric(insertion: .opacity, removal: .identity))
                 
             case .generatingPlan:
                 GeneratingPlanView(onPlanReady: {
@@ -116,7 +119,8 @@ struct ContentView: View {
                     }
                 )
                 .id("route_session_\(workout.id)")
-                .transition(.opacity)
+                .background(Palette.ink)
+                .transition(.asymmetric(insertion: .opacity, removal: .identity))
                 
             case .activeRest:
                 RestView(
@@ -139,7 +143,8 @@ struct ContentView: View {
                     }
                 )
                 .id("route_rest")
-                .transition(.opacity)
+                .background(Palette.ink)
+                .transition(.asymmetric(insertion: .opacity, removal: .identity))
                 
             case .sessionSummary(let record, let completedWorkout):
                 SessionSummaryView(
@@ -186,10 +191,16 @@ struct ContentView: View {
                     }
                 )
                 .id("route_summary_\(record.id)")
-                .transition(.opacity)
+                .background(Palette.ink)
+                .transition(.asymmetric(insertion: .opacity, removal: .identity))
             }
         }
         .preferredColorScheme(.dark)
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                services.session.refreshTimers()
+            }
+        }
         .alert("Entrenamiento sin finalizar", isPresented: $showInterruptedSessionAlert) {
             Button("Reanudar") {
                 if let restoredWorkout = services.session.restoreInterruptedSession() {

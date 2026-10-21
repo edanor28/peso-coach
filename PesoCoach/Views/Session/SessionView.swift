@@ -15,6 +15,7 @@ struct SessionView: View {
     @State private var isShowingDiscardSheet: Bool = false
     @State private var isShowingGuideSheet: Bool = false
     @State private var isShowingMetronome: Bool = false
+    @State private var isShowingSaveErrorAlert: Bool = false
     @State private var setCompletedTrigger: Int = 0
     @State private var sessionFinishedTrigger: Int = 0
     
@@ -76,180 +77,115 @@ struct SessionView: View {
     }
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            // Barra superior
-            HStack {
-                Button {
-                    isShowingDiscardSheet = true
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(Palette.paper)
-                        .frame(width: 44, height: 44)
-                        .background(Color.white.opacity(0.08), in: Circle())
-                }
-                .buttonStyle(.plain)
-                
-                Spacer()
-                
-                VStack(spacing: 2) {
-                    Text(sessionWorkout.title)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Palette.paper)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    Text("Ejercicio \(currentExerciseIndex + 1) de \(sessionWorkout.exercises.count)")
-                        .font(.captionText)
-                        .foregroundStyle(Palette.textSecondary)
-                        .lineLimit(1)
-                }
-                
-                Spacer()
-                
-                // Cronómetro real en marcha
-                HStack(spacing: 4) {
-                    Image(systemName: "stopwatch")
-                        .font(.system(size: 13))
-                        .foregroundStyle(Palette.redText)
-                    Text(services.session.formattedElapsed)
-                        .font(.system(size: 14, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(Palette.paper)
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(Color.white.opacity(0.08), in: Capsule())
-            }
-            .padding(.top, 12)
+        VStack(spacing: 0) {
+            // Barra superior fija respetando safe area
+            headerView
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+                .padding(.bottom, 12)
             
-            // Segmentos de progreso de ejercicios
+            // Segmentos de progreso de ejercicios fijos
             ProgressSegments(totalSegments: sessionWorkout.exercises.count, currentStep: currentExerciseIndex + 1)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 16)
             
-            // Titular del ejercicio actual con acceso a Guía Técnica
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline) {
-                    SerifHeadline(text: SerifHeadline.highlightingLastWord(currentExercise.name))
-                    
-                    Spacer()
-                    
-                    Button {
-                        isShowingGuideSheet = true
-                    } label: {
-                        HStack(spacing: 5) {
-                            Image(systemName: "questionmark.circle.fill")
-                                .font(.system(size: 13, weight: .semibold))
-                            Text("Ver técnica")
-                                .font(.system(size: 12, weight: .semibold))
-                        }
-                        .foregroundStyle(Palette.blush)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Palette.burgundy.opacity(0.40), in: Capsule())
-                        .overlay {
-                            Capsule().strokeBorder(Palette.red.opacity(0.30), lineWidth: 1)
-                        }
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Ver técnica de \(currentExercise.name)")
-                }
-                
-                Text(exerciseSubtitle)
-                    .font(.bodyText)
-                    .foregroundStyle(Palette.textSecondary)
-            }
-            .padding(.top, 4)
-            
-            // Consejo del Coach IA
-            CoachTip(tip: currentExercise.coachTip)
-            
-            // Lista de series
-            VStack(alignment: .leading, spacing: 10) {
-                // Cabecera adaptativa (Corporal vs Kilos)
-                HStack {
-                    Text("#")
-                        .frame(width: 20, alignment: .leading)
-                    if !isBodyweightExercise {
-                        Text("KILOS")
-                            .frame(width: 70, alignment: .leading)
-                    }
-                    Text(currentExercise.metricUnit == .seconds ? "TIEMPO" : "REPS")
-                        .frame(width: 70, alignment: .leading)
-                    Spacer()
-                    Text("ESTADO")
-                }
-                .font(.labelTag)
-                .tracking(0.8)
-                .foregroundStyle(Palette.textSecondary)
-                .padding(.horizontal, 14)
-                
-                VStack(spacing: 0) {
-                    ForEach(Array(currentExercise.sets.enumerated()), id: \.element.id) { index, setItem in
-                        SetRow(
-                            setItem: setItem,
-                            isCurrent: index == currentSetIndex,
-                            isBodyweight: isBodyweightExercise,
-                            metricUnit: currentExercise.metricUnit,
-                            exerciseName: currentExercise.name,
-                            onToggleCheck: {
-                                if index == currentSetIndex {
-                                    completeSet()
-                                }
-                            },
-                            onKilosChange: { newKilos in
-                                handleKilosChange(for: index, newKilos: newKilos)
-                            },
-                            onRepsChange: { newReps in
-                                handleRepsChange(for: index, newReps: newReps)
-                            }
-                        )
+            // Contenido con scroll dinámico
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 18) {
+                    // Titular del ejercicio actual con acceso a Guía Técnica
+                    HStack(alignment: .firstTextBaseline) {
+                        SerifHeadline(text: serifHighlightedLastWord(currentExercise.name))
                         
-                        if index < currentExercise.sets.count - 1 {
-                            MatteDivider()
+                        Spacer()
+                        
+                        Button {
+                            isShowingGuideSheet = true
+                        } label: {
+                            HStack(spacing: 5) {
+                                Image(systemName: "questionmark.circle.fill")
+                                    .font(.system(size: 13, weight: .semibold))
+                                Text("Ver técnica")
+                                    .font(.system(size: 12, weight: .semibold))
+                            }
+                            .foregroundStyle(Palette.blush)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(Palette.burgundy.opacity(0.40), in: Capsule())
+                            .overlay {
+                                Capsule().strokeBorder(Palette.red.opacity(0.30), lineWidth: 1)
+                            }
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Ver técnica de \(currentExercise.name)")
+                    }
+                    .padding(.top, 4)
+                    
+                    Text(exerciseSubtitle)
+                        .font(.bodyText)
+                        .foregroundStyle(Palette.textSecondary)
+                    
+                    // Consejo del Coach IA
+                    CoachTip(tip: currentExercise.coachTip)
+                    
+                    // Lista de series
+                    VStack(alignment: .leading, spacing: 10) {
+                        // Cabecera adaptativa (Corporal vs Kilos)
+                        HStack {
+                            Text("#")
+                                .frame(width: 20, alignment: .leading)
+                            if !isBodyweightExercise {
+                                Text("KILOS")
+                                    .frame(width: 70, alignment: .leading)
+                            }
+                            Text(currentExercise.metricUnit == .seconds ? "TIEMPO" : "REPS")
+                                .frame(width: 70, alignment: .leading)
+                            Spacer()
+                            Text("ESTADO")
+                        }
+                        .font(.labelTag)
+                        .tracking(0.8)
+                        .foregroundStyle(Palette.textSecondary)
+                        .padding(.horizontal, 14)
+                        
+                        VStack(spacing: 0) {
+                            ForEach(Array(currentExercise.sets.enumerated()), id: \.element.id) { index, setItem in
+                                SetRow(
+                                    setItem: setItem,
+                                    isCurrent: index == currentSetIndex,
+                                    isBodyweight: isBodyweightExercise,
+                                    metricUnit: currentExercise.metricUnit,
+                                    exerciseName: currentExercise.name,
+                                    onToggleCheck: {
+                                        if index == currentSetIndex {
+                                            completeSet()
+                                        }
+                                    },
+                                    onKilosChange: { newKilos in
+                                        handleKilosChange(for: index, newKilos: newKilos)
+                                    },
+                                    onRepsChange: { newReps in
+                                        handleRepsChange(for: index, newReps: newReps)
+                                    }
+                                )
+                                
+                                if index < currentExercise.sets.count - 1 {
+                                    MatteDivider()
+                                }
+                            }
+                        }
+                        .matteCard(cornerRadius: 20, padding: 14)
                     }
                 }
-                .matteCard(cornerRadius: 20, padding: 14)
+                .padding(.horizontal, 20)
+                .padding(.top, 4)
+                .padding(.bottom, 20)
             }
-            
-            Spacer()
-            
-            // Pie: Aviso de descanso y botones de ejecución (Doble modalidad: Coach guiado o Check rápido)
-            VStack(spacing: 10) {
-                Text(isFinalSetOfWorkout ? "Última serie del entrenamiento" : "Después descansas \(formattedCurrentSetRest)")
-                    .font(.captionText)
-                    .foregroundStyle(Palette.textSecondary)
-                
-                // Botón primario: Hacer serie con Coach (Metrónomo de ritmo sensorial o temporizador)
-                Button {
-                    isShowingMetronome = true
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: currentExercise.isTimed ? "stopwatch.fill" : "metronome.fill")
-                            .font(.system(size: 15, weight: .semibold))
-                        Text(currentExercise.isTimed ? "Hacer tiempo con Coach" : "Hacer serie con Coach")
-                            .font(.system(size: 16, weight: .bold))
-                    }
-                }
-                .buttonStyle(.primaryButton)
-                
-                // Botón secundario: Check directo para veteranos
-                Button(isFinalSetOfWorkout ? "Finalizar sin coach" : "Serie \(currentSetIndex + 1) hecha") {
-                    completeSet()
-                }
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(Palette.paper.opacity(0.85))
-                .frame(minHeight: 44)
-                
-                Button("Saltar ejercicio") {
-                    skipExercise()
-                }
-                .font(.captionText)
-                .foregroundStyle(Palette.textSecondary)
-            }
-            .padding(.bottom, 24)
         }
-        .padding(.horizontal, 20)
+        .safeAreaInset(edge: .bottom) {
+            bottomFooterView
+        }
         .background {
             AmbientBackground(
                 topSpotOffset: CGSize(width: -100, height: -280),
@@ -297,7 +233,7 @@ struct SessionView: View {
                 exercise: currentExercise,
                 setNumber: currentSetIndex + 1,
                 targetRepsOrSeconds: currentReps,
-                kilosText: isBodyweightExercise ? "Peso corporal" : "\(String(format: "%.0f", currentKilos)) kg",
+                kilosText: isBodyweightExercise ? "Peso corporal" : "\(String(format: \"%.0f\", currentKilos)) kg",
                 onComplete: { completedCount in
                     isShowingMetronome = false
                     currentReps = completedCount
@@ -307,6 +243,111 @@ struct SessionView: View {
                     isShowingMetronome = false
                 }
             )
+        }
+        .alert(
+            "Error al guardar",
+            isPresented: $isShowingSaveErrorAlert
+        ) {
+            Button("Aceptar", role: .cancel) {}
+        } message: {
+            Text(AppError.sessionSaveFailed.errorDescription ?? "Hubo un problema al guardar el entrenamiento en tu historial.")
+        }
+    }
+    
+    private var headerView: some View {
+        HStack {
+            Button {
+                isShowingDiscardSheet = true
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(Palette.paper)
+                    .frame(width: 44, height: 44)
+                    .background(Color.white.opacity(0.08), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .fixedSize()
+            
+            Spacer(minLength: 8)
+            
+            VStack(spacing: 2) {
+                Text(sessionWorkout.title)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Palette.paper)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .layoutPriority(1)
+                Text("Ejercicio \(currentExerciseIndex + 1) de \(sessionWorkout.exercises.count)")
+                    .font(.captionText)
+                    .foregroundStyle(Palette.textSecondary)
+                    .lineLimit(1)
+            }
+            
+            Spacer(minLength: 8)
+            
+            // Cronómetro real en marcha
+            HStack(spacing: 4) {
+                Image(systemName: "stopwatch")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Palette.redText)
+                Text(services.session.formattedElapsed)
+                    .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(Palette.paper)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Color.white.opacity(0.08), in: Capsule())
+            .fixedSize()
+        }
+    }
+    
+    private var bottomFooterView: some View {
+        VStack(spacing: 10) {
+            Text(isFinalSetOfWorkout ? "Última serie del entrenamiento" : "Después descansas \(formattedCurrentSetRest)")
+                .font(.captionText)
+                .foregroundStyle(Palette.textSecondary)
+            
+            // Botón primario: Hacer serie con Coach (Metrónomo de ritmo sensorial o temporizador)
+            Button {
+                isShowingMetronome = true
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: currentExercise.isTimed ? "stopwatch.fill" : "metronome.fill")
+                        .font(.system(size: 15, weight: .semibold))
+                    Text(currentExercise.isTimed ? "Hacer tiempo con Coach" : "Hacer serie con Coach")
+                        .font(.system(size: 16, weight: .bold))
+                }
+            }
+            .buttonStyle(.primaryButton)
+            
+            // Botón secundario: Check directo para veteranos
+            Button(isFinalSetOfWorkout ? "Finalizar sin coach" : "Serie \(currentSetIndex + 1) hecha") {
+                completeSet()
+            }
+            .font(.system(size: 14, weight: .medium))
+            .foregroundStyle(Palette.paper.opacity(0.85))
+            .frame(minHeight: 44)
+            
+            Button("Saltar ejercicio") {
+                skipExercise()
+            }
+            .font(.captionText)
+            .foregroundStyle(Palette.textSecondary)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 14)
+        .padding(.bottom, 12)
+        .background {
+            LinearGradient(
+                stops: [
+                    .init(color: Palette.ink.opacity(0.0), location: 0.0),
+                    .init(color: Palette.ink.opacity(0.70), location: 0.35),
+                    .init(color: Palette.ink.opacity(0.95), location: 1.0)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea(edges: .bottom)
         }
     }
     
@@ -368,7 +409,7 @@ struct SessionView: View {
                 #if DEBUG
                 print("Error al guardar sesión: \(error.localizedDescription)")
                 #endif
-                onSessionCompleted(WorkoutSessionRecord.mockSummary, completedWorkout)
+                isShowingSaveErrorAlert = true
             }
         }
     }

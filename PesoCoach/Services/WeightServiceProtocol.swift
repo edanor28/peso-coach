@@ -5,9 +5,11 @@ import Observation
 @MainActor
 protocol WeightServiceProtocol: AnyObject {
     var entries: [WeightEntry] { get }
-    var latestWeight: Double? { get }
+    /// Último peso registrado en kilogramos o 0.0 si no hay entradas (0 = sin datos).
+    var latestWeight: Double { get }
     var targetWeight: Double { get }
     var monthlyDifference: Double { get }
+    var lastWriteWasPending: Bool { get }
     
     func fetchEntries() async throws -> [WeightEntry]
     func addEntry(weightKg: Double, date: Date, note: String?) async throws -> WeightEntry
@@ -21,14 +23,15 @@ protocol WeightServiceProtocol: AnyObject {
 final class MockWeightService: WeightServiceProtocol {
     var entries: [WeightEntry] = []
     var targetWeight: Double = 73.0
+    var lastWriteWasPending: Bool = false
     
-    var latestWeight: Double? {
-        entries.last?.weightKg
+    /// Último peso registrado en kilogramos o 0.0 si no hay entradas (0 = sin datos).
+    var latestWeight: Double {
+        entries.last?.weightKg ?? 0.0
     }
     
     var monthlyDifference: Double {
-        // En los datos de Figma: "↓ 2,1 kg este mes"
-        guard let first = entries.first, let last = entries.last else { return -2.1 }
+        guard let first = entries.first, let last = entries.last, entries.count > 1 else { return 0.0 }
         return last.weightKg - first.weightKg
     }
     

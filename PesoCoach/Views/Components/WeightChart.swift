@@ -161,20 +161,22 @@ struct WeightChart: View {
                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                 .foregroundStyle(Palette.redText.opacity(0.35))
             
-            // Área degradada bajo la curva
-            ForEach(sortedEntries) { entry in
-                AreaMark(
-                    x: .value("Fecha", entry.date, unit: .day),
-                    y: .value("Peso", entry.weightKg)
-                )
-                .interpolationMethod(.catmullRom)
-                .foregroundStyle(
-                    LinearGradient(
-                        colors: [Palette.redHi.opacity(0.42), Palette.redHi.opacity(0.0)],
-                        startPoint: .top,
-                        endPoint: .bottom
+            // Área degradada bajo la curva (solo si hay al menos 2 registros)
+            if sortedEntries.count >= 2 {
+                ForEach(sortedEntries) { entry in
+                    AreaMark(
+                        x: .value("Fecha", entry.date, unit: .day),
+                        y: .value("Peso", entry.weightKg)
                     )
-                )
+                    .interpolationMethod(.catmullRom)
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [Palette.redHi.opacity(0.42), Palette.redHi.opacity(0.0)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                }
             }
             
             // Línea de tendencia de peso (Media móvil / EMA)
@@ -190,15 +192,17 @@ struct WeightChart: View {
                 }
             }
             
-            // Línea de peso
-            ForEach(sortedEntries) { entry in
-                LineMark(
-                    x: .value("Fecha", entry.date, unit: .day),
-                    y: .value("Peso", entry.weightKg)
-                )
-                .interpolationMethod(.catmullRom)
-                .lineStyle(StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
-                .foregroundStyle(Palette.paper)
+            // Línea de peso (solo si hay al menos 2 registros)
+            if sortedEntries.count >= 2 {
+                ForEach(sortedEntries) { entry in
+                    LineMark(
+                        x: .value("Fecha", entry.date, unit: .day),
+                        y: .value("Peso", entry.weightKg)
+                    )
+                    .interpolationMethod(.catmullRom)
+                    .lineStyle(StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
+                    .foregroundStyle(Palette.paper)
+                }
             }
             
             // Punto activo solo en el último registro

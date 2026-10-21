@@ -90,4 +90,23 @@ extension View {
     func matteCard(cornerRadius: CGFloat = 22, padding: CGFloat = 16) -> some View {
         modifier(MatteCardModifier(cornerRadius: cornerRadius, padding: padding))
     }
+    
+    /// Desvanecimiento superior suave de 56 pt en Palette.ink para que el contenido
+    /// se funda bajo la barra de estado al hacer scroll, sin banda gris y sin alterar safe areas.
+    func topFade() -> some View {
+        overlay(alignment: .top) {
+            LinearGradient(
+                stops: [
+                    .init(color: Palette.ink.opacity(0.95), location: 0.0),
+                    .init(color: Palette.ink.opacity(0.60), location: 0.40),
+                    .init(color: Palette.ink.opacity(0.0), location: 1.0)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: 56)
+            .ignoresSafeArea(edges: .top)
+            .allowsHitTesting(false)
+        }
+    }
 }

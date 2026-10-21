@@ -15,7 +15,7 @@ Registro de decisiones arquitectónicas y técnicas según `CONVENCIONES.md` y r
 - **Por qué:** Estética cálida, diferenciada, con aspecto artesanal y legible.
 
 ### DEC-003: Compilación y generación de IPA mediante GitHub Actions
-- **Qué:** Usar GitHub Actions con runner oficial de macOS (`macos-14` con Xcode 16) con ejecución manual (`workflow_dispatch`) para compilar, pasar tests y generar el `.ipa` sin firmar como artefacto descargable.
+- **Qué:** Usar GitHub Actions con runner oficial de macOS (`macos-latest` con Xcode 16) con ejecución manual (`workflow_dispatch`) para compilar, pasar tests y generar el `.ipa` sin firmar como artefacto descargable.
 - **Alternativas descartadas:** Máquina virtual macOS Sequoia local en Windows (VirtualBox/VMware/KVM).
 - **Por qué:** Elimina la necesidad de configurar y mantener una VM pesada en Windows, evita dudas legales de licencia de macOS en hardware no-Apple y permite un entorno limpio con Xcode oficial. Se ejecuta bajo demanda para no agotar la cuota de minutos de macOS en repositorio privado.
 
@@ -48,6 +48,21 @@ Registro de decisiones arquitectónicas y técnicas según `CONVENCIONES.md` y r
 - **Qué:** Guía técnica en hoja modal (`ExerciseGuideSheet`) con 3 puntos clave y aviso de error común; metrónomo sensorial físico (`TempoMetronome`) con cadencia excéntrico-isométrico-concéntrico de 3-1-1; y cálculo de progresiones adaptativas en `AdaptiveProgressionEngine`.
 - **Alternativas descartadas:** Carga pesada de archivos de vídeo o animaciones 3D en el bundle de la app; progresión algorítmica opaca basada en fórmulas teóricas de 1RM sin validar adherencia ni RPE del usuario.
 - **Por qué:** Mantiene la app liviana y rápida sin descargas de red, guía al usuario en el ritmo óptimo de hipertrofia/fuerza sin obligarle a mirar la pantalla todo el tiempo gracias a los haptics, y adapta las cargas semanalmente con transparencia total sobre el plan en Firestore.
+
+### DEC-010: Persistencia de Sesión Activa en Subcolección `users/{uid}/activeSession/current`
+- **Qué:** Mover el documento de la sesión activa interrumpida de un campo mapa dentro de `users/{uid}` a una subcolección aislada: `users/{uid}/activeSession/current`.
+- **Alternativas descartadas:** Guardar `activeSession` como campo directo en el documento raíz `users/{uid}`.
+- **Por qué:** La función de validación de seguridad `isValidUser` en `firestore.rules` valida de forma estricta las claves permitidas en `users/{uid}` y rechaza campos extra no tipados en el perfil. Persistir la sesión activa en el documento raíz provocaba fallos de `permission-denied` (código 7). El aislamiento en la subcolección `activeSession/current` mantiene la integridad del esquema del usuario y permite guardar y limpiar la sesión activa con total independencia.
+
+### DEC-011: Modelo de Reseteo Semanal Dinámico en Cliente (Semana Natural)
+- **Qué:** Evaluar el reseteo de los días completados (`.done` a `.planned`) en cliente al inicio de semana natural (lunes) mediante `Calendar.current` (`WorkoutPlan.resetCompletedDaysIfNewWeek()`).
+- **Alternativas descartadas:** Añadir un campo `weekStartDate` persistido en el documento de plan de Firestore o ejecutar una Cloud Function programada con Cloud Scheduler.
+- **Por qué:** Modificar el esquema persistido del plan en Firestore requeriría actualizar y migrar las reglas de validación en `firestore.rules` (`isValidWorkoutPlan`). El cálculo dinámico en cliente al abrir la app garantiza que cada lunes el usuario comience un nuevo microciclo semanal limpio sin necesidad de infraestructura de cron ni migraciones de base de datos en el PMV.
+
+### DEC-012: Ubicación de Credenciales de Firebase (`GoogleService-Info.plist`)
+- **Qué:** Mantener `PesoCoach/Resources/GoogleService-Info.plist` como la única fuente de configuración enlazada al target en `PesoCoach.xcodeproj`.
+- **Alternativas descartadas:** Enlazar la copia situada en la raíz del repositorio.
+- **Por qué:** Estructura limpia de proyecto Xcode donde todos los assets y recursos del bundle residen bajo `PesoCoach/Resources/`. El archivo en la raíz `./GoogleService-Info.plist` es redundante y se conserva únicamente como referencia para herramientas de línea de comandos de Firebase CLI.
 
 
 

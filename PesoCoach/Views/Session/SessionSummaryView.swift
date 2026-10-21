@@ -48,6 +48,16 @@ struct SessionSummaryView: View {
                 SerifHeadline(text: "Sesión *hecha.*")
                     .padding(.bottom, 2)
                 
+                if services.session.lastWriteWasPending {
+                    HStack(spacing: 6) {
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                            .font(.system(size: 11, weight: .semibold))
+                        Text("Guardado en el dispositivo. Se sincronizará cuando haya conexión.")
+                            .font(.captionText)
+                    }
+                    .foregroundStyle(Palette.textSecondary)
+                }
+                
                 // Tarjeta Hero en Cristal con 3 columnas estadísticas
                 HStack(spacing: 0) {
                     statColumn(value: "\(record.formattedDurationMinutes)", label: "minutos")

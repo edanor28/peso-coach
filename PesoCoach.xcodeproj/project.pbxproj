@@ -36,6 +36,7 @@
 		1000000000000000000000B3 /* FirestorePlanService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000B2 /* FirestorePlanService.swift */; };
 		100000000000000000000065 /* WeightServiceProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000064 /* WeightServiceProtocol.swift */; };
 		1000000000000000000000A3 /* FirestoreService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000A2 /* FirestoreService.swift */; };
+		1000000000000000000000DB /* FirestoreWrite.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000DA /* FirestoreWrite.swift */; };
 		100000000000000000000067 /* WorkoutSessionServiceProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000066 /* WorkoutSessionServiceProtocol.swift */; };
 		100000000000000000000069 /* ServiceContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000068 /* ServiceContainer.swift */; };
 		1000000000000000000000A5 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000A4 /* GoogleService-Info.plist */; };
@@ -110,6 +111,7 @@
 		1000000000000000000000B2 /* FirestorePlanService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirestorePlanService.swift; sourceTree = "<group>"; };
 		100000000000000000000064 /* WeightServiceProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeightServiceProtocol.swift; sourceTree = "<group>"; };
 		1000000000000000000000A2 /* FirestoreService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirestoreService.swift; sourceTree = "<group>"; };
+		1000000000000000000000DA /* FirestoreWrite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirestoreWrite.swift; sourceTree = "<group>"; };
 		100000000000000000000066 /* WorkoutSessionServiceProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSessionServiceProtocol.swift; sourceTree = "<group>"; };
 		100000000000000000000068 /* ServiceContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceContainer.swift; sourceTree = "<group>"; };
 		1000000000000000000000A4 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
@@ -354,6 +356,7 @@
 				1000000000000000000000C2 /* FirestoreWorkoutSessionService.swift */,
 				100000000000000000000068 /* ServiceContainer.swift */,
 				1000000000000000000000D0 /* NotificationService.swift */,
+				1000000000000000000000DA /* FirestoreWrite.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -503,6 +506,7 @@
 				1000000000000000000000B3 /* FirestorePlanService.swift in Sources */,
 				100000000000000000000065 /* WeightServiceProtocol.swift in Sources */,
 				1000000000000000000000A3 /* FirestoreService.swift in Sources */,
+				1000000000000000000000DB /* FirestoreWrite.swift in Sources */,
 				100000000000000000000067 /* WorkoutSessionServiceProtocol.swift in Sources */,
 				100000000000000000000069 /* ServiceContainer.swift in Sources */,
 				100000000000000000000073 /* FloatingTabBar.swift in Sources */,

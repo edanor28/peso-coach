@@ -10,6 +10,7 @@ protocol WorkoutSessionServiceProtocol: AnyObject {
     var formattedElapsed: String { get }
     var formattedRestRemaining: String { get }
     var recentSessionRecord: WorkoutSessionRecord? { get }
+    var lastWriteWasPending: Bool { get }
     
     // Interrupción y recuperación de sesión
     var hasInterruptedSession: Bool { get }
@@ -22,6 +23,7 @@ protocol WorkoutSessionServiceProtocol: AnyObject {
     func completeCurrentSet(actualKilos: Double, actualReps: Int)
     func adjustRest(by seconds: Int)
     func skipRest()
+    func refreshTimers()
     func finishAndSaveSession(perceivedEffort: PerceivedEffort?) async throws -> WorkoutSessionRecord
     func applySessionProgression(effort: PerceivedEffort, record: WorkoutSessionRecord, workout: DailyWorkout?) async throws
     func discardSession()
@@ -34,6 +36,7 @@ protocol WorkoutSessionServiceProtocol: AnyObject {
 final class MockWorkoutSessionService: WorkoutSessionServiceProtocol {
     var state: WorkoutSessionState?
     var recentSessionRecord: WorkoutSessionRecord?
+    var lastWriteWasPending: Bool = false
     private var sessionTimer: Timer?
     private var restTimer: Timer?
     
@@ -75,12 +78,16 @@ final class MockWorkoutSessionService: WorkoutSessionServiceProtocol {
     }
     
     func restoreInterruptedSession() -> DailyWorkout? {
-        guard let saved = interruptedSavedState else { return nil }
+        guard var saved = interruptedSavedState else { return nil }
+        let savedElapsed = saved.elapsedSeconds
+        saved.sessionStartDate = Date().addingTimeInterval(-Double(savedElapsed))
         self.state = saved
         self.hasInterruptedSession = false
         startElapsedTimer()
         if saved.isResting {
             if let endDate = saved.restEndDate, endDate <= Date() {
+                skipRest()
+            } else if saved.restRemainingSeconds <= 0 {
                 skipRest()
             } else {
                 startRestCountdown()
@@ -126,7 +133,12 @@ final class MockWorkoutSessionService: WorkoutSessionServiceProtocol {
     
     var formattedElapsed: String {
         guard let state = state else { return "00:00" }
-        let seconds = max(0, Int(Date().timeIntervalSince(state.sessionStartDate)))
+        let seconds: Int
+        if let startDate = state.sessionStartDate {
+            seconds = max(0, Int(Date().timeIntervalSince(startDate)))
+        } else {
+            seconds = state.elapsedSeconds
+        }
         let mins = seconds / 60
         let secs = seconds % 60
         return String(format: "%02d:%02d", mins, secs)
@@ -259,6 +271,29 @@ final class MockWorkoutSessionService: WorkoutSessionServiceProtocol {
         persistActiveSession()
     }
     
+    func refreshTimers() {
+        guard var currentState = state else { return }
+        let now = Date()
+        if let startDate = currentState.sessionStartDate {
+            currentState.elapsedSeconds = max(0, Int(now.timeIntervalSince(startDate)))
+        }
+        if currentState.isResting {
+            if let endDate = currentState.restEndDate {
+                let remaining = Int(ceil(endDate.timeIntervalSince(now)))
+                if remaining > 0 {
+                    currentState.restRemainingSeconds = remaining
+                    self.state = currentState
+                } else {
+                    currentState.restRemainingSeconds = 0
+                    self.state = currentState
+                    skipRest()
+                    return
+                }
+            }
+        }
+        self.state = currentState
+    }
+    
     func finishAndSaveSession(perceivedEffort: PerceivedEffort?) async throws -> WorkoutSessionRecord {
         guard let currentState = state else {
             let record = WorkoutSessionRecord.mockSummary
@@ -313,7 +348,12 @@ final class MockWorkoutSessionService: WorkoutSessionServiceProtocol {
             feedback = "Sesión parcial registrada (\(completedSets) de \(totalSets) series hechas). Mantendremos la carga la próxima semana para consolidar la técnica."
         }
         
-        let calculatedDuration = max(60, Int(Date().timeIntervalSince(currentState.sessionStartDate)))
+        let calculatedDuration: Int
+        if let startDate = currentState.sessionStartDate {
+            calculatedDuration = max(60, Int(Date().timeIntervalSince(startDate)))
+        } else {
+            calculatedDuration = max(60, currentState.elapsedSeconds)
+        }
         let record = WorkoutSessionRecord(
             id: UUID().uuidString,
             workoutId: currentState.workout.id,
@@ -357,7 +397,11 @@ final class MockWorkoutSessionService: WorkoutSessionServiceProtocol {
         sessionTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self = self, var currentState = self.state else { return }
-                currentState.elapsedSeconds = max(0, Int(Date().timeIntervalSince(currentState.sessionStartDate)))
+                if let startDate = currentState.sessionStartDate {
+                    currentState.elapsedSeconds = max(0, Int(Date().timeIntervalSince(startDate)))
+                } else {
+                    currentState.elapsedSeconds += 1
+                }
                 self.state = currentState
                 if currentState.elapsedSeconds % 10 == 0 {
                     self.persistActiveSession()

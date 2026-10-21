@@ -11,6 +11,8 @@ struct GeneratingPlanView: View {
     @State private var day3Done: Bool = false
     @State private var day4Done: Bool = false
     @State private var hasError: Bool = false
+    @State private var lastError: AppError? = nil
+    @State private var completedDaysAtFailure: Int = 0
     
     var onPlanReady: () -> Void
     
@@ -59,12 +61,13 @@ struct GeneratingPlanView: View {
                 topSpotOffset: CGSize(width: -100, height: -260),
                 bottomSpotOffset: CGSize(width: 90, height: 240)
             )
-            .ignoresSafeArea()
             
             Group {
                 if hasError {
                     PlanGenerationErrorView(
                         profile: user,
+                        error: lastError,
+                        completedDays: completedDaysAtFailure,
                         onRetry: {
                             withAnimation(.easeInOut(duration: 0.3)) {
                                 hasError = false
@@ -73,6 +76,8 @@ struct GeneratingPlanView: View {
                                 day2Done = false
                                 day3Done = false
                                 day4Done = false
+                                lastError = nil
+                                completedDaysAtFailure = 0
                             }
                             simulatePlanGeneration()
                         },
@@ -186,10 +191,7 @@ struct GeneratingPlanView: View {
                     .padding(.horizontal, 20)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Palette.ink.ignoresSafeArea())
         .onAppear {
             simulatePlanGeneration()
         }
@@ -200,7 +202,7 @@ struct GeneratingPlanView: View {
     }
     
     private func dayBuildRow(day: String, title: String, state: RowState) -> some View {
-        HStack {
+        HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(day)
                     .font(.system(size: 11, weight: .semibold))
@@ -208,17 +210,19 @@ struct GeneratingPlanView: View {
                 Text(title)
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(state == .pending ? Palette.textTertiary : Palette.paper)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
             }
             
-            Spacer()
+            Spacer(minLength: 8)
             
             switch state {
             case .done:
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 18))
                     .foregroundStyle(Palette.redHi)
+                    .fixedSize()
             case .thinking:
                 HStack(spacing: 4) {
                     Text("Ajustando")
@@ -228,39 +232,64 @@ struct GeneratingPlanView: View {
                         .scaleEffect(0.7)
                         .tint(Palette.redText)
                 }
+                .fixedSize()
             case .pending:
                 Text("Pendiente")
                     .font(.captionText)
                     .foregroundStyle(Palette.textTertiary)
+                    .fixedSize()
             }
         }
     }
     
     private func simulatePlanGeneration() {
         Task {
-            do {
-                if let user = services.auth.currentUser {
-                    _ = try await services.plan.regeneratePlan(profile: user)
+            guard let user = services.auth.currentUser else {
+                let appError = AppError.unauthenticated
+                self.lastError = appError
+                withAnimation(.easeInOut(duration: 0.3)) {
+                    hasError = true
                 }
-                // Fase 1: 0.8s
-                try await Task.sleep(nanoseconds: 800_000_000)
-                progress = 0.5
+                return
+            }
+            
+            // Fase 0: Inicial
+            progress = 0.25
+            currentStepText = "Analizando tu perfil y objetivos..."
+            completedDaysAtFailure = 1
+            
+            // Llamada real de red en paralelo
+            async let networkTask = services.plan.regeneratePlan(profile: user)
+            
+            // Animación de fases visuales concurrente (sin pasar de ~85% hasta que la llamada termine)
+            let animationTask = Task { @MainActor in
+                try await Task.sleep(nanoseconds: 1_200_000_000)
+                progress = 0.50
                 currentStepText = "Equilibrando volumen y descansos..."
                 day2Done = true
+                completedDaysAtFailure = 2
                 
-                // Fase 2: 1.6s
-                try await Task.sleep(nanoseconds: 800_000_000)
-                progress = 0.8
+                try await Task.sleep(nanoseconds: 1_500_000_000)
+                progress = 0.75
                 currentStepText = "Añadiendo consejos personalizados del coach..."
                 day3Done = true
+                completedDaysAtFailure = 3
                 
-                // Fase 3: 2.4s
-                try await Task.sleep(nanoseconds: 800_000_000)
+                try await Task.sleep(nanoseconds: 1_500_000_000)
+                progress = 0.85
+                currentStepText = "Afinando series y cargas..."
+            }
+            
+            do {
+                _ = try await networkTask
+                _ = try? await animationTask.value
+                
+                // Completar al 100% cuando la llamada finaliza con éxito
                 progress = 1.0
                 currentStepText = "¡Tu semana está lista!"
                 day4Done = true
+                completedDaysAtFailure = 4
                 
-                // Transición a la app principal
                 try await Task.sleep(nanoseconds: 600_000_000)
                 if let uid = services.auth.currentUser?.id {
                     UserDefaults.standard.set(true, forKey: "hasCompletedOnboarding_\(uid)")
@@ -268,6 +297,9 @@ struct GeneratingPlanView: View {
                 services.auth.hasCompletedOnboarding = true
                 onPlanReady()
             } catch {
+                animationTask.cancel()
+                let appError = AppError.from(error)
+                self.lastError = appError
                 withAnimation(.easeInOut(duration: 0.3)) {
                     hasError = true
                 }

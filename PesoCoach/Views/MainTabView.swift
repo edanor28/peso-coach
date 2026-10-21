@@ -41,13 +41,12 @@ struct MainTabView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 FloatingTabBar(selectedTab: $selectedTab)
-                    .padding(.top, 10)
+                    .padding(.top, 24)
                     .background {
                         LinearGradient(
                             stops: [
                                 .init(color: Palette.ink.opacity(0.0), location: 0.0),
-                                .init(color: Palette.ink.opacity(0.85), location: 0.16),
-                                .init(color: Palette.ink, location: 0.32),
+                                .init(color: Palette.ink, location: 0.20),
                                 .init(color: Palette.ink, location: 1.0)
                             ],
                             startPoint: .top,

@@ -11,6 +11,7 @@ import FirebaseFirestore
 final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
     var state: WorkoutSessionState?
     var recentSessionRecord: WorkoutSessionRecord?
+    var lastWriteWasPending: Bool = false
     
     private var sessionTimer: Timer?
     private var restTimer: Timer?
@@ -54,12 +55,16 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
     }
     
     func restoreInterruptedSession() -> DailyWorkout? {
-        guard let saved = interruptedSavedState else { return nil }
+        guard var saved = interruptedSavedState else { return nil }
+        let savedElapsed = saved.elapsedSeconds
+        saved.sessionStartDate = Date().addingTimeInterval(-Double(savedElapsed))
         self.state = saved
         self.hasInterruptedSession = false
         startElapsedTimer()
         if saved.isResting {
             if let endDate = saved.restEndDate, endDate <= Date() {
+                skipRest()
+            } else if saved.restRemainingSeconds <= 0 {
                 skipRest()
             } else {
                 startRestCountdown()
@@ -70,6 +75,25 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
     
     func discardInterruptedSession() {
         clearPersistedSession()
+    }
+    
+    private func removeLegacyActiveSessionField(uid: String) {
+        let flagKey = "pesocoach_legacy_activeSession_cleaned_\(uid)"
+        guard !UserDefaults.standard.bool(forKey: flagKey) else { return }
+        
+        Task {
+            do {
+                try await db.collection("users").document(uid).updateData([
+                    "activeSession": FieldValue.delete()
+                ])
+                UserDefaults.standard.set(true, forKey: flagKey)
+            } catch {
+                #if DEBUG
+                let nsError = error as NSError
+                print("Error al limpiar campo obsoleto activeSession de users/\(uid): [\(nsError.domain): \(nsError.code)] \(error.localizedDescription)")
+                #endif
+            }
+        }
     }
     
     private func persistActiveSession() {
@@ -85,11 +109,14 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
             UserDefaults.standard.set(data, forKey: "pesocoach_interrupted_workout_session")
         } catch {
             #if DEBUG
-            print("Error al codificar estado de sesión: \(error.localizedDescription)")
+            let nsError = error as NSError
+            print("Error al codificar estado de sesión: [\(nsError.domain): \(nsError.code)] \(error.localizedDescription)")
             #endif
         }
         
         if let uid = Auth.auth().currentUser?.uid {
+            removeLegacyActiveSessionField(uid: uid)
+            
             let stateDict: [String: Any] = [
                 "workoutId": currentState.workout.id,
                 "workoutTitle": currentState.workout.title,
@@ -101,10 +128,15 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
             ]
             Task {
                 do {
-                    try await db.collection("users").document(uid).setData(["activeSession": stateDict], merge: true)
+                    try await db.collection("users")
+                        .document(uid)
+                        .collection("activeSession")
+                        .document("current")
+                        .setData(stateDict)
                 } catch {
                     #if DEBUG
-                    print("Error al guardar activeSession en Firestore: \(error.localizedDescription)")
+                    let nsError = error as NSError
+                    print("Error al guardar activeSession/current en Firestore: [\(nsError.domain): \(nsError.code)] \(error.localizedDescription)")
                     #endif
                 }
             }
@@ -118,10 +150,15 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
         if let uid = Auth.auth().currentUser?.uid {
             Task {
                 do {
-                    try await db.collection("users").document(uid).updateData(["activeSession": FieldValue.delete()])
+                    try await db.collection("users")
+                        .document(uid)
+                        .collection("activeSession")
+                        .document("current")
+                        .delete()
                 } catch {
                     #if DEBUG
-                    print("Error al limpiar activeSession en Firestore: \(error.localizedDescription)")
+                    let nsError = error as NSError
+                    print("Error al borrar activeSession/current en Firestore: [\(nsError.domain): \(nsError.code)] \(error.localizedDescription)")
                     #endif
                 }
             }
@@ -138,7 +175,12 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
     
     var formattedElapsed: String {
         guard let state = state else { return "00:00" }
-        let seconds = max(0, Int(Date().timeIntervalSince(state.sessionStartDate)))
+        let seconds: Int
+        if let startDate = state.sessionStartDate {
+            seconds = max(0, Int(Date().timeIntervalSince(startDate)))
+        } else {
+            seconds = state.elapsedSeconds
+        }
         let mins = seconds / 60
         let secs = seconds % 60
         return String(format: "%02d:%02d", mins, secs)
@@ -273,6 +315,29 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
         persistActiveSession()
     }
     
+    func refreshTimers() {
+        guard var currentState = state else { return }
+        let now = Date()
+        if let startDate = currentState.sessionStartDate {
+            currentState.elapsedSeconds = max(0, Int(now.timeIntervalSince(startDate)))
+        }
+        if currentState.isResting {
+            if let endDate = currentState.restEndDate {
+                let remaining = Int(ceil(endDate.timeIntervalSince(now)))
+                if remaining > 0 {
+                    currentState.restRemainingSeconds = remaining
+                    self.state = currentState
+                } else {
+                    currentState.restRemainingSeconds = 0
+                    self.state = currentState
+                    skipRest()
+                    return
+                }
+            }
+        }
+        self.state = currentState
+    }
+    
     func finishAndSaveSession(perceivedEffort: PerceivedEffort?) async throws -> WorkoutSessionRecord {
         guard let currentState = state else {
             throw NSError(
@@ -350,7 +415,12 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
             feedback = "Excelente sesión. Has completado todas las series con buen control técnico. Mantén este ritmo."
         }
         
-        let calculatedDuration = max(60, Int(Date().timeIntervalSince(currentState.sessionStartDate)))
+        let calculatedDuration: Int
+        if let startDate = currentState.sessionStartDate {
+            calculatedDuration = max(60, Int(Date().timeIntervalSince(startDate)))
+        } else {
+            calculatedDuration = max(60, currentState.elapsedSeconds)
+        }
         let record = WorkoutSessionRecord(
             id: UUID().uuidString,
             workoutId: currentState.workout.id,
@@ -371,88 +441,95 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
             let encoder = JSONEncoder()
             encoder.dateEncodingStrategy = .iso8601
             let data = try encoder.encode(record)
-            if let dict = try JSONSerialization.jsonObject(with: data) as? [String: Any] {
-                try await db.collection("users")
-                    .document(uid)
-                    .collection("sessions")
-                    .document(record.id)
-                    .setData(dict)
-            }
+            let dict = try JSONSerialization.jsonObject(with: data) as? [String: Any]
             
-            // 3. Incrementar el contador de sesiones completadas del usuario (BUG-17)
-            do {
-                try await db.collection("users").document(uid).setData([
-                    "completedSessionsCount": FieldValue.increment(Int64(1))
-                ], merge: true)
-            } catch {
-                #if DEBUG
-                print("Aviso al incrementar completedSessionsCount: \(error.localizedDescription)")
-                #endif
-            }
-            
-            // 4. Actualizar el estado del día y de sus ejercicios en el plan dinámico de Firestore
-            var targetPlanId: String? = nil
-            do {
-                let userDoc = try await db.collection("users").document(uid).getDocument()
-                if let currentPlanId = userDoc.data()?["currentPlanId"] as? String, !currentPlanId.isEmpty {
-                    targetPlanId = currentPlanId
+            let outcome = try await FirestoreWrite.commit(timeoutSeconds: 4) { [db] in
+                if let dict = dict {
+                    try await db.collection("users")
+                        .document(uid)
+                        .collection("sessions")
+                        .document(record.id)
+                        .setData(dict)
                 }
-            } catch {
-                #if DEBUG
-                print("Aviso al leer currentPlanId: \(error.localizedDescription)")
-                #endif
-            }
-            
-            // Fallback si no está registrado currentPlanId en el perfil
-            if targetPlanId == nil {
+                
+                // 3. Incrementar el contador de sesiones completadas del usuario (BUG-17)
                 do {
-                    let plansSnapshot = try await db.collection("users").document(uid).collection("plans").limit(to: 1).getDocuments()
-                    targetPlanId = plansSnapshot.documents.first?.documentID
+                    try await db.collection("users").document(uid).setData([
+                        "completedSessionsCount": FieldValue.increment(Int64(1))
+                    ], merge: true)
                 } catch {
                     #if DEBUG
-                    print("Aviso al buscar plan alternativo: \(error.localizedDescription)")
+                    print("Aviso al incrementar completedSessionsCount: \(error.localizedDescription)")
                     #endif
                 }
-            }
-            
-            if let planId = targetPlanId {
-                let planDocRef = db.collection("users").document(uid).collection("plans").document(planId)
+                
+                // 4. Actualizar el estado del día y de sus ejercicios en el plan dinámico de Firestore
+                var targetPlanId: String? = nil
                 do {
-                    let planDoc = try await planDocRef.getDocument()
-                    if let planData = planDoc.data() {
-                        let decoder = JSONDecoder()
-                        decoder.dateDecodingStrategy = .iso8601
-                        let sanitizedPlanData = planData.sanitizingFirestoreTypes()
-                        let jsonData = try JSONSerialization.data(withJSONObject: sanitizedPlanData)
-                        var plan = try decoder.decode(WorkoutPlan.self, from: jsonData)
-                        for i in 0..<plan.days.count {
-                            if plan.days[i].id == currentState.workout.id {
-                                if completedExercises == totalExercises && totalExercises > 0 {
-                                    plan.days[i].status = .done
-                                }
-                                // Marcar ejercicios completados
-                                for eIndex in 0..<plan.days[i].exercises.count {
-                                    let exName = plan.days[i].exercises[eIndex].name
-                                    if let summary = summaries.first(where: { $0.exerciseName == exName }),
-                                       summary.progressionText != "Saltado" && !summary.progressionText.contains("Incompleto") {
-                                        plan.days[i].exercises[eIndex].isCompleted = true
-                                    }
-                                }
-                            }
-                        }
-                        let planEncoder = JSONEncoder()
-                        planEncoder.dateEncodingStrategy = .iso8601
-                        let updatedData = try planEncoder.encode(plan)
-                        if let updatedDict = try JSONSerialization.jsonObject(with: updatedData) as? [String: Any] {
-                            try await planDocRef.setData(updatedDict, merge: true)
-                        }
+                    let userDoc = try await db.collection("users").document(uid).getDocument()
+                    if let currentPlanId = userDoc.data()?["currentPlanId"] as? String, !currentPlanId.isEmpty {
+                        targetPlanId = currentPlanId
                     }
                 } catch {
                     #if DEBUG
-                    print("Aviso al actualizar plan en Firestore: \(error.localizedDescription)")
+                    print("Aviso al leer currentPlanId: \(error.localizedDescription)")
                     #endif
                 }
+                
+                // Fallback si no está registrado currentPlanId en el perfil
+                if targetPlanId == nil {
+                    do {
+                        let plansSnapshot = try await db.collection("users").document(uid).collection("plans").limit(to: 1).getDocuments()
+                        targetPlanId = plansSnapshot.documents.first?.documentID
+                    } catch {
+                        #if DEBUG
+                        print("Aviso al buscar plan alternativo: \(error.localizedDescription)")
+                        #endif
+                    }
+                }
+                
+                if let planId = targetPlanId {
+                    let planDocRef = db.collection("users").document(uid).collection("plans").document(planId)
+                    do {
+                        let planDoc = try await planDocRef.getDocument()
+                        if let planData = planDoc.data() {
+                            let decoder = JSONDecoder()
+                            decoder.dateDecodingStrategy = .iso8601
+                            let sanitizedPlanData = planData.sanitizingFirestoreTypes()
+                            let jsonData = try JSONSerialization.data(withJSONObject: sanitizedPlanData)
+                            var plan = try decoder.decode(WorkoutPlan.self, from: jsonData)
+                            for i in 0..<plan.days.count {
+                                if plan.days[i].id == currentState.workout.id {
+                                    if completedExercises == totalExercises && totalExercises > 0 {
+                                        plan.days[i].status = .done
+                                    }
+                                    // Marcar ejercicios completados
+                                    for eIndex in 0..<plan.days[i].exercises.count {
+                                        let exId = plan.days[i].exercises[eIndex].id
+                                        let currentExercise = currentState.workout.exercises.first { $0.id == exId }
+                                            ?? currentState.workout.exercises.first { $0.name == plan.days[i].exercises[eIndex].name }
+                                        if let ex = currentExercise, !ex.sets.isEmpty, ex.sets.filter(\.isCompleted).count == ex.sets.count {
+                                            plan.days[i].exercises[eIndex].isCompleted = true
+                                        }
+                                    }
+                                }
+                            }
+                            let planEncoder = JSONEncoder()
+                            planEncoder.dateEncodingStrategy = .iso8601
+                            let updatedData = try planEncoder.encode(plan)
+                            if let updatedDict = try JSONSerialization.jsonObject(with: updatedData) as? [String: Any] {
+                                try await planDocRef.setData(updatedDict, merge: true)
+                            }
+                        }
+                    } catch {
+                        #if DEBUG
+                        print("Aviso al actualizar plan en Firestore: \(error.localizedDescription)")
+                        #endif
+                    }
+                }
             }
+            
+            self.lastWriteWasPending = (outcome == .pendingSync)
         }
         
         self.recentSessionRecord = record
@@ -468,77 +545,81 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
         
         guard let uid = Auth.auth().currentUser?.uid else { return }
         
-        // 1. Guardar el esfuerzo percibido en la sesión en Firestore
-        do {
-            try await db.collection("users")
-                .document(uid)
-                .collection("sessions")
-                .document(record.id)
-                .setData(["perceivedEffort": effort.rawValue], merge: true)
-        } catch {
-            #if DEBUG
-            print("Error al guardar perceivedEffort en Firestore: \(error.localizedDescription)")
-            #endif
-        }
-        
-        // 2. Localizar el plan activo del usuario
-        var targetPlanId: String? = nil
-        do {
-            let userDoc = try await db.collection("users").document(uid).getDocument()
-            if let currentPlanId = userDoc.data()?["currentPlanId"] as? String, !currentPlanId.isEmpty {
-                targetPlanId = currentPlanId
-            }
-        } catch {
-            #if DEBUG
-            print("Aviso al leer currentPlanId: \(error.localizedDescription)")
-            #endif
-        }
-        
-        if targetPlanId == nil {
+        let outcome = try await FirestoreWrite.commit(timeoutSeconds: 4) { [db] in
+            // 1. Guardar el esfuerzo percibido en la sesión en Firestore
             do {
-                let plansSnapshot = try await db.collection("users").document(uid).collection("plans").limit(to: 1).getDocuments()
-                targetPlanId = plansSnapshot.documents.first?.documentID
+                try await db.collection("users")
+                    .document(uid)
+                    .collection("sessions")
+                    .document(record.id)
+                    .setData(["perceivedEffort": effort.rawValue], merge: true)
             } catch {
                 #if DEBUG
-                print("Aviso al buscar plan alternativo: \(error.localizedDescription)")
+                print("Error al guardar perceivedEffort en Firestore: \(error.localizedDescription)")
+                #endif
+            }
+            
+            // 2. Localizar el plan activo del usuario
+            var targetPlanId: String? = nil
+            do {
+                let userDoc = try await db.collection("users").document(uid).getDocument()
+                if let currentPlanId = userDoc.data()?["currentPlanId"] as? String, !currentPlanId.isEmpty {
+                    targetPlanId = currentPlanId
+                }
+            } catch {
+                #if DEBUG
+                print("Aviso al leer currentPlanId: \(error.localizedDescription)")
+                #endif
+            }
+            
+            if targetPlanId == nil {
+                do {
+                    let plansSnapshot = try await db.collection("users").document(uid).collection("plans").limit(to: 1).getDocuments()
+                    targetPlanId = plansSnapshot.documents.first?.documentID
+                } catch {
+                    #if DEBUG
+                    print("Aviso al buscar plan alternativo: \(error.localizedDescription)")
+                    #endif
+                }
+            }
+            
+            guard let planId = targetPlanId else { return }
+            let planDocRef = db.collection("users").document(uid).collection("plans").document(planId)
+            
+            do {
+                let planDoc = try await planDocRef.getDocument()
+                guard let planData = planDoc.data() else { return }
+                
+                let decoder = JSONDecoder()
+                decoder.dateDecodingStrategy = .iso8601
+                let sanitizedPlanData = planData.sanitizingFirestoreTypes()
+                let jsonData = try JSONSerialization.data(withJSONObject: sanitizedPlanData)
+                let plan = try decoder.decode(WorkoutPlan.self, from: jsonData)
+                
+                let targetWorkout = workout
+                    ?? plan.days.first { $0.id == record.workoutId }
+                    ?? plan.todaysWorkout
+                    ?? plan.days.first
+                
+                guard let resolved = targetWorkout else { return }
+                
+                let adjustments = AdaptiveProgressionEngine.calculateAdjustments(workout: resolved, effort: effort)
+                let progressivePlan = AdaptiveProgressionEngine.applyProgressions(to: plan, workoutId: record.workoutId, adjustments: adjustments)
+                
+                let planEncoder = JSONEncoder()
+                planEncoder.dateEncodingStrategy = .iso8601
+                let updatedData = try planEncoder.encode(progressivePlan)
+                if let updatedDict = try JSONSerialization.jsonObject(with: updatedData) as? [String: Any] {
+                    try await planDocRef.setData(updatedDict, merge: true)
+                }
+            } catch {
+                #if DEBUG
+                print("Error al guardar sobrecarga progresiva en Firestore: \(error.localizedDescription)")
                 #endif
             }
         }
         
-        guard let planId = targetPlanId else { return }
-        let planDocRef = db.collection("users").document(uid).collection("plans").document(planId)
-        
-        do {
-            let planDoc = try await planDocRef.getDocument()
-            guard let planData = planDoc.data() else { return }
-            
-            let decoder = JSONDecoder()
-            decoder.dateDecodingStrategy = .iso8601
-            let sanitizedPlanData = planData.sanitizingFirestoreTypes()
-            let jsonData = try JSONSerialization.data(withJSONObject: sanitizedPlanData)
-            let plan = try decoder.decode(WorkoutPlan.self, from: jsonData)
-            
-            let targetWorkout = workout
-                ?? plan.days.first { $0.id == record.workoutId }
-                ?? plan.todaysWorkout
-                ?? plan.days.first
-            
-            guard let resolved = targetWorkout else { return }
-            
-            let adjustments = AdaptiveProgressionEngine.calculateAdjustments(workout: resolved, effort: effort)
-            let progressivePlan = AdaptiveProgressionEngine.applyProgressions(to: plan, workoutId: record.workoutId, adjustments: adjustments)
-            
-            let planEncoder = JSONEncoder()
-            planEncoder.dateEncodingStrategy = .iso8601
-            let updatedData = try planEncoder.encode(progressivePlan)
-            if let updatedDict = try JSONSerialization.jsonObject(with: updatedData) as? [String: Any] {
-                try await planDocRef.setData(updatedDict, merge: true)
-            }
-        } catch {
-            #if DEBUG
-            print("Error al guardar sobrecarga progresiva en Firestore: \(error.localizedDescription)")
-            #endif
-        }
+        self.lastWriteWasPending = (outcome == .pendingSync)
     }
     
     func discardSession() {
@@ -559,7 +640,11 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
         sessionTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self = self, var currentState = self.state else { return }
-                currentState.elapsedSeconds = max(0, Int(Date().timeIntervalSince(currentState.sessionStartDate)))
+                if let startDate = currentState.sessionStartDate {
+                    currentState.elapsedSeconds = max(0, Int(Date().timeIntervalSince(startDate)))
+                } else {
+                    currentState.elapsedSeconds += 1
+                }
                 self.state = currentState
                 if currentState.elapsedSeconds % 10 == 0 {
                     self.persistActiveSession()

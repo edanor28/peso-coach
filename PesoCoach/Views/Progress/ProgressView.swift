@@ -34,7 +34,7 @@ struct ProgressView: View {
     }
     
     private var currentWeightValue: Double? {
-        services.weight.latestWeight ?? services.auth.currentUser?.currentWeight
+        entries.last?.weightKg ?? services.auth.currentUser?.currentWeight
     }
     
     private var targetWeight: Double {
@@ -150,6 +150,16 @@ struct ProgressView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 
+                if services.weight.lastWriteWasPending {
+                    HStack(spacing: 6) {
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                            .font(.system(size: 11, weight: .semibold))
+                        Text("Guardado en el dispositivo. Se sincronizará cuando haya conexión.")
+                            .font(.captionText)
+                    }
+                    .foregroundStyle(Palette.textSecondary)
+                }
+                
                 // Tarjeta de cristal con gráfica y selector de rango
                 VStack(alignment: .leading, spacing: 14) {
                     ViewThatFits(in: .horizontal) {
@@ -195,7 +205,7 @@ struct ProgressView: View {
                         }
                     }
                     
-                    if entries.count < 2 {
+                    if entries.isEmpty {
                         VStack(spacing: 16) {
                             ZStack {
                                 Circle()
@@ -213,11 +223,11 @@ struct ProgressView: View {
                             .padding(.top, 6)
                             
                             VStack(spacing: 6) {
-                                Text(entries.isEmpty ? "Comienza tu registro" : "Tendencia en preparación")
+                                Text("Comienza tu registro")
                                     .font(.system(size: 17, weight: .bold))
                                     .foregroundStyle(Palette.paper)
                                 
-                                Text("Registra tu peso al menos dos veces para ver la tendencia de tu progreso.")
+                                Text("Registra tu peso para ver la evolución y tendencia de tu progreso.")
                                     .font(.bodyText)
                                     .foregroundStyle(Palette.textSecondary)
                                     .multilineTextAlignment(.center)
@@ -231,7 +241,7 @@ struct ProgressView: View {
                                 HStack(spacing: 6) {
                                     Image(systemName: "plus")
                                         .font(.system(size: 13, weight: .bold))
-                                    Text(entries.isEmpty ? "Registrar primer peso" : "Registrar nuevo peso")
+                                    Text("Registrar primer peso")
                                         .font(.system(size: 14, weight: .semibold))
                                 }
                                 .foregroundStyle(Palette.paper)
@@ -252,10 +262,18 @@ struct ProgressView: View {
                         WeightChart(
                             entries: filteredEntries,
                             targetWeight: targetWeight,
-                            dateRange: currentRangeDomain,
-                            showTrendline: isTrendlineActive
+                            dateRange: entries.count >= 2 ? currentRangeDomain : nil,
+                            showTrendline: entries.count >= 3 && isTrendlineActive
                         )
                         .id(selectedRange)
+                        
+                        if entries.count == 1 {
+                            Text("Registra otro día para ver tu tendencia.")
+                                .font(.captionText)
+                                .foregroundStyle(Palette.textSecondary)
+                                .frame(maxWidth: .infinity, alignment: .center)
+                                .padding(.top, 4)
+                        }
                     }
                 }
                 .glassCard(cornerRadius: 28, padding: 20)
@@ -323,22 +341,7 @@ struct ProgressView: View {
             }
             .padding(.horizontal, 20)
         }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            Color.clear
-                .frame(height: 12)
-                .background {
-                    LinearGradient(
-                        colors: [
-                            Palette.ink.opacity(0.95),
-                            Palette.ink.opacity(0.60),
-                            Palette.ink.opacity(0.0)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    .ignoresSafeArea(edges: .top)
-                }
-        }
+        .topFade()
         .sheet(isPresented: $isShowingRegisterSheet) {
             RegisterWeightSheet(isPresented: $isShowingRegisterSheet)
         }

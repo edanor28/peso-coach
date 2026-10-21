@@ -71,7 +71,7 @@ struct ExerciseGuideSheet: View {
                     VStack(alignment: .leading, spacing: 20) {
                         // Titular con Instrument Serif
                         VStack(alignment: .leading, spacing: 4) {
-                            SerifHeadline(text: SerifHeadline.highlightingLastWord(exercise.name))
+                            SerifHeadline(text: serifHighlightedLastWord(exercise.name))
                             
                             Text(exercise.targetValueText.lowercased().contains("corporal") ? "Peso corporal" : "Con mancuernas")
                                 .font(.captionText)

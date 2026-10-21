@@ -15,6 +15,9 @@ struct OnboardingContainerView: View {
     @State private var daysPerWeek: Int = 4
     @State private var experienceLevel: UserProfile.ExperienceLevel = .intermediate
     @State private var selectedEquipment: [String] = ["Mancuernas", "Barra", "Banco regulable"]
+    @State private var isSaving: Bool = false
+    @State private var isShowingErrorAlert: Bool = false
+    @State private var currentAppError: AppError? = nil
     
     var onFinishedOnboarding: () -> Void
     var onGoToAuth: () -> Void
@@ -48,6 +51,7 @@ struct OnboardingContainerView: View {
                     daysPerWeek: $daysPerWeek,
                     experienceLevel: $experienceLevel,
                     selectedEquipment: $selectedEquipment,
+                    isSaving: isSaving,
                     onCreatePlan: {
                         finishOnboarding()
                     },
@@ -68,6 +72,11 @@ struct OnboardingContainerView: View {
                 thirdSpotOffset: CGSize(width: -70, height: 70)
             )
         }
+        .alert("Error al guardar perfil", isPresented: $isShowingErrorAlert, presenting: currentAppError) { _ in
+            Button("Aceptar", role: .cancel) {}
+        } message: { error in
+            Text(error.localizedDescription)
+        }
     }
     
     private func goToStep(_ step: Int) {
@@ -81,16 +90,28 @@ struct OnboardingContainerView: View {
     }
     
     private func finishOnboarding() {
-        let currentUserId = services.auth.currentUser?.id ?? "user_\(UUID().uuidString.prefix(8))"
-        let currentUserEmail = services.auth.currentUser?.email ?? "usuario@pesocoach.app"
+        let currentUserId = services.auth.currentUser?.id ?? ""
+        let currentUserEmail = services.auth.currentUser?.email ?? services.auth.currentUserEmail ?? ""
+        
+        guard !currentUserId.isEmpty, !currentUserEmail.isEmpty else {
+            currentAppError = .unauthenticated
+            isShowingErrorAlert = true
+            isSaving = false
+            return
+        }
         
         let defaultName: String = {
-            if let existingName = services.auth.currentUser?.name, !existingName.isEmpty {
+            if let existingName = services.auth.currentUser?.name, !existingName.isEmpty, existingName != "Usuario" {
                 return existingName
             }
-            let emailPrefix = currentUserEmail.components(separatedBy: "@").first ?? "Usuario"
+            let emailPrefix = currentUserEmail.components(separatedBy: "@").first ?? ""
+            if emailPrefix.isEmpty {
+                return ""
+            }
             return emailPrefix.prefix(1).uppercased() + emailPrefix.dropFirst()
         }()
+        
+        let memberSince = services.auth.accountCreationDate ?? services.auth.currentUser?.memberSince ?? Date()
         
         let profile = UserProfile(
             id: currentUserId,
@@ -105,26 +126,30 @@ struct OnboardingContainerView: View {
             experienceLevel: experienceLevel,
             availableEquipment: selectedEquipment,
             completedSessionsCount: 0,
-            memberSince: Date(),
+            memberSince: memberSince,
             hasCompletedOnboarding: true
         )
         
+        isSaving = true
+        
         Task {
-            // Guardar peso inicial en el servicio de pesos para que ProgressView y ProfileView arranquen sincronizados
             do {
-                _ = try await services.weight.addEntry(weightKg: currentWeight, date: Date(), note: "Peso inicial de onboarding")
-            } catch {
-                #if DEBUG
-                print("Error al registrar peso inicial de onboarding: \(error.localizedDescription)")
-                #endif
-            }
-            
-            do {
+                // 1. Guardar perfil completo en Firestore
                 try await services.auth.completeOnboarding(profile: profile)
+                
+                // 2. Tras completar el perfil con éxito, registrar el peso inicial
+                _ = try await services.weight.addEntry(
+                    weightKg: currentWeight,
+                    date: Date(),
+                    note: "Peso inicial de onboarding"
+                )
+                
+                isSaving = false
                 onFinishedOnboarding()
             } catch {
-                // Si la sincronización remota falla, avanzamos igualmente con los datos en memoria
-                onFinishedOnboarding()
+                isSaving = false
+                currentAppError = AppError.from(error)
+                isShowingErrorAlert = true
             }
         }
     }

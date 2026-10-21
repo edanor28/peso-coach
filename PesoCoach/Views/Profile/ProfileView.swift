@@ -251,22 +251,7 @@ struct ProfileView: View {
             }
             .padding(.horizontal, 20)
         }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            Color.clear
-                .frame(height: 12)
-                .background {
-                    LinearGradient(
-                        colors: [
-                            Palette.ink.opacity(0.95),
-                            Palette.ink.opacity(0.60),
-                            Palette.ink.opacity(0.0)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    .ignoresSafeArea(edges: .top)
-                }
-        }
+        .topFade()
         .sheet(isPresented: $isShowingDeleteAccountSheet) {
             ConfirmDeleteAccountSheet(
                 onCancel: {

@@ -62,6 +62,8 @@ struct DayStrip: View {
                         let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
                         if isSelected {
                             shape.strokeBorder(Palette.red.opacity(0.95), lineWidth: 1.5)
+                        } else if isToday {
+                            shape.strokeBorder(Palette.red.opacity(0.50), lineWidth: 1)
                         } else {
                             shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1)
                         }

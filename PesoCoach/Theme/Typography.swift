@@ -131,3 +131,15 @@ struct SerifHeadline: View {
         return results
     }
 }
+
+
+/// Devuelve el texto recibido asegurando que únicamente la última palabra esté envuelta en asteriscos para su renderizado en cursiva con SerifHeadline (§2.4). Si solo hay una palabra, la marca entera.
+func serifHighlightedLastWord(_ text: String) -> String {
+    let cleanText = text.replacingOccurrences(of: "*", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+    let words = cleanText.split(separator: " ").map(String.init)
+    guard words.count > 1, let last = words.last else {
+        return "*\(cleanText)*"
+    }
+    let rest = words.dropLast().joined(separator: " ")
+    return "\(rest) *\(last)*"
+}

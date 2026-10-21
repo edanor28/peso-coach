@@ -74,10 +74,35 @@ final class FirebaseAuthService: AuthServiceProtocol {
                 let expStr = data["experienceLevel"] as? String ?? ""
                 let exp = UserProfile.ExperienceLevel(rawValue: expStr) ?? .intermediate
                 
-                let resolvedEmail = data["email"] as? String ?? fallbackEmail
-                let resolvedName = data["name"] as? String
-                    ?? resolvedEmail.components(separatedBy: "@").first?.capitalized
-                    ?? "Usuario"
+                let resolvedEmail = data["email"] as? String ?? auth.currentUser?.email ?? fallbackEmail
+                
+                // Calcular nombre real a partir de UserDefaults o del correo
+                let storedName = UserDefaults.standard.string(forKey: "userName_\(userId)")?.trimmingCharacters(in: .whitespacesAndNewlines)
+                let emailPrefix = resolvedEmail.components(separatedBy: "@").first ?? ""
+                let capitalizedPrefix = emailPrefix.prefix(1).uppercased() + emailPrefix.dropFirst()
+                
+                let rawName = (data["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+                let resolvedName: String
+                if let raw = rawName, !raw.isEmpty, raw != "Usuario" {
+                    resolvedName = raw
+                } else if let stored = storedName, !stored.isEmpty, stored != "Usuario" {
+                    resolvedName = stored
+                } else {
+                    resolvedName = capitalizedPrefix.isEmpty ? "Usuario" : capitalizedPrefix
+                }
+                
+                // Si en Firestore el nombre era "Usuario" o estaba vacío y tenemos un nombre real, corregirlo
+                if (rawName == nil || rawName == "Usuario" || rawName?.isEmpty == true) && resolvedName != "Usuario" {
+                    Task {
+                        do {
+                            try await self.db.collection("users").document(userId).updateData(["name": resolvedName])
+                        } catch {
+                            #if DEBUG
+                            print("Aviso al corregir nombre en Firestore: \(error.localizedDescription)")
+                            #endif
+                        }
+                    }
+                }
                 
                 let profile = UserProfile(
                     id: userId,
@@ -101,15 +126,70 @@ final class FirebaseAuthService: AuthServiceProtocol {
                 UserDefaults.standard.set(true, forKey: "hasCompletedOnboarding_\(userId)")
                 UserDefaults.standard.set(resolvedName, forKey: "userName_\(userId)")
             } else {
+                // El documento no existe aún en Firestore: construir perfil temporal real sin dejar currentUser = nil
                 let localCompleted = UserDefaults.standard.bool(forKey: "hasCompletedOnboarding_\(userId)")
                 self.hasCompletedOnboarding = localCompleted
-                if !localCompleted {
-                    self.currentUser = nil
+                
+                let realEmail = auth.currentUser?.email ?? fallbackEmail
+                let storedName = UserDefaults.standard.string(forKey: "userName_\(userId)")?.trimmingCharacters(in: .whitespacesAndNewlines)
+                let emailPrefix = realEmail.components(separatedBy: "@").first ?? ""
+                let capitalizedPrefix = emailPrefix.prefix(1).uppercased() + emailPrefix.dropFirst()
+                
+                let resolvedName: String
+                if let stored = storedName, !stored.isEmpty, stored != "Usuario" {
+                    resolvedName = stored
+                } else {
+                    resolvedName = capitalizedPrefix.isEmpty ? "Usuario" : capitalizedPrefix
                 }
+                
+                let creationDate = auth.currentUser?.metadata.creationDate ?? Date()
+                let tempProfile = UserProfile(
+                    id: userId,
+                    email: realEmail,
+                    name: resolvedName,
+                    currentWeight: 75.0,
+                    targetWeight: 70.0,
+                    heightCm: 170,
+                    age: 30,
+                    primaryGoal: .fatLoss,
+                    daysPerWeek: 4,
+                    experienceLevel: .intermediate,
+                    availableEquipment: ["Mancuernas"],
+                    completedSessionsCount: 0,
+                    memberSince: creationDate,
+                    hasCompletedOnboarding: localCompleted
+                )
+                self.currentUser = tempProfile
+                UserDefaults.standard.set(resolvedName, forKey: "userName_\(userId)")
             }
         } catch {
             let localCompleted = UserDefaults.standard.bool(forKey: "hasCompletedOnboarding_\(userId)")
             self.hasCompletedOnboarding = localCompleted
+            
+            let realEmail = auth.currentUser?.email ?? fallbackEmail
+            let storedName = UserDefaults.standard.string(forKey: "userName_\(userId)")?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let emailPrefix = realEmail.components(separatedBy: "@").first ?? ""
+            let capitalizedPrefix = emailPrefix.prefix(1).uppercased() + emailPrefix.dropFirst()
+            let resolvedName = (storedName != nil && !storedName!.isEmpty) ? storedName! : (capitalizedPrefix.isEmpty ? "Usuario" : capitalizedPrefix)
+            
+            let creationDate = auth.currentUser?.metadata.creationDate ?? Date()
+            let tempProfile = UserProfile(
+                id: userId,
+                email: realEmail,
+                name: resolvedName,
+                currentWeight: 75.0,
+                targetWeight: 70.0,
+                heightCm: 170,
+                age: 30,
+                primaryGoal: .fatLoss,
+                daysPerWeek: 4,
+                experienceLevel: .intermediate,
+                availableEquipment: ["Mancuernas"],
+                completedSessionsCount: 0,
+                memberSince: creationDate,
+                hasCompletedOnboarding: localCompleted
+            )
+            self.currentUser = tempProfile
         }
     }
     
@@ -128,10 +208,12 @@ final class FirebaseAuthService: AuthServiceProtocol {
         self.isAuthenticated = true
         self.hasCompletedOnboarding = false
         
-        let resolvedName = name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            ? (cleanEmail.components(separatedBy: "@").first?.capitalized ?? "Usuario")
-            : name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let emailPrefix = cleanEmail.components(separatedBy: "@").first ?? ""
+        let capitalizedPrefix = emailPrefix.prefix(1).uppercased() + emailPrefix.dropFirst()
+        let resolvedName = !trimmedName.isEmpty ? trimmedName : (capitalizedPrefix.isEmpty ? "Usuario" : capitalizedPrefix)
             
+        let creationDate = authResult.user.metadata.creationDate ?? Date()
         let tempProfile = UserProfile(
             id: authResult.user.uid,
             email: cleanEmail,
@@ -145,7 +227,7 @@ final class FirebaseAuthService: AuthServiceProtocol {
             experienceLevel: .intermediate,
             availableEquipment: ["Mancuernas"],
             completedSessionsCount: 0,
-            memberSince: authResult.user.metadata.creationDate ?? Date(),
+            memberSince: creationDate,
             hasCompletedOnboarding: false
         )
         self.currentUser = tempProfile
@@ -181,14 +263,15 @@ final class FirebaseAuthService: AuthServiceProtocol {
             )
         }
         
+        let userDocRef = db.collection("users").document(currentUid)
+        let docSnapshot = try await userDocRef.getDocument()
+        let docExists = docSnapshot.exists
+        
         var updatedProfile = profile
         updatedProfile.id = currentUid
         updatedProfile.hasCompletedOnboarding = true
-        if let creationDate = auth.currentUser?.metadata.creationDate {
-            updatedProfile.memberSince = creationDate
-        }
         
-        let dict: [String: Any] = [
+        var dict: [String: Any] = [
             "id": currentUid,
             "email": updatedProfile.email,
             "name": updatedProfile.name,
@@ -199,12 +282,35 @@ final class FirebaseAuthService: AuthServiceProtocol {
             "primaryGoal": updatedProfile.primaryGoal.rawValue,
             "daysPerWeek": updatedProfile.daysPerWeek,
             "experienceLevel": updatedProfile.experienceLevel.rawValue,
-            "availableEquipment": updatedProfile.availableEquipment,
-            "completedSessionsCount": updatedProfile.completedSessionsCount,
-            "memberSince": ISO8601DateFormatter().string(from: updatedProfile.memberSince)
+            "availableEquipment": updatedProfile.availableEquipment
         ]
         
-        try await db.collection("users").document(currentUid).setData(dict, merge: true)
+        if docExists {
+            // El documento ya existe: NO incluir memberSince (inmutable según areImmutableFieldsUnchanged)
+            // ni completedSessionsCount (para no resetear el historial de sesiones)
+            if let existingData = docSnapshot.data() {
+                if let count = existingData["completedSessionsCount"] as? Int {
+                    updatedProfile.completedSessionsCount = count
+                }
+                if let memberSinceStr = existingData["memberSince"] as? String,
+                   let date = ISO8601DateFormatter().date(from: memberSinceStr) {
+                    updatedProfile.memberSince = date
+                } else if let ts = existingData["memberSince"] as? Timestamp {
+                    updatedProfile.memberSince = ts.dateValue()
+                }
+            }
+        } else {
+            // El documento es nuevo: incluir memberSince y completedSessionsCount (requeridos por isValidUser)
+            let creationDate = auth.currentUser?.metadata.creationDate ?? updatedProfile.memberSince
+            updatedProfile.memberSince = creationDate
+            updatedProfile.completedSessionsCount = 0
+            
+            dict["completedSessionsCount"] = 0
+            dict["memberSince"] = ISO8601DateFormatter().string(from: creationDate)
+        }
+        
+        try await userDocRef.setData(dict, merge: true)
+        
         self.currentUser = updatedProfile
         self.hasCompletedOnboarding = true
         UserDefaults.standard.set(true, forKey: "hasCompletedOnboarding_\(currentUid)")
@@ -227,63 +333,57 @@ final class FirebaseAuthService: AuthServiceProtocol {
         }
         let uid = user.uid
         
-        // 1. Borrar subcolección de pesos
-        do {
-            let weights = try await db.collection("users").document(uid).collection("weights").getDocuments()
-            for doc in weights.documents {
-                try await doc.reference.delete()
+        // 1. Verificar si el inicio de sesión es reciente (máximo 5 minutos = 300 s)
+        // Si ha pasado más tiempo, lanzar error de reautenticación antes de tocar ningún dato
+        if let lastSignIn = user.metadata.lastSignInDate {
+            if Date().timeIntervalSince(lastSignIn) > 300 {
+                throw AppError.requiresRecentLogin
             }
-        } catch {
-            #if DEBUG
-            print("Aviso al borrar colección weights: \(error.localizedDescription)")
-            #endif
+        } else {
+            throw AppError.requiresRecentLogin
         }
         
-        // 2. Borrar subcolección de planes
-        do {
-            let plans = try await db.collection("users").document(uid).collection("plans").getDocuments()
-            for doc in plans.documents {
-                try await doc.reference.delete()
+        // 2. Borrar subcolecciones de Firestore acumulando fallos
+        var deletionErrors: [String] = []
+        let subcollections = ["weights", "plans", "sessions", "activeSession"]
+        
+        for subcollection in subcollections {
+            do {
+                let snapshot = try await db.collection("users").document(uid).collection(subcollection).getDocuments()
+                for doc in snapshot.documents {
+                    try await doc.reference.delete()
+                }
+            } catch {
+                #if DEBUG
+                print("Error al borrar subcolección \(subcollection) en users/\(uid): \(error.localizedDescription)")
+                #endif
+                deletionErrors.append("\(subcollection): \(error.localizedDescription)")
             }
-        } catch {
-            #if DEBUG
-            print("Aviso al borrar colección plans: \(error.localizedDescription)")
-            #endif
         }
         
-        // 3. Borrar subcolección de sesiones
-        do {
-            let sessions = try await db.collection("users").document(uid).collection("sessions").getDocuments()
-            for doc in sessions.documents {
-                try await doc.reference.delete()
-            }
-        } catch {
-            #if DEBUG
-            print("Aviso al borrar colección sessions: \(error.localizedDescription)")
-            #endif
+        // Si alguna subcolección falló, detener inmediatamente sin borrar el documento raíz ni el usuario
+        guard deletionErrors.isEmpty else {
+            let combined = deletionErrors.joined(separator: "; ")
+            throw AppError.accountDeletionFailed(combined)
         }
         
-        // 4. Borrar documento raíz del usuario en Firestore
+        // 3. Borrar documento raíz del usuario en Firestore solo si las subcolecciones se borraron con éxito
         do {
             try await db.collection("users").document(uid).delete()
         } catch {
             #if DEBUG
-            print("Aviso al borrar documento de usuario: \(error.localizedDescription)")
+            print("Error al borrar documento raíz de users/\(uid): \(error.localizedDescription)")
             #endif
+            throw AppError.accountDeletionFailed("documento de usuario: \(error.localizedDescription)")
         }
         
-        // 5. Borrar usuario en FirebaseAuth (operación crítica de credenciales)
+        // 4. Borrar usuario en FirebaseAuth (operación crítica de credenciales)
         do {
             try await user.delete()
         } catch {
-            // Si Firebase requiere relogin o falla, deslogueamos para evitar sesión fantasma
-            do {
-                try auth.signOut()
-            } catch {
-                #if DEBUG
-                print("Error al cerrar sesión de rescate: \(error.localizedDescription)")
-                #endif
-            }
+            #if DEBUG
+            print("Error al eliminar usuario en FirebaseAuth: \(error.localizedDescription)")
+            #endif
             throw error
         }
         

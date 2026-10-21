@@ -5,6 +5,7 @@ import SwiftUI
 /// y vista previa de la siguiente serie a ejecutar.
 struct RestView: View {
     @Environment(\.services) private var services
+    @Environment(\.scenePhase) private var scenePhase
     
     var onRestFinished: () -> Void
     var onClose: () -> Void
@@ -175,6 +176,11 @@ struct RestView: View {
         .onChange(of: state?.restRemainingSeconds) { oldValue, newValue in
             if newValue == 0 && (oldValue ?? 0) > 0 {
                 restCompletedTrigger += 1
+            }
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                services.session.refreshTimers()
             }
         }
         .sensoryFeedback(.success, trigger: restCompletedTrigger)

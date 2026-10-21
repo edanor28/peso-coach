@@ -9,7 +9,7 @@ struct WorkoutSessionState: Codable, Equatable {
     var isResting: Bool
     var restRemainingSeconds: Int
     var restTotalSeconds: Int
-    var sessionStartDate: Date = Date()
+    var sessionStartDate: Date? = nil
     var restEndDate: Date? = nil
     var lastSavedTimestamp: Date?
     

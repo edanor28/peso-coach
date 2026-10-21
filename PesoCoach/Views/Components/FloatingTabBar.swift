@@ -66,6 +66,10 @@ struct FloatingTabBar: View {
         .padding(6)
         .frame(maxWidth: 360)
         .frame(height: 68)
+        .background {
+            RoundedRectangle(cornerRadius: 34, style: .continuous)
+                .fill(Palette.ink.opacity(0.55))
+        }
         .glassCard(cornerRadius: 34, padding: 0)
         .padding(.horizontal, 20)
         .padding(.bottom, 12)

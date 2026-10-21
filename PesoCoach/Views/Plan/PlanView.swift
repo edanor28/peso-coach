@@ -182,10 +182,8 @@ struct PlanView: View {
             let totalTrainingDays = plan.days.filter { $0.dayNumberInPlan != nil }.count
             let currentNum = day.dayNumberInPlan ?? 1
             return "HOY · DÍA \(currentNum) DE \(totalTrainingDays)"
-        } else if day.status == .rest {
-            return "RECUPERACIÓN"
         } else {
-            return "\(day.dayOfWeekName.uppercased())"
+            return day.dayOfWeekName.uppercased()
         }
     }
     
