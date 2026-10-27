@@ -234,6 +234,8 @@
 				1000000000000000000000C0 /* WorkoutSessionRecord.swift */,
 				1000000000000000000000D2 /* AdaptiveProgression.swift */,
 				1000000000000000000000F5 /* MesocycleEngine.swift */,
+				1000000000000000000000E0 /* ExerciseEnums.swift */,
+				1000000000000000000000E2 /* HomeExerciseCatalogItem.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -381,6 +383,7 @@
 				100000000000000000000068 /* ServiceContainer.swift */,
 				1000000000000000000000D0 /* NotificationService.swift */,
 				1000000000000000000000DA /* FirestoreWrite.swift */,
+				1000000000000000000000E6 /* ExerciseMediaCacheManager.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -404,6 +407,7 @@
 				1000000000000000000000A4 /* GoogleService-Info.plist */,
 				100000000000000000000025 /* Assets.xcassets */,
 				100000000000000000000020 /* Fonts */,
+				1000000000000000000000EA /* home_exercise_catalog_seed.json */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
