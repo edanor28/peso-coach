@@ -104,6 +104,10 @@ final class FirebaseAuthService: AuthServiceProtocol {
                     }
                 }
                 
+                let envString = data["trainingEnvironment"] as? String ?? "equipmentHome"
+                let environment = UserProfile.TrainingEnvironment(rawValue: envString) ?? .equipmentHome
+                let isSilent = data["isSilentMode"] as? Bool ?? false
+
                 let profile = UserProfile(
                     id: userId,
                     email: resolvedEmail,
@@ -118,7 +122,9 @@ final class FirebaseAuthService: AuthServiceProtocol {
                     availableEquipment: data["availableEquipment"] as? [String] ?? ["Mancuernas"],
                     completedSessionsCount: (data["completedSessionsCount"] as? NSNumber)?.intValue ?? 0,
                     memberSince: memberDate,
-                    hasCompletedOnboarding: true
+                    hasCompletedOnboarding: true,
+                    trainingEnvironment: environment,
+                    isSilentMode: isSilent
                 )
                 
                 self.currentUser = profile
@@ -282,7 +288,9 @@ final class FirebaseAuthService: AuthServiceProtocol {
             "primaryGoal": updatedProfile.primaryGoal.rawValue,
             "daysPerWeek": updatedProfile.daysPerWeek,
             "experienceLevel": updatedProfile.experienceLevel.rawValue,
-            "availableEquipment": updatedProfile.availableEquipment
+            "availableEquipment": updatedProfile.availableEquipment,
+            "trainingEnvironment": updatedProfile.trainingEnvironment.rawValue,
+            "isSilentMode": updatedProfile.isSilentMode
         ]
         
         if docExists {

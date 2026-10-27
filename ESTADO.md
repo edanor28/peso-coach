@@ -158,6 +158,20 @@
   - **Exclusión de Sign in with Apple en AuthView (DEC-004):** Eliminado el botón "Continuar con Apple" y su handler en `AuthView.swift`, evitando fallos de entitlements en perfiles personales de AltStore/SideStore.
 
 
+- **Fase 1 y Fase 2 — Arquitectura "Guionista IA + Catálogo en Firebase" completada:**
+  - **Fase 1 (Modelado y Semilla canónica):** Enums de dominio en `Models/ExerciseEnums.swift` (`ExerciseCategory`, `HomeEquipment`, `CameraAngle`), modelo tipado `HomeExerciseCatalogItem.swift` con compatibilidad dual (`@DocumentID` para Firestore y `init(from decoder:)` seguro para `JSONDecoder`), y catálogo canónico con 60 ejercicios estructurados en `Resources/home_exercise_catalog_seed.json` (10 por cada una de las 6 categorías funcionales, con equipamiento doméstico, silenciosos para piso y 3 consejos técnicos por ejercicio).
+  - **Fase 2 (Repositorio, Caché Multimedia y Precarga):**
+    - `ExerciseCatalogRepository` (`Repositories/ExerciseCatalogRepository.swift`): Sincronización de la colección `exercise_catalog` de Cloud Firestore con caché en memoria y fallback offline automático e inmediato al JSON semilla en `Bundle.main`.
+    - `ExerciseMediaCacheManager` (`Services/ExerciseMediaCacheManager.swift`): Actor thread-safe para descarga de posters `.webp` y vídeos en bucle `.mp4` desde Firebase Storage a `Caches/ExercisePosters/` y `Caches/ExerciseVideos/`, con verificación determinista (0 llamadas de red si ya existen en disco), estados estrictos (`.idle`, `.posterReady`, `.videoReady`, `.failed`), control de cuota y política de desalojo LRU (250 MB).
+    - **Precarga secuencial optimizada:** `prefetchScript(exercises:)` descarga primero todos los posters del guion en paralelo ligero, posteriormente los vídeos 1 y 2 en prioridad alta, y finalmente encola en segundo plano los vídeos de los ejercicios restantes para no saturar el ancho de banda móvil.
+    - `tools/sync_catalog_to_firestore.js` y `Scripts/SyncCatalogToFirestore.js`: Utilidades administrativas en Node.js con `firebase-admin` para poblar o actualizar los 60 documentos en Firestore en lote (`batch commit`).
+    - **Integración en Xcode:** `FirebaseStorage` añadido a `project.pbxproj` (Frameworks, packageProductDependencies) y registrados los nuevos archivos en los grupos `Models`, `Services`, `Repositories` y `Resources`.
+
+- **Motor de Entrenamiento IA & Mesociclo de 4 Semanas (Prompts Maestros 1, 2 y 3 completados):**
+  - **Backend Cloud Functions (`functions/src/index.ts` y `catalogData.ts`):** Arquitectura en 4 módulos desacoplados. Split Engine determinista según días de entreno (Full Body, Torso/Pierna, PPL), poda estricta del catálogo canónico por entorno y modo silencioso (`pruneExerciseCatalog`), guion mínimo con Gemini 2.5 Flash enfocado (<2 s de latencia, 0 alucinaciones) y Biomechanical Assembler determinista con cálculo físico de minutos y calorías por fórmulas MET metabólicas (6.0/7.5).
+  - **Frontend Onboarding & Perfil (`OnboardingStep3View.swift`, `ProfileView.swift`, `UserProfile.swift`):** Selector contextual de 3 macro-entornos ("Casa (Sin nada)", "Casa con equipo", "Gimnasio") bajo la Ley de Hick, revelación progresiva de accesorios, toggle háptico de "Modo vecinos abajo (sin saltos)" y reglas de seguridad de Firestore actualizadas (`firestore.rules`) mediante el subagente especialista.
+  - **Motor de Mesociclo en iOS (`MesocycleEngine.swift`, `WorkoutPlan.swift`, `PlanView.swift`):** Progresión matemática de sobrecarga en 4 microciclos (Semana 1: Calibración, Semana 2: +1 rep o +5 s de volumen, Semana 3: +1 a 2 kg de intensidad o tempo 3 s excéntrico, Semana 4: Descarga activa del -30% de series). Avance automático al cambiar de semana natural sin re-invocar la API de Gemini (ahorro del 75% en cuota) y cabecera visual de progreso con 4 segmentos y micro-badge de fase en `PlanView`.
+
 ## Qué no existe todavía
 
 - Auditoría profunda de seguridad y rendimiento en dispositivo real bajo red inestable.

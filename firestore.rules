@@ -118,7 +118,8 @@ service cloud.firestore {
           'id', 'email', 'name', 'currentWeight', 'targetWeight',
           'heightCm', 'age', 'primaryGoal', 'daysPerWeek',
           'experienceLevel', 'availableEquipment', 'completedSessionsCount',
-          'memberSince', 'currentPlanId', 'updatedAt'
+          'memberSince', 'currentPlanId', 'updatedAt',
+          'trainingEnvironment', 'isSilentMode'
         ]) &&
         hasRequiredFields([
           'id', 'email', 'name', 'currentWeight', 'targetWeight',
@@ -140,7 +141,9 @@ service cloud.firestore {
         data.completedSessionsCount is number && data.completedSessionsCount >= 0 && data.completedSessionsCount <= 100000 &&
         isValidDateOrTimestamp(data.memberSince) &&
         (!('currentPlanId' in data) || (data.currentPlanId is string && data.currentPlanId.size() <= 100)) &&
-        (!('updatedAt' in data) || isValidDateOrTimestamp(data.updatedAt));
+        (!('updatedAt' in data) || isValidDateOrTimestamp(data.updatedAt)) &&
+        (!('trainingEnvironment' in data) || (data.trainingEnvironment is string && data.trainingEnvironment in ['bodyweightHome', 'equipmentHome', 'gym'])) &&
+        (!('isSilentMode' in data) || data.isSilentMode is bool);
     }
 
     // Validates /users/{userId}/weights/{weightId} document schema and constraints

@@ -7,6 +7,42 @@ struct WorkoutPlan: Identifiable, Codable, Equatable {
     var weekNumber: Int
     var days: [DailyWorkout]
     var createdAt: Date
+    var mesocycleWeek: Int = 1
+    var isDeloadWeek: Bool = false
+    
+    enum CodingKeys: String, CodingKey {
+        case id, title, weekNumber, days, createdAt
+        case mesocycleWeek, isDeloadWeek
+    }
+    
+    init(
+        id: String,
+        title: String,
+        weekNumber: Int,
+        days: [DailyWorkout],
+        createdAt: Date,
+        mesocycleWeek: Int = 1,
+        isDeloadWeek: Bool = false
+    ) {
+        self.id = id
+        self.title = title
+        self.weekNumber = weekNumber
+        self.days = days
+        self.createdAt = createdAt
+        self.mesocycleWeek = mesocycleWeek
+        self.isDeloadWeek = isDeloadWeek
+    }
+    
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decode(String.self, forKey: .id)
+        self.title = try container.decode(String.self, forKey: .title)
+        self.weekNumber = try container.decode(Int.self, forKey: .weekNumber)
+        self.days = try container.decode([DailyWorkout].self, forKey: .days)
+        self.createdAt = try container.decode(Date.self, forKey: .createdAt)
+        self.mesocycleWeek = try container.decodeIfPresent(Int.self, forKey: .mesocycleWeek) ?? 1
+        self.isDeloadWeek = try container.decodeIfPresent(Bool.self, forKey: .isDeloadWeek) ?? false
+    }
     
     var todaysWorkout: DailyWorkout? {
         let todayId = WorkoutPlan.currentDayId()
@@ -25,6 +61,9 @@ struct WorkoutPlan: Identifiable, Codable, Equatable {
         let currentYear = calendar.component(.yearForWeekOfYear, from: now)
         
         if planYear != currentYear || planWeek != currentWeek {
+            let nextWeek = (self.mesocycleWeek % 4) + 1
+            let progressed = MesocycleEngine.applyMesocycleProgression(basePlan: self, targetWeek: nextWeek)
+            self = progressed
             for i in 0..<days.count {
                 if days[i].status == .done {
                     days[i].status = .planned

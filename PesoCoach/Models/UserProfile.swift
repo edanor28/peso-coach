@@ -17,12 +17,15 @@ struct UserProfile: Identifiable, Codable, Equatable {
     var completedSessionsCount: Int      // ej. 18
     var memberSince: Date
     var hasCompletedOnboarding: Bool = true
+    var trainingEnvironment: TrainingEnvironment = .equipmentHome
+    var isSilentMode: Bool = false
     
     enum CodingKeys: String, CodingKey {
         case id, email, name, currentWeight, targetWeight, heightCm, age
         case primaryGoal, daysPerWeek, experienceLevel, availableEquipment
         case completedSessionsCount, memberSince
         case hasCompletedOnboarding
+        case trainingEnvironment, isSilentMode
     }
     
     init(
@@ -39,7 +42,9 @@ struct UserProfile: Identifiable, Codable, Equatable {
         availableEquipment: [String],
         completedSessionsCount: Int,
         memberSince: Date,
-        hasCompletedOnboarding: Bool = true
+        hasCompletedOnboarding: Bool = true,
+        trainingEnvironment: TrainingEnvironment = .equipmentHome,
+        isSilentMode: Bool = false
     ) {
         self.id = id
         self.email = email
@@ -55,6 +60,8 @@ struct UserProfile: Identifiable, Codable, Equatable {
         self.completedSessionsCount = completedSessionsCount
         self.memberSince = memberSince
         self.hasCompletedOnboarding = hasCompletedOnboarding
+        self.trainingEnvironment = trainingEnvironment
+        self.isSilentMode = isSilentMode
     }
     
     init(from decoder: Decoder) throws {
@@ -73,7 +80,49 @@ struct UserProfile: Identifiable, Codable, Equatable {
         completedSessionsCount = try container.decode(Int.self, forKey: .completedSessionsCount)
         memberSince = try container.decode(Date.self, forKey: .memberSince)
         hasCompletedOnboarding = try container.decodeIfPresent(Bool.self, forKey: .hasCompletedOnboarding) ?? true
+        trainingEnvironment = try container.decodeIfPresent(TrainingEnvironment.self, forKey: .trainingEnvironment) ?? .equipmentHome
+        isSilentMode = try container.decodeIfPresent(Bool.self, forKey: .isSilentMode) ?? false
     }
+    
+    enum TrainingEnvironment: String, Codable, CaseIterable {
+        case bodyweightHome = "bodyweightHome"
+        case equipmentHome = "equipmentHome"
+        case gym = "gym"
+        
+        var title: String {
+            switch self {
+            case .bodyweightHome:
+                return "Casa (Sin nada)"
+            case .equipmentHome:
+                return "Casa con equipo"
+            case .gym:
+                return "Gimnasio"
+            }
+        }
+        
+        var subtitle: String {
+            switch self {
+            case .bodyweightHome:
+                return "Entrenamiento de máxima tensión corporal, tempo controlado y sin impacto articular."
+            case .equipmentHome:
+                return "Mancuernas, bandas o barra con progresión personalizada de cargas."
+            case .gym:
+                return "Acceso total a máquinas de aislamiento, poleas y barras olímpicas."
+            }
+        }
+        
+        var iconName: String {
+            switch self {
+            case .bodyweightHome:
+                return "house.fill"
+            case .equipmentHome:
+                return "dumbbell.fill"
+            case .gym:
+                return "figure.strengthtraining.traditional"
+            }
+        }
+    }
+    
     enum FitnessGoal: String, Codable, CaseIterable {
         case fatLoss = "Perder grasa"
         case buildStrength = "Ganar fuerza"
@@ -135,6 +184,8 @@ extension UserProfile {
         experienceLevel: .intermediate,
         availableEquipment: ["Mancuernas", "Barra", "Banco regulable"],
         completedSessionsCount: 18,
-        memberSince: Date()
+        memberSince: Date(),
+        trainingEnvironment: .equipmentHome,
+        isSilentMode: false
     )
 }

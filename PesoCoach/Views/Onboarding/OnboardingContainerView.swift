@@ -14,7 +14,9 @@ struct OnboardingContainerView: View {
     @State private var targetWeight: Double = 70.0
     @State private var daysPerWeek: Int = 4
     @State private var experienceLevel: UserProfile.ExperienceLevel = .intermediate
-    @State private var selectedEquipment: [String] = ["Mancuernas", "Barra", "Banco regulable"]
+    @State private var selectedEnvironment: UserProfile.TrainingEnvironment = .equipmentHome
+    @State private var selectedEquipment: [String] = ["Mancuernas"]
+    @State private var isSilentMode: Bool = false
     @State private var isSaving: Bool = false
     @State private var isShowingErrorAlert: Bool = false
     @State private var currentAppError: AppError? = nil
@@ -50,7 +52,9 @@ struct OnboardingContainerView: View {
                 OnboardingStep3View(
                     daysPerWeek: $daysPerWeek,
                     experienceLevel: $experienceLevel,
+                    selectedEnvironment: $selectedEnvironment,
                     selectedEquipment: $selectedEquipment,
+                    isSilentMode: $isSilentMode,
                     isSaving: isSaving,
                     onCreatePlan: {
                         finishOnboarding()
@@ -127,7 +131,9 @@ struct OnboardingContainerView: View {
             availableEquipment: selectedEquipment,
             completedSessionsCount: 0,
             memberSince: memberSince,
-            hasCompletedOnboarding: true
+            hasCompletedOnboarding: true,
+            trainingEnvironment: selectedEnvironment,
+            isSilentMode: isSilentMode
         )
         
         isSaving = true

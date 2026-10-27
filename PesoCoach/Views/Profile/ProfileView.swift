@@ -26,7 +26,9 @@ struct ProfileView: View {
             availableEquipment: ["Solo peso corporal"],
             completedSessionsCount: 0,
             memberSince: Date(),
-            hasCompletedOnboarding: true
+            hasCompletedOnboarding: true,
+            trainingEnvironment: .bodyweightHome,
+            isSilentMode: false
         )
     }
     
@@ -105,11 +107,29 @@ struct ProfileView: View {
                         .foregroundStyle(Palette.textSecondary)
                     
                     VStack(spacing: 0) {
+                        profileRow(title: "Entorno", value: user.trainingEnvironment.title)
+                        MatteDivider()
                         profileRow(title: "Días por semana", value: "\(user.daysPerWeek) días")
                         MatteDivider()
                         profileRow(title: "Material", value: user.availableEquipment.joined(separator: ", "))
                         MatteDivider()
                         profileRow(title: "Objetivo", value: user.primaryGoal.rawValue)
+                        MatteDivider()
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Modo vecinos abajo")
+                                    .font(.system(size: 15, weight: .medium))
+                                    .foregroundStyle(Palette.paper)
+                                Text("Sin impactos ni saltos en el suelo")
+                                    .font(.captionText)
+                                    .foregroundStyle(Palette.textSecondary)
+                            }
+                            Spacer()
+                            Text(user.isSilentMode ? "Activado" : "Desactivado")
+                                .font(.system(size: 14, weight: .regular))
+                                .foregroundStyle(user.isSilentMode ? Palette.redText : Palette.textSecondary)
+                        }
+                        .padding(.vertical, 8)
                     }
                     .matteCard(cornerRadius: 20, padding: 14)
                 }

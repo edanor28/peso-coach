@@ -31,6 +31,35 @@ struct PlanView: View {
                 SerifHeadline(text: "Tu *semana*")
                     .padding(.top, 16)
                 
+                // Indicador de Mesociclo de 4 semanas (Sobrecarga progresiva)
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .center, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("MESOCICLO DE ENTRENAMIENTO")
+                                .font(.labelTag)
+                                .tracking(0.8)
+                                .foregroundStyle(Palette.textSecondary)
+                            Text("Semana \(plan.mesocycleWeek) de 4")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(Palette.paper)
+                        }
+                        
+                        Spacer()
+                        
+                        mesocyclePhaseBadge(for: plan.mesocycleWeek)
+                    }
+                    
+                    // Barra de 4 segmentos discretos
+                    HStack(spacing: 6) {
+                        ForEach(1...4, id: \.self) { week in
+                            Capsule(style: .continuous)
+                                .fill(week <= plan.mesocycleWeek ? Palette.red : Color.white.opacity(0.12))
+                                .frame(height: 5)
+                        }
+                    }
+                }
+                .matteCard(cornerRadius: 18, padding: 14)
+                
                 // Tira horizontal de los 7 días
                 DayStrip(days: plan.days, selectedDayId: $selectedDayId)
                 
@@ -195,6 +224,51 @@ struct PlanView: View {
             Text(label)
                 .font(.captionText)
                 .foregroundStyle(Palette.textSecondary)
+        }
+    }
+    
+    private func mesocyclePhaseBadge(for week: Int) -> some View {
+        let phase = MesocycleEngine.phase(forWeek: week)
+        let textColor: Color
+        let bgColor: Color
+        let borderColor: Color
+        
+        switch phase {
+        case .calibration:
+            textColor = Palette.textSecondary
+            bgColor = Palette.chipNeutralBackground
+            borderColor = Palette.chipNeutralBorder
+        case .volume:
+            textColor = Palette.redText
+            bgColor = Palette.chipRedBackground
+            borderColor = Palette.chipRedBorder
+        case .intensity:
+            textColor = Palette.paper
+            bgColor = Palette.burgundy
+            borderColor = Palette.red.opacity(0.60)
+        case .deload:
+            textColor = Palette.blush
+            bgColor = Palette.matte
+            borderColor = Palette.red.opacity(0.35)
+        }
+        
+        return HStack(spacing: 5) {
+            Circle()
+                .fill(textColor)
+                .frame(width: 6, height: 6)
+            Text(phase.badgeText)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(textColor)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background {
+            Capsule(style: .continuous)
+                .fill(bgColor)
+        }
+        .overlay {
+            Capsule(style: .continuous)
+                .strokeBorder(borderColor, lineWidth: 1)
         }
     }
 }
