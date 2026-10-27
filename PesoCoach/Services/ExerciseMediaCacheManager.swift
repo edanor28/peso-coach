@@ -54,7 +54,7 @@ public actor ExerciseMediaCacheManager: ExerciseMediaCacheManaging {
     
     // MARK: - Creación de Directorios
     
-    private func createDirectoriesIfNeeded() {
+    nonisolated private func createDirectoriesIfNeeded() {
         do {
             if !fileManager.fileExists(atPath: postersDirectoryURL.path) {
                 try fileManager.createDirectory(at: postersDirectoryURL, withIntermediateDirectories: true)
@@ -153,7 +153,13 @@ public actor ExerciseMediaCacheManager: ExerciseMediaCacheManaging {
                 _ = try await storageRef.writeAsync(toFile: tempURL)
                 
                 if fileManager.fileExists(atPath: destinationURL.path) {
-                    try? fileManager.removeItem(at: destinationURL)
+                    do {
+                        try fileManager.removeItem(at: destinationURL)
+                    } catch {
+                        #if DEBUG
+                        print("[ExerciseMediaCacheManager] Error limpiando poster previo: \(error)")
+                        #endif
+                    }
                 }
                 
                 try fileManager.moveItem(at: tempURL, to: destinationURL)
@@ -165,7 +171,15 @@ public actor ExerciseMediaCacheManager: ExerciseMediaCacheManaging {
                 
                 return destinationURL
             } catch {
-                try? fileManager.removeItem(at: tempURL)
+                if fileManager.fileExists(atPath: tempURL.path) {
+                    do {
+                        try fileManager.removeItem(at: tempURL)
+                    } catch {
+                        #if DEBUG
+                        print("[ExerciseMediaCacheManager] Error limpiando tempURL poster: \(error)")
+                        #endif
+                    }
+                }
                 #if DEBUG
                 print("[ExerciseMediaCacheManager] Fallo descarga de poster '\(item.posterStoragePath)': \(error.localizedDescription)")
                 #endif
@@ -206,7 +220,13 @@ public actor ExerciseMediaCacheManager: ExerciseMediaCacheManaging {
                 _ = try await storageRef.writeAsync(toFile: tempURL)
                 
                 if fileManager.fileExists(atPath: destinationURL.path) {
-                    try? fileManager.removeItem(at: destinationURL)
+                    do {
+                        try fileManager.removeItem(at: destinationURL)
+                    } catch {
+                        #if DEBUG
+                        print("[ExerciseMediaCacheManager] Error limpiando video previo: \(error)")
+                        #endif
+                    }
                 }
                 
                 try fileManager.moveItem(at: tempURL, to: destinationURL)
@@ -221,7 +241,15 @@ public actor ExerciseMediaCacheManager: ExerciseMediaCacheManaging {
                 
                 return destinationURL
             } catch {
-                try? fileManager.removeItem(at: tempURL)
+                if fileManager.fileExists(atPath: tempURL.path) {
+                    do {
+                        try fileManager.removeItem(at: tempURL)
+                    } catch {
+                        #if DEBUG
+                        print("[ExerciseMediaCacheManager] Error limpiando tempURL video: \(error)")
+                        #endif
+                    }
+                }
                 #if DEBUG
                 print("[ExerciseMediaCacheManager] Fallo descarga de vídeo '\(item.videoStoragePath)': \(error.localizedDescription)")
                 #endif
@@ -303,21 +331,24 @@ public actor ExerciseMediaCacheManager: ExerciseMediaCacheManaging {
     // MARK: - Política LRU y Control de Cuota
     
     private func touchAccessDate(for url: URL) {
-        var attributes = [FileAttributeKey: Any]()
-        attributes[.modificationDate] = Date()
-        try? fileManager.setAttributes(attributes, ofItemAtPath: url.path)
+        do {
+            let attributes = [FileAttributeKey.modificationDate: Date()]
+            try fileManager.setAttributes(attributes, ofItemAtPath: url.path)
+        } catch {
+            #if DEBUG
+            print("[ExerciseMediaCacheManager] No se pudo actualizar fecha de acceso para \(url.lastPathComponent): \(error)")
+            #endif
+        }
     }
     
     private func enforceCacheLimit() async {
         do {
             let resourceKeys: [URLResourceKey] = [.fileSizeKey, .contentModificationDateKey]
-            guard let fileURLs = try? fileManager.contentsOfDirectory(
+            let fileURLs = try fileManager.contentsOfDirectory(
                 at: videosDirectoryURL,
                 includingPropertiesForKeys: resourceKeys,
                 options: .skipsHiddenFiles
-            ) else {
-                return
-            }
+            )
             
             var totalSize: Int64 = 0
             var filesWithMeta: [(url: URL, size: Int64, date: Date)] = []
@@ -358,6 +389,10 @@ public actor ExerciseMediaCacheManager: ExerciseMediaCacheManaging {
                     }
                 }
             }
+        } catch {
+            #if DEBUG
+            print("[ExerciseMediaCacheManager] Error aplicando política de cuota LRU: \(error)")
+            #endif
         }
     }
     
