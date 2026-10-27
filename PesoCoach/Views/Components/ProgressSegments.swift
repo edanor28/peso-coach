@@ -26,7 +26,7 @@ struct ProgressSegments: View {
         } else if index == currentStep {
             return Palette.red.opacity(0.55)
         } else {
-            return Color.white.opacity(0.16)
+            return Palette.borderStrong
         }
     }
 }

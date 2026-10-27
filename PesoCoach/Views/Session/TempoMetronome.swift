@@ -244,7 +244,7 @@ struct TempoMetronomeView: View {
                             .font(.system(size: 15, weight: .bold))
                             .foregroundStyle(Palette.paper)
                             .frame(width: 44, height: 44)
-                            .background(Color.white.opacity(0.08), in: Circle())
+                            .background(Palette.surfaceElevated, in: Circle())
                     }
                     .buttonStyle(.plain)
                     
@@ -271,7 +271,7 @@ struct TempoMetronomeView: View {
                             .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(Palette.paper)
                             .frame(width: 44, height: 44)
-                            .background(Color.white.opacity(0.08), in: Circle())
+                            .background(Palette.surfaceElevated, in: Circle())
                     }
                     .buttonStyle(.plain)
                 }
@@ -290,7 +290,7 @@ struct TempoMetronomeView: View {
                     
                     // Anillo exterior
                     Circle()
-                        .strokeBorder(Color.white.opacity(0.08), lineWidth: 3)
+                        .strokeBorder(Palette.surfaceElevated, lineWidth: 3)
                         .frame(width: 250, height: 250)
                     
                     // Anillo de progreso / pulso

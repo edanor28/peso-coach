@@ -19,7 +19,7 @@ struct ConfirmDeleteAccountSheet: View {
             VStack(spacing: 20) {
                 // Asa superior de arrastre
                 Capsule()
-                    .fill(Color.white.opacity(0.20))
+                    .fill(Palette.borderStrong)
                     .frame(width: 38, height: 5)
                     .padding(.top, 14)
                 
@@ -54,10 +54,10 @@ struct ConfirmDeleteAccountSheet: View {
                         .padding(.vertical, 14)
                         .background(
                             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .fill(Color.white.opacity(0.06))
+                                .fill(Palette.surfaceElevated)
                                 .overlay {
                                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .strokeBorder(isConfirmed ? Palette.redText.opacity(0.6) : Color.white.opacity(0.12), lineWidth: 1)
+                                        .strokeBorder(isConfirmed ? Palette.redText.opacity(0.6) : Palette.borderSubtle, lineWidth: 1)
                                 }
                         )
                 }

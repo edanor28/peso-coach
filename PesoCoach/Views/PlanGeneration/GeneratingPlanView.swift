@@ -158,7 +158,7 @@ struct GeneratingPlanView: View {
                             GeometryReader { geo in
                                 ZStack(alignment: .leading) {
                                     Capsule()
-                                        .fill(Color.white.opacity(0.12))
+                                        .fill(Palette.borderSubtle)
                                         .frame(height: 6)
                                     
                                     Capsule()
@@ -282,7 +282,7 @@ struct GeneratingPlanView: View {
             
             do {
                 _ = try await networkTask
-                _ = try? await animationTask.value
+                do { _ = try await animationTask.value } catch {}
                 
                 // Completar al 100% cuando la llamada finaliza con éxito
                 progress = 1.0

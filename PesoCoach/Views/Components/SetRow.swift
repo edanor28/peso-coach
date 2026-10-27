@@ -54,10 +54,10 @@ struct SetRow: View {
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
-                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+                    .background(Palette.surfaceElevated, in: RoundedRectangle(cornerRadius: 12))
                     .overlay {
                         RoundedRectangle(cornerRadius: 12)
-                            .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                            .strokeBorder(Palette.borderSubtle, lineWidth: 1)
                     }
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
@@ -80,10 +80,10 @@ struct SetRow: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
-                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+                .background(Palette.surfaceElevated, in: RoundedRectangle(cornerRadius: 12))
                 .overlay {
                     RoundedRectangle(cornerRadius: 12)
-                        .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                        .strokeBorder(Palette.borderSubtle, lineWidth: 1)
                 }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
@@ -102,7 +102,7 @@ struct SetRow: View {
                         .overlay {
                             RoundedRectangle(cornerRadius: 12, style: .continuous)
                                 .strokeBorder(
-                                    setItem.isCompleted ? Palette.red : (isCurrent ? Palette.red.opacity(0.60) : Color.white.opacity(0.14)),
+                                    setItem.isCompleted ? Palette.red : (isCurrent ? Palette.red.opacity(0.60) : Palette.borderSubtle),
                                     lineWidth: isCurrent ? 2 : 1
                                 )
                         }

@@ -429,10 +429,10 @@ struct ProgressView: View {
                         }
                 } else {
                     Capsule(style: .continuous)
-                        .fill(Color.white.opacity(0.05))
+                        .fill(Palette.surfaceElevated)
                         .overlay {
                             Capsule(style: .continuous)
-                                .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+                                .strokeBorder(Palette.borderSubtle, lineWidth: 1)
                         }
                 }
             }

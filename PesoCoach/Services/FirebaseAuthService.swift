@@ -176,7 +176,14 @@ final class FirebaseAuthService: AuthServiceProtocol {
             let storedName = UserDefaults.standard.string(forKey: "userName_\(userId)")?.trimmingCharacters(in: .whitespacesAndNewlines)
             let emailPrefix = realEmail.components(separatedBy: "@").first ?? ""
             let capitalizedPrefix = emailPrefix.prefix(1).uppercased() + emailPrefix.dropFirst()
-            let resolvedName = (storedName != nil && !storedName!.isEmpty) ? storedName! : (capitalizedPrefix.isEmpty ? "Usuario" : capitalizedPrefix)
+            let resolvedName: String
+            if let storedName, !storedName.isEmpty {
+                resolvedName = storedName
+            } else if !capitalizedPrefix.isEmpty {
+                resolvedName = capitalizedPrefix
+            } else {
+                resolvedName = "Usuario"
+            }
             
             let creationDate = auth.currentUser?.metadata.creationDate ?? Date()
             let tempProfile = UserProfile(

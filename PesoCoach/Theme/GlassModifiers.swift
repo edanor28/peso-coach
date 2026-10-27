@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Modificador para contenedor de cristal (Glassmorphism nativo)
-/// según guia-diseño.md §2.3 y CONVENCIONES.md §2.
+/// según la dirección de arte Obsidian Carmine & Champagne.
 struct GlassCardModifier: ViewModifier {
     var cornerRadius: CGFloat = 28
     var padding: CGFloat = 20
@@ -22,8 +22,8 @@ struct GlassCardModifier: ViewModifier {
                     shape.fill(
                         LinearGradient(
                             colors: [
-                                Color.white.opacity(0.15),
-                                Color.white.opacity(0.05)
+                                Palette.paper.opacity(0.12),
+                                Palette.paper.opacity(0.03)
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
@@ -33,17 +33,17 @@ struct GlassCardModifier: ViewModifier {
             }
             .overlay {
                 if isSelected {
-                    // Variante seleccionada: borde rojo + resplandor suave
+                    // Variante seleccionada: borde Carmine Hyper-Red + resplandor sutil
                     shape.strokeBorder(Palette.red.opacity(0.95), lineWidth: 1.5)
-                        .shadow(color: Palette.red.opacity(0.28), radius: 8, x: 0, y: 0)
+                        .shadow(color: Palette.red.opacity(0.35), radius: 10, x: 0, y: 0)
                 } else {
-                    // Borde degradado diagonal
+                    // Borde degradado diagonal specular de 1 px
                     shape.strokeBorder(
                         LinearGradient(
                             stops: [
-                                .init(color: Color.white.opacity(0.40), location: 0.0),
-                                .init(color: Color.white.opacity(0.06), location: 0.5),
-                                .init(color: Color.white.opacity(0.18), location: 1.0)
+                                .init(color: Palette.paper.opacity(0.35), location: 0.0),
+                                .init(color: Palette.paper.opacity(0.05), location: 0.5),
+                                .init(color: Palette.paper.opacity(0.15), location: 1.0)
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
@@ -52,11 +52,11 @@ struct GlassCardModifier: ViewModifier {
                     )
                 }
             }
-            .shadow(color: Color.black.opacity(0.30), radius: 14, x: 0, y: 10)
+            .shadow(color: Palette.ink.opacity(0.40), radius: 16, x: 0, y: 10)
     }
 }
 
-/// Modificador para superficie mate según guia-diseño.md §2.3
+/// Modificador para superficie mate de carbón satinado (#131418)
 struct MatteCardModifier: ViewModifier {
     var cornerRadius: CGFloat = 22
     var padding: CGFloat = 16
@@ -68,7 +68,7 @@ struct MatteCardModifier: ViewModifier {
             .padding(padding)
             .background(Palette.matte, in: shape)
             .overlay {
-                shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1)
+                shape.strokeBorder(Palette.borderSubtle, lineWidth: 1)
             }
     }
 }
@@ -77,7 +77,7 @@ struct MatteCardModifier: ViewModifier {
 struct MatteDivider: View {
     var body: some View {
         Rectangle()
-            .fill(Color.white.opacity(0.07))
+            .fill(Palette.borderSubtle)
             .frame(height: 1)
     }
 }

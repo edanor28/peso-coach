@@ -1,22 +1,30 @@
 import SwiftUI
 
-/// Tarjeta de consejo del Coach IA (guia-diseño.md §3).
-/// Relleno burgundy al 40%, borde red al 30%, etiqueta TU COACH en redText.
+/// Tarjeta de consejo del Coach IA KINETIQ.
+/// Fondo carbón satinado con halo de crimson, borde sutil arquitectónico y presencia en Champagne Platinum.
 struct CoachTip: View {
     let tip: String
     var cornerRadius: CGFloat = 20
+    var coachName: String = "COACH IA"
     
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: "sparkles")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Palette.redText)
+                    .foregroundStyle(Palette.champagne)
                 
-                Text("TU COACH")
+                Text(coachName)
                     .font(.labelTag)
                     .tracking(1.0)
-                    .foregroundStyle(Palette.redText)
+                    .foregroundStyle(Palette.champagne)
+                
+                Spacer()
+                
+                // Micro-badge de estado activo
+                Circle()
+                    .fill(Palette.champagne)
+                    .frame(width: 4, height: 4)
             }
             
             Text(tip)
@@ -30,11 +38,15 @@ struct CoachTip: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .fill(Palette.burgundy.opacity(0.40))
+                .fill(Palette.matte)
+                .overlay {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .fill(Palette.burgundy.opacity(0.18))
+                }
         }
         .overlay {
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .strokeBorder(Palette.red.opacity(0.30), lineWidth: 1)
+                .strokeBorder(Palette.borderStrong, lineWidth: 1)
         }
     }
 }

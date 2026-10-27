@@ -273,7 +273,7 @@ struct SessionView: View {
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(Palette.paper)
                     .frame(width: 44, height: 44)
-                    .background(Color.white.opacity(0.08), in: Circle())
+                    .background(Palette.surfaceElevated, in: Circle())
             }
             .buttonStyle(.plain)
             .fixedSize()
@@ -306,7 +306,7 @@ struct SessionView: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(Color.white.opacity(0.08), in: Capsule())
+            .background(Palette.surfaceElevated, in: Capsule())
             .fixedSize()
         }
     }

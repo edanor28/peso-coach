@@ -34,7 +34,7 @@ struct ConfirmDiscardSessionSheet: View {
         VStack(spacing: 22) {
             // Asa de arrastre superior
             Capsule()
-                .fill(Color.white.opacity(0.20))
+                .fill(Palette.borderStrong)
                 .frame(width: 38, height: 5)
                 .padding(.top, 14)
             

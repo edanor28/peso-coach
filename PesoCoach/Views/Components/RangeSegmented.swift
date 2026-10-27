@@ -32,10 +32,10 @@ struct RangeSegmented: View {
                         .background {
                             if isSelected {
                                 Capsule(style: .continuous)
-                                    .fill(Color.white.opacity(0.13))
+                                    .fill(Palette.borderStrong)
                                     .overlay {
                                         Capsule(style: .continuous)
-                                            .strokeBorder(Color.white.opacity(0.20), lineWidth: 1)
+                                            .strokeBorder(Palette.borderStrong, lineWidth: 1)
                                     }
                             }
                         }
@@ -44,7 +44,7 @@ struct RangeSegmented: View {
             }
         }
         .padding(4)
-        .background(Color.white.opacity(0.05), in: Capsule(style: .continuous))
+        .background(Palette.surfaceElevated, in: Capsule(style: .continuous))
     }
 }
 

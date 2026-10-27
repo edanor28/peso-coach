@@ -58,7 +58,7 @@ struct ExerciseGuideSheet: View {
                             .font(.system(size: 15, weight: .bold))
                             .foregroundStyle(Palette.paper)
                             .frame(width: 44, height: 44)
-                            .background(Color.white.opacity(0.08), in: Circle())
+                            .background(Palette.surfaceElevated, in: Circle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Cerrar guía técnica")
@@ -249,7 +249,7 @@ private struct FlowChipsView: View {
                             .foregroundStyle(Palette.textSecondary)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
-                            .background(Color.white.opacity(0.06), in: Capsule())
+                            .background(Palette.surfaceElevated, in: Capsule())
                     }
                 }
             }

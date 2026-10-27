@@ -36,35 +36,65 @@ struct AuthView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 28) {
-                // Logo y Marca
-                HStack(spacing: 8) {
+                // Logo y Marca KINETIQ
+                HStack(spacing: 10) {
                     ZStack {
-                        Circle()
-                            .fill(
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .fill(Palette.matte)
+                            .frame(width: 36, height: 36)
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                    .strokeBorder(
+                                        LinearGradient(
+                                            colors: [Palette.paper.opacity(0.35), Palette.surfaceElevated],
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        ),
+                                        lineWidth: 1
+                                    )
+                            }
+                        
+                        Image(systemName: "waveform.path.ecg")
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundStyle(
                                 LinearGradient(
-                                    colors: [Palette.redHi, Palette.burgundy],
+                                    colors: [Palette.redHi, Palette.red],
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
                                 )
                             )
-                            .frame(width: 32, height: 32)
-                        
-                        Image(systemName: "flame.fill")
-                            .font(.system(size: 16))
-                            .foregroundStyle(.white)
+                            .shadow(color: Palette.red.opacity(0.6), radius: 6, x: 0, y: 0)
                     }
                     
-                    Text("PesoCoach")
-                        .font(.system(size: 18, weight: .bold))
-                        .foregroundStyle(Palette.paper)
+                    HStack(spacing: 6) {
+                        Text("KINETIQ")
+                            .font(.system(size: 20, weight: .black))
+                            .tracking(2.0)
+                            .foregroundStyle(Palette.paper)
+                        
+                        Text("PRO")
+                            .font(.system(size: 9, weight: .bold))
+                            .tracking(1.0)
+                            .foregroundStyle(Palette.champagne)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background {
+                                Capsule()
+                                    .fill(Palette.chipChampagneBackground)
+                            }
+                            .overlay {
+                                Capsule()
+                                    .strokeBorder(Palette.chipChampagneBorder, lineWidth: 1)
+                            }
+                    }
                 }
                 .padding(.top, 40)
                 
                 // Titular de pantalla
                 VStack(spacing: 8) {
-                    SerifHeadline(text: "Entrena a *tu ritmo.*")
+                    SerifHeadline(text: "Fuerza inteligente, *tu ritmo.*")
                     
-                    Text("Planes que se adaptan a tu semana real.\nSin prisas, sin culpa.")
+                    Text("Entrenamiento adaptativo y recomposición con IA.\nSin prisas, con precisión.")
                         .font(.bodyText)
                         .foregroundStyle(Palette.textSecondary)
                         .multilineTextAlignment(.center)
@@ -85,7 +115,7 @@ struct AuthView: View {
                         }
                     }
                     .padding(4)
-                    .background(Color.white.opacity(0.06), in: Capsule())
+                    .background(Palette.surfaceElevated, in: Capsule())
                     
                     // Campos
                     VStack(alignment: .leading, spacing: 14) {
@@ -116,10 +146,10 @@ struct AuthView: View {
                                 }
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 14)
-                                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
+                                .background(Palette.surfaceElevated, in: RoundedRectangle(cornerRadius: 16))
                                 .overlay {
                                     RoundedRectangle(cornerRadius: 16)
-                                        .strokeBorder(focusedField == .name ? Palette.redText.opacity(0.6) : Color.white.opacity(0.12), lineWidth: 1)
+                                        .strokeBorder(focusedField == .name ? Palette.redText.opacity(0.6) : Palette.borderSubtle, lineWidth: 1)
                                 }
                             }
                         }
@@ -152,10 +182,10 @@ struct AuthView: View {
                             }
                             .padding(.horizontal, 14)
                             .padding(.vertical, 14)
-                            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
+                            .background(Palette.surfaceElevated, in: RoundedRectangle(cornerRadius: 16))
                             .overlay {
                                 RoundedRectangle(cornerRadius: 16)
-                                    .strokeBorder(focusedField == .email ? Palette.redText.opacity(0.6) : Color.white.opacity(0.12), lineWidth: 1)
+                                    .strokeBorder(focusedField == .email ? Palette.redText.opacity(0.6) : Palette.borderSubtle, lineWidth: 1)
                             }
                         }
                         
@@ -206,10 +236,10 @@ struct AuthView: View {
                             }
                             .padding(.horizontal, 14)
                             .padding(.vertical, 14)
-                            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
+                            .background(Palette.surfaceElevated, in: RoundedRectangle(cornerRadius: 16))
                             .overlay {
                                 RoundedRectangle(cornerRadius: 16)
-                                    .strokeBorder(focusedField == .password ? Palette.redText.opacity(0.6) : Color.white.opacity(0.12), lineWidth: 1)
+                                    .strokeBorder(focusedField == .password ? Palette.redText.opacity(0.6) : Palette.borderSubtle, lineWidth: 1)
                             }
                         }
                     }
@@ -300,7 +330,7 @@ struct AuthView: View {
                 .background {
                     if active {
                         Capsule()
-                            .fill(Color.white.opacity(0.12))
+                            .fill(Palette.borderSubtle)
                     }
                 }
         }
@@ -367,7 +397,7 @@ struct AuthView: View {
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(Palette.paper)
                         .frame(width: 32, height: 32)
-                        .background(Color.white.opacity(0.08), in: Circle())
+                        .background(Palette.surfaceElevated, in: Circle())
                 }
                 .buttonStyle(.plain)
             }
@@ -429,10 +459,10 @@ struct AuthView: View {
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 14)
-                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
+                    .background(Palette.surfaceElevated, in: RoundedRectangle(cornerRadius: 16))
                     .overlay {
                         RoundedRectangle(cornerRadius: 16)
-                            .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+                            .strokeBorder(Palette.borderSubtle, lineWidth: 1)
                     }
                 }
                 

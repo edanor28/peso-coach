@@ -76,10 +76,10 @@ struct HoyDescansoView: View {
                             .padding(.vertical, 14)
                             .background(
                                 Capsule()
-                                    .fill(Color.white.opacity(0.12))
+                                    .fill(Palette.surfaceElevated)
                                     .overlay(
                                         Capsule()
-                                            .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
+                                            .strokeBorder(Palette.borderStrong, lineWidth: 1)
                                     )
                             )
                     }
@@ -125,7 +125,7 @@ struct HoyDescansoView: View {
                                     .foregroundStyle(Palette.paper)
                             }
                             .frame(width: 46, height: 46)
-                            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+                            .background(Palette.surfaceElevated, in: RoundedRectangle(cornerRadius: 12))
                             
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(tomorrow.title)

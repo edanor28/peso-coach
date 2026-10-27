@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Pantalla 2 · Hoy (guia-diseño.md §4 Pantalla 2 y docs/design/02-hoy.png).
+/// Pantalla 2 · Hoy / Daily Briefing KINETIQ.
+/// Muestra el saludo inteligente, presencia activa del Coach IA, tarjeta Hero en cristal y lista de ejercicios.
 struct HoyView: View {
     @Environment(\.services) private var services
     
@@ -95,21 +96,48 @@ struct HoyView: View {
     private var workoutView: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                // Fecha dinámica en español
-                Text(formattedDateString())
-                    .font(.captionText)
-                    .foregroundStyle(Palette.textSecondary)
-                    .padding(.top, 16)
+                // Header superior: Fecha en español + Presencia del Coach IA
+                HStack(alignment: .center) {
+                    Text(formattedDateString())
+                        .font(.captionText)
+                        .foregroundStyle(Palette.textSecondary)
+                    
+                    Spacer()
+                    
+                    HStack(spacing: 5) {
+                        Circle()
+                            .fill(Palette.champagne)
+                            .frame(width: 5, height: 5)
+                        Text("COACH IA • ACTIVO")
+                            .font(.system(size: 10, weight: .bold))
+                            .tracking(0.8)
+                            .foregroundStyle(Palette.champagne)
+                    }
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background {
+                        Capsule()
+                            .fill(Palette.chipChampagneBackground)
+                    }
+                    .overlay {
+                        Capsule()
+                            .strokeBorder(Palette.chipChampagneBorder, lineWidth: 1)
+                    }
+                }
+                .padding(.top, 16)
                 
                 // Titular de pantalla dinámico
                 SerifHeadline(text: headlineText)
                     .padding(.bottom, 2)
                 
-                // Tarjeta Hero en Cristal
+                // Tarjeta Hero en Cristal KINETIQ
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(spacing: 8) {
-                        Chip(text: "TU COACH", icon: "sparkles", style: .redTint)
+                        Chip(text: "COACH IA", icon: "sparkles", style: .champagneTint)
                         Chip(text: "\(currentDailyWorkout.targetMinutes) MIN", style: .neutral)
+                        if let firstMuscle = currentDailyWorkout.muscleGroups.first {
+                            Chip(text: firstMuscle.uppercased(), style: .neutral)
+                        }
                         Spacer()
                     }
                     
@@ -122,13 +150,36 @@ struct HoyView: View {
                             .font(.bodyText)
                             .foregroundStyle(Palette.textSecondary)
                             .lineSpacing(3)
+                        
+                        // Micro-tags de grupos musculares si hay más de uno
+                        if currentDailyWorkout.muscleGroups.count > 1 {
+                            HStack(spacing: 6) {
+                                ForEach(currentDailyWorkout.muscleGroups.prefix(3), id: \.self) { group in
+                                    Text(group.uppercased())
+                                        .font(.system(size: 9, weight: .bold))
+                                        .tracking(0.6)
+                                        .foregroundStyle(Palette.textSecondary)
+                                        .padding(.horizontal, 7)
+                                        .padding(.vertical, 3)
+                                        .background {
+                                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                                .fill(Palette.matte)
+                                        }
+                                        .overlay {
+                                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                                .strokeBorder(Palette.borderSubtle, lineWidth: 1)
+                                        }
+                                }
+                            }
+                            .padding(.top, 2)
+                        }
                     }
                     
                     // Progreso de ejercicios dinámico
                     HStack(spacing: 12) {
                         ZStack {
                             Circle()
-                                .stroke(Color.white.opacity(0.12), lineWidth: 4)
+                                .stroke(Palette.borderSubtle, lineWidth: 4)
                                 .frame(width: 38, height: 38)
                             
                             Circle()

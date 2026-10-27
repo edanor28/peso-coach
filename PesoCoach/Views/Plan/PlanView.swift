@@ -53,7 +53,7 @@ struct PlanView: View {
                     HStack(spacing: 6) {
                         ForEach(1...4, id: \.self) { week in
                             Capsule(style: .continuous)
-                                .fill(week <= plan.mesocycleWeek ? Palette.red : Color.white.opacity(0.12))
+                                .fill(week <= plan.mesocycleWeek ? Palette.red : Palette.borderSubtle)
                                 .frame(height: 5)
                         }
                     }

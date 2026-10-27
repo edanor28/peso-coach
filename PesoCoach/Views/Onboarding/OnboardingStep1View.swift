@@ -71,11 +71,11 @@ struct OnboardingStep1View: View {
                             // Contenedor de icono a la izquierda (guia-diseño.md §2.3 y C2)
                             ZStack {
                                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .fill(isSelected ? Palette.red.opacity(0.18) : Color.white.opacity(0.06))
+                                    .fill(isSelected ? Palette.red.opacity(0.18) : Palette.surfaceElevated)
                                     .frame(width: 44, height: 44)
                                     .overlay {
                                         RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                            .strokeBorder(isSelected ? Palette.red.opacity(0.40) : Color.white.opacity(0.08), lineWidth: 1)
+                                            .strokeBorder(isSelected ? Palette.red.opacity(0.40) : Palette.borderSubtle, lineWidth: 1)
                                     }
                                 
                                 Image(systemName: goal.iconName)
@@ -102,7 +102,7 @@ struct OnboardingStep1View: View {
                                     .frame(width: 22, height: 22)
                                     .overlay {
                                         Circle()
-                                            .strokeBorder(isSelected ? Palette.redHi : Color.white.opacity(0.20), lineWidth: 1.5)
+                                            .strokeBorder(isSelected ? Palette.redHi : Palette.borderStrong, lineWidth: 1.5)
                                     }
                                 
                                 if isSelected {
@@ -123,8 +123,8 @@ struct OnboardingStep1View: View {
                             shape.fill(
                                 LinearGradient(
                                     colors: [
-                                        Color.white.opacity(0.15),
-                                        Color.white.opacity(0.05)
+                                        Palette.paper.opacity(0.15),
+                                        Palette.paper.opacity(0.05)
                                     ],
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
@@ -140,7 +140,7 @@ struct OnboardingStep1View: View {
                             shape.strokeBorder(Palette.red.opacity(0.95), lineWidth: 1.5)
                                 .shadow(color: Palette.red.opacity(0.28), radius: 10, x: 0, y: 2)
                         } else {
-                            shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1)
+                            shape.strokeBorder(Palette.surfaceElevated, lineWidth: 1)
                         }
                     }
                 }

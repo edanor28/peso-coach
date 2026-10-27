@@ -43,14 +43,14 @@ PesoCoach/
 
 La referencia visual completa está en `guia-diseño.md` y en el archivo de Figma que enlaza. Esta sección solo fija **cómo se implementa**.
 
-## 2. Reglas de interfaz y Glassmorphism (dirección "Burdeos")
+## 2. Reglas de interfaz y Glassmorphism (dirección "Obsidian Carmine & Champagne")
 
 - **Tokens, nunca valores sueltos.** Las vistas no contienen hex, `Color(red:...)`, ni colores del sistema (`.red`, `.green`, `.blue`). Todo sale de `Palette`. Los tamaños de fuente, radios y espaciados repetidos van a constantes en `Theme/`.
-- **Paleta:** burdeos y rojo sobre negro cálido (`ink #191211`). Prohibido usar verde, índigo o azul noche, que eran la paleta anterior.
+- **Paleta:** Obsidian puro OLED (`ink #0A0A0C`), carbón satinado (`matte #131418`), Carmine Hyper-Red (`red #E63946`), Crimson Deep (`burgundy #9B111E`), y acento secundario de IA en Champagne Platinum (`champagne #F3E5AB`) y Molten Gold (`gold #E5C07B`).
 - **Cristal solo en la capa flotante.** `.glassCard(cornerRadius:padding:)` se usa en: tab bar, una tarjeta hero por pantalla, el disco del temporizador, la opción seleccionada del onboarding y el día seleccionado del plan. Listas, filas y tarjetas de apoyo usan `.matteCard(cornerRadius:)`.
-- **Fondo ambiental obligatorio.** Toda vista raíz va sobre `AmbientBackground`: negro cálido con manchas desenfocadas de burdeos y rojo. Sin él, `.ultraThinMaterial` se ve gris plano. El fondo es **estático**: no animar el blur.
-- **Botones:** `PrimaryButtonStyle` (degradado rojo, cápsula), `SecondaryButtonStyle`, `DestructiveButtonStyle` (contorno, nunca relleno rojo).
-- **Tipografía:** SF Pro del sistema para la interfaz; **Instrument Serif** solo en titulares (con una palabra en cursiva color `blush`). Registrar las fuentes en `Info.plist` (`UIAppFonts`) y verificar el nombre PostScript real en el `.ttf`.
+- **Fondo ambiental obligatorio.** Toda vista raíz va sobre `AmbientBackground`: negro obsidian con manchas desenfocadas de crimson profundo, carmine y sutil halo champagne para el Coach IA. Sin él, `.ultraThinMaterial` se ve gris plano. El fondo es **estático**: no animar el blur.
+- **Botones:** `PrimaryButtonStyle` (degradado carmine redHi -> redDeep, cápsula), `SecondaryButtonStyle`, `DestructiveButtonStyle` (contorno, nunca relleno carmín).
+- **Tipografía:** SF Pro del sistema para la interfaz; **Instrument Serif** solo en titulares (con una palabra en cursiva color `blush` o `primary`). Registrar las fuentes en `Info.plist` (`UIAppFonts`) y verificar el nombre PostScript real en el `.ttf`.
 - **Iconos:** SF Symbols. Sin emojis en la interfaz.
 - **Accesibilidad:** el cristal respeta `accessibilityReduceTransparency` (cae a superficie mate) y las animaciones respetan Reduce Motion. Áreas táctiles de 44 pt como mínimo.
 - **Gráficas:** se emplea exclusivamente `Swift Charts` (`import Charts`) respetando la paleta del proyecto.
@@ -75,17 +75,20 @@ extension Color {
 }
 
 enum Palette {
-    static let ink = Color(hex: 0x191211)
-    static let matte = Color(hex: 0x241A19)
-    static let burgundy = Color(hex: 0x6D001A)
-    static let red = Color(hex: 0xC7372C)
-    static let redHi = Color(hex: 0xE24A3B)
-    static let redDeep = Color(hex: 0xB02A22)
+    static let ink = Color(hex: 0x0A0A0C)
+    static let matte = Color(hex: 0x131418)
+    static let surfaceElevated = Color(hex: 0x1B1D24)
+    static let burgundy = Color(hex: 0x9B111E)
+    static let red = Color(hex: 0xE63946)
+    static let redHi = Color(hex: 0xFF535B)
+    static let redDeep = Color(hex: 0x9B111E)
     static let redText = Color(hex: 0xFF8576)
     static let blush = Color(hex: 0xF2B3A9)
-    static let paper = Color(hex: 0xF4F1EC)
-    static let textSecondary = Color(hex: 0xA6A29C)
-    static let textTertiary = Color(hex: 0x77736E)
+    static let champagne = Color(hex: 0xF3E5AB)
+    static let gold = Color(hex: 0xE5C07B)
+    static let paper = Color(hex: 0xF7F7F8)
+    static let textSecondary = Color(hex: 0x9E9EA7)
+    static let textTertiary = Color(hex: 0x62646F)
 }
 ```
 

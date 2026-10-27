@@ -90,7 +90,7 @@ struct OnboardingStep3View: View {
                                     if isSelected {
                                         shape.strokeBorder(Palette.red.opacity(0.95), lineWidth: 1.5)
                                     } else {
-                                        shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1)
+                                        shape.strokeBorder(Palette.surfaceElevated, lineWidth: 1)
                                     }
                                 }
                             }
@@ -127,7 +127,7 @@ struct OnboardingStep3View: View {
                                     
                                     ZStack {
                                         Circle()
-                                            .strokeBorder(isSelected ? Palette.redHi : Color.white.opacity(0.20), lineWidth: 1.5)
+                                            .strokeBorder(isSelected ? Palette.redHi : Palette.borderStrong, lineWidth: 1.5)
                                             .frame(width: 20, height: 20)
                                         
                                         if isSelected {
@@ -172,7 +172,7 @@ struct OnboardingStep3View: View {
                                             .frame(width: 44, height: 44)
                                             .overlay {
                                                 Circle()
-                                                    .strokeBorder(isSelected ? Palette.red.opacity(0.7) : Color.white.opacity(0.08), lineWidth: 1)
+                                                    .strokeBorder(isSelected ? Palette.red.opacity(0.7) : Palette.borderSubtle, lineWidth: 1)
                                             }
                                         
                                         Image(systemName: env.iconName)
@@ -195,7 +195,7 @@ struct OnboardingStep3View: View {
                                     
                                     ZStack {
                                         Circle()
-                                            .strokeBorder(isSelected ? Palette.redHi : Color.white.opacity(0.20), lineWidth: 1.5)
+                                            .strokeBorder(isSelected ? Palette.redHi : Palette.borderStrong, lineWidth: 1.5)
                                             .frame(width: 20, height: 20)
                                         
                                         if isSelected {
@@ -222,7 +222,7 @@ struct OnboardingStep3View: View {
                                     if isSelected {
                                         shape.strokeBorder(Palette.red.opacity(0.95), lineWidth: 1.5)
                                     } else {
-                                        shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1)
+                                        shape.strokeBorder(Palette.surfaceElevated, lineWidth: 1)
                                     }
                                 }
                             }
@@ -261,7 +261,7 @@ struct OnboardingStep3View: View {
                                 .frame(width: 38, height: 38)
                                 .overlay {
                                     Circle()
-                                        .strokeBorder(isSilentMode ? Palette.red.opacity(0.6) : Color.white.opacity(0.08), lineWidth: 1)
+                                        .strokeBorder(isSilentMode ? Palette.red.opacity(0.6) : Palette.borderSubtle, lineWidth: 1)
                                 }
                             
                             Image(systemName: "speaker.slash.fill")

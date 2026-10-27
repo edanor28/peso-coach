@@ -107,7 +107,7 @@ struct QuickSetEditSheet: View {
                             .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(Palette.paper)
                             .frame(width: 44, height: 44)
-                            .background(Color.white.opacity(0.08), in: Circle())
+                            .background(Palette.surfaceElevated, in: Circle())
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -287,11 +287,11 @@ private struct QuickStepButton: View {
                 .frame(minHeight: 44)
                 .background(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(isFine ? Color.white.opacity(0.04) : Color.white.opacity(0.08))
+                        .fill(isFine ? Palette.surfaceElevated : Palette.surfaceElevated)
                 )
                 .overlay {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(Color.white.opacity(isFine ? 0.08 : 0.14), lineWidth: 1)
+                        .strokeBorder(Palette.borderSubtle, lineWidth: 1)
                 }
                 .contentShape(Rectangle())
         }

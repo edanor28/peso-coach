@@ -1,15 +1,15 @@
 import SwiftUI
 
-/// Botón primario de PesoCoach (guia-diseño.md §3):
-/// Cápsula con degradado redHi -> redDeep, borde blanco 22%, resplandor red 45% (y: 8).
-/// Texto blanco puro (#FFFFFF) Semibold 17 pt.
+/// Botón primario de KINETIQ:
+/// Cápsula con degradado Carmine Hyper-Red (redHi -> redDeep), borde specular de 1 px,
+/// resplandor activo de 16 pt y texto de alta legibilidad Semibold 17 pt.
 struct PrimaryButtonStyle: ButtonStyle {
     var isFullWidth: Bool = true
     
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.buttonText)
-            .foregroundStyle(.white)
+            .foregroundStyle(Palette.paper)
             .padding(.vertical, 16)
             .padding(.horizontal, 24)
             .frame(maxWidth: isFullWidth ? .infinity : nil)
@@ -26,16 +26,16 @@ struct PrimaryButtonStyle: ButtonStyle {
             }
             .overlay {
                 Capsule(style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.22), lineWidth: 1)
+                    .strokeBorder(Palette.paper.opacity(0.24), lineWidth: 1)
             }
-            .shadow(color: Palette.red.opacity(0.45), radius: 14, x: 0, y: 8)
+            .shadow(color: Palette.red.opacity(0.50), radius: 16, x: 0, y: 8)
             .scaleEffect(configuration.isPressed ? 0.98 : 1.0)
             .animation(.easeInOut(duration: 0.15), value: configuration.isPressed)
     }
 }
 
-/// Botón secundario de PesoCoach (guia-diseño.md §3):
-/// Cápsula: relleno blanco 6%, borde blanco 18%, texto paper.
+/// Botón secundario de KINETIQ:
+/// Cápsula de cristal ahumado: relleno de carbón satinado translúcido, borde arquitectónico borderStrong, texto paper.
 struct SecondaryButtonStyle: ButtonStyle {
     var isFullWidth: Bool = true
     
@@ -49,20 +49,20 @@ struct SecondaryButtonStyle: ButtonStyle {
             .frame(minHeight: 54)
             .background {
                 Capsule(style: .continuous)
-                    .fill(Color.white.opacity(0.06))
+                    .fill(Palette.matte.opacity(0.65))
             }
             .overlay {
                 Capsule(style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
+                    .strokeBorder(Palette.borderStrong, lineWidth: 1)
             }
             .scaleEffect(configuration.isPressed ? 0.98 : 1.0)
             .animation(.easeInOut(duration: 0.15), value: configuration.isPressed)
     }
 }
 
-/// Botón destructivo de PesoCoach (guia-diseño.md §3):
+/// Botón destructivo de KINETIQ:
 /// Cápsula sin relleno, borde redText al 40%, texto redText.
-/// NUNCA lleva relleno rojo.
+/// NUNCA lleva relleno rojo (se reserva para acciones de avance primario).
 struct DestructiveButtonStyle: ButtonStyle {
     var isFullWidth: Bool = true
     

@@ -22,9 +22,9 @@ enum TabItem: String, CaseIterable, Identifiable {
     }
 }
 
-/// Tab bar flotante de cristal según guia-diseño.md §2.5 y §3:
+/// Tab bar flotante de cristal KINETIQ:
 /// 353 × 68 pt, radio 34, a 24 pt del borde inferior.
-/// El ítem seleccionado lleva cápsula blanca al 12% con borde al 20%.
+/// Cápsula de cristal ahumado sobre el fondo ambiental con indicador carmín reactivo.
 struct FloatingTabBar: View {
     @Binding var selectedTab: TabItem
     
@@ -41,7 +41,7 @@ struct FloatingTabBar: View {
                     VStack(spacing: 4) {
                         Image(systemName: tab.iconName)
                             .font(.system(size: 20, weight: isSelected ? .semibold : .regular))
-                            .foregroundStyle(isSelected ? Palette.redText : Palette.textSecondary)
+                            .foregroundStyle(isSelected ? Palette.redHi : Palette.textSecondary)
                         
                         Text(tab.rawValue)
                             .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
@@ -52,10 +52,10 @@ struct FloatingTabBar: View {
                     .background {
                         if isSelected {
                             RoundedRectangle(cornerRadius: 26, style: .continuous)
-                                .fill(Color.white.opacity(0.12))
+                                .fill(Palette.matte.opacity(0.85))
                                 .overlay {
                                     RoundedRectangle(cornerRadius: 26, style: .continuous)
-                                        .strokeBorder(Color.white.opacity(0.20), lineWidth: 1)
+                                        .strokeBorder(Palette.borderStrong, lineWidth: 1)
                                 }
                         }
                     }
@@ -68,7 +68,7 @@ struct FloatingTabBar: View {
         .frame(height: 68)
         .background {
             RoundedRectangle(cornerRadius: 34, style: .continuous)
-                .fill(Palette.ink.opacity(0.55))
+                .fill(Palette.surfaceElevated.opacity(0.75))
         }
         .glassCard(cornerRadius: 34, padding: 0)
         .padding(.horizontal, 20)

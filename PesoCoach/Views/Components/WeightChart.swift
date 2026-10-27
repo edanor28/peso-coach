@@ -131,7 +131,7 @@ struct WeightChart: View {
         .chartYAxis {
             AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { value in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 1))
-                    .foregroundStyle(Color.white.opacity(0.07))
+                    .foregroundStyle(Palette.borderSubtle)
                 AxisValueLabel {
                     if let val = value.as(Double.self) {
                         Text(String(format: "%.0f kg", val))
@@ -159,7 +159,7 @@ struct WeightChart: View {
             // Línea meta de referencia discontinua
             RuleMark(y: .value("Meta", targetWeight))
                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                .foregroundStyle(Palette.redText.opacity(0.35))
+                .foregroundStyle(Palette.gold.opacity(0.50))
             
             // Área degradada bajo la curva (solo si hay al menos 2 registros)
             if sortedEntries.count >= 2 {
@@ -188,7 +188,7 @@ struct WeightChart: View {
                     )
                     .interpolationMethod(.catmullRom)
                     .lineStyle(StrokeStyle(lineWidth: 1.8, dash: [5, 4]))
-                    .foregroundStyle(Palette.blush.opacity(0.80))
+                    .foregroundStyle(Palette.champagne.opacity(0.85))
                 }
             }
             

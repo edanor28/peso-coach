@@ -3,11 +3,13 @@ import SwiftUI
 enum ChipStyle {
     case neutral
     case redTint
+    case champagneTint
 }
 
-/// Chip en cápsula según guia-diseño.md §3:
-/// - Neutro: blanco 8%, borde blanco 14%, texto paper
-/// - Tinte rojo: relleno red 20%, borde red 55%, texto redText
+/// Chip en cápsula según la dirección de arte KINETIQ:
+/// - Neutro: blanco 6%, borde borderSubtle, texto paper
+/// - Tinte rojo: relleno Carmine 18%, borde Carmine 50%, texto redText
+/// - Tinte champagne: relleno Champagne 14%, borde Champagne 40%, texto champagne
 struct Chip: View {
     let text: String
     var icon: String? = nil
@@ -23,24 +25,58 @@ struct Chip: View {
                 .font(.labelTag)
                 .tracking(0.6)
         }
-        .foregroundStyle(style == .redTint ? Palette.redText : Palette.paper)
+        .foregroundStyle(textColor)
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .background {
             Capsule(style: .continuous)
-                .fill(style == .redTint ? Palette.chipRedBackground : Palette.chipNeutralBackground)
+                .fill(backgroundColor)
         }
         .overlay {
             Capsule(style: .continuous)
-                .strokeBorder(style == .redTint ? Palette.chipRedBorder : Palette.chipNeutralBorder, lineWidth: 1)
+                .strokeBorder(borderColor, lineWidth: 1)
+        }
+    }
+    
+    private var textColor: Color {
+        switch style {
+        case .neutral:
+            return Palette.paper
+        case .redTint:
+            return Palette.redText
+        case .champagneTint:
+            return Palette.champagne
+        }
+    }
+    
+    private var backgroundColor: Color {
+        switch style {
+        case .neutral:
+            return Palette.chipNeutralBackground
+        case .redTint:
+            return Palette.chipRedBackground
+        case .champagneTint:
+            return Palette.chipChampagneBackground
+        }
+    }
+    
+    private var borderColor: Color {
+        switch style {
+        case .neutral:
+            return Palette.chipNeutralBorder
+        case .redTint:
+            return Palette.chipRedBorder
+        case .champagneTint:
+            return Palette.chipChampagneBorder
         }
     }
 }
 
 #Preview {
     HStack {
-        Chip(text: "TU COACH", icon: "sparkles", style: .redTint)
+        Chip(text: "COACH IA", icon: "sparkles", style: .champagneTint)
         Chip(text: "35 MIN", style: .neutral)
+        Chip(text: "ALTO VOLUMEN", style: .redTint)
     }
     .padding()
     .background(Palette.ink)

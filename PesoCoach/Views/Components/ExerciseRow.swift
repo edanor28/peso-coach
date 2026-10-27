@@ -55,7 +55,7 @@ struct ExerciseRow: View {
                 .frame(width: 26, height: 26)
                 .overlay {
                     Circle()
-                        .strokeBorder(exercise.isCompleted ? Palette.red : Color.white.opacity(0.18), lineWidth: 1.5)
+                        .strokeBorder(exercise.isCompleted ? Palette.red : Palette.borderSubtle, lineWidth: 1.5)
                 }
             
             if exercise.isCompleted {

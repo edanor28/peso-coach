@@ -25,13 +25,13 @@ struct RestTimerDisc: View {
                 .frame(width: 264, height: 264)
                 .overlay {
                     Circle()
-                        .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+                        .strokeBorder(Palette.borderSubtle, lineWidth: 1)
                 }
-                .shadow(color: Color.black.opacity(0.35), radius: 20, x: 0, y: 10)
+                .shadow(color: Palette.ink.opacity(0.35), radius: 20, x: 0, y: 10)
             
             // Anillo base apagado
             Circle()
-                .stroke(Color.white.opacity(0.08), lineWidth: 10)
+                .stroke(Palette.surfaceElevated, lineWidth: 10)
                 .frame(width: 236, height: 236)
             
             // Anillo activo de progreso

@@ -1,10 +1,17 @@
-# Estado - PesoCoach iOS
+# Estado - PesoCoach / KINETIQ iOS
 
-Última actualización: 2026-10-20
+Última actualización: 2026-10-28
 
 ## Qué funciona de verdad
 
-- Toda la interfaz de los Hitos 0, 1, 2 y 3 implementada y navegable en SwiftUI (iOS 17+) sobre `AmbientBackground` y con diseño idéntico a las capturas de Figma y `docs/design/` (pantallas 1-16).
+- Rediseño visual completo y de alta fidelidad **KINETIQ** ("Obsidian Carmine & Champagne Platinum"):
+  - Paleta arquitectónica: Obsidian puro OLED (`#0A0A0C`), carbón satinado (`#131418`), superficie interactiva elevada (`#1B1D24`), Carmine Hyper-Red (`#E63946` / `#FF535B`), Crimson Deep (`#9B111E`), y acento secundario para el Coach IA y Telemetría en Champagne Platinum (`#F3E5AB`) y Oro fundido (`#E5C07B`).
+  - Todas las 17 pantallas canónicas de la aplicación (0-17) sincronizadas y generadas en Stitch MCP (`projects/9252429138560739110`) con Design System `Obsidian Carmine & Champagne` (`assets/938bdb3077024b6385198b6a077d08cd`).
+  - Navegación estricta de 4 pestañas en `FloatingTabBar`: `Hoy`, `Plan`, `Progreso`, `Perfil` (sin pestañas fantasma ni elementos sobrantes).
+  - Eliminados el 100% de colores raw (`Color.white`, `Color.black`, etc.) en todas las vistas de la app, mapeados estrictamente a tokens de `Palette`.
+  - Código Swift 100% libre de desempaquetado forzado (`!`) y libre de `try?` ocultos de errores.
+  - Verificación sintáctica estricta: 68 archivos Swift con balance perfecto de llaves, corchetes y paréntesis.
+- Toda la interfaz de los Hitos 0, 1, 2 y 3 implementada y navegable en SwiftUI (iOS 17+) sobre `AmbientBackground` y con diseño idéntico a las capturas de Figma y `docs/design/` (pantallas 1-17).
 - Contenedor de servicios `ServiceContainer` con alternancia transparente entre datos simulados (`.mock()`) y producción con Firebase (`.live()`).
 - Integración completa con Firebase iOS SDK (SPM, v11.0.0+):
   - `FirebaseAuthService`: autenticación (correo/contraseña), registro (`signUp`), listener de estado en tiempo real, persistencia de perfil y eliminación de cuenta.

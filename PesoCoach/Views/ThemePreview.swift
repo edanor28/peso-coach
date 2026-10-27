@@ -244,7 +244,7 @@ struct ThemePreview: View {
                 .frame(height: 38)
                 .overlay {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+                        .strokeBorder(Palette.borderSubtle, lineWidth: 1)
                 }
             
             VStack(spacing: 2) {

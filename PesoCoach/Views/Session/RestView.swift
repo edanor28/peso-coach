@@ -32,7 +32,7 @@ struct RestView: View {
                         .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(Palette.paper)
                         .frame(width: 44, height: 44)
-                        .background(Color.white.opacity(0.08), in: Circle())
+                        .background(Palette.surfaceElevated, in: Circle())
                 }
                 .buttonStyle(.plain)
                 
@@ -59,7 +59,7 @@ struct RestView: View {
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .background(Color.white.opacity(0.08), in: Capsule())
+                .background(Palette.surfaceElevated, in: Capsule())
             }
             .padding(.top, 12)
             
@@ -98,7 +98,7 @@ struct RestView: View {
                         .foregroundStyle(Palette.paper)
                         .padding(.horizontal, 18)
                         .padding(.vertical, 10)
-                        .background(Color.white.opacity(0.08), in: Capsule())
+                        .background(Palette.surfaceElevated, in: Capsule())
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -114,7 +114,7 @@ struct RestView: View {
                         .foregroundStyle(Palette.paper)
                         .padding(.horizontal, 18)
                         .padding(.vertical, 10)
-                        .background(Color.white.opacity(0.08), in: Capsule())
+                        .background(Palette.surfaceElevated, in: Capsule())
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }

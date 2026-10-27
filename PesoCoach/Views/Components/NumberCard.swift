@@ -54,7 +54,7 @@ struct NumberCard: View {
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(Palette.paper)
                             .frame(width: 34, height: 34)
-                            .background(Color.white.opacity(0.08), in: Circle())
+                            .background(Palette.surfaceElevated, in: Circle())
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
@@ -69,7 +69,7 @@ struct NumberCard: View {
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(Palette.paper)
                             .frame(width: 34, height: 34)
-                            .background(Color.white.opacity(0.08), in: Circle())
+                            .background(Palette.surfaceElevated, in: Circle())
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
@@ -94,7 +94,7 @@ struct NumberCard: View {
                     shape.strokeBorder(Palette.red.opacity(0.95), lineWidth: 1.5)
                         .shadow(color: Palette.red.opacity(0.28), radius: 8, x: 0, y: 0)
                 } else {
-                    shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1)
+                    shape.strokeBorder(Palette.borderSubtle, lineWidth: 1)
                 }
             }
             .contentShape(Rectangle())

@@ -41,7 +41,7 @@ struct DayStrip: View {
                                     .frame(width: 7, height: 7)
                             } else {
                                 Circle()
-                                    .fill(Color.white.opacity(0.28))
+                                    .fill(Palette.paper.opacity(0.28))
                                     .frame(width: 6, height: 6)
                             }
                         }
@@ -65,7 +65,7 @@ struct DayStrip: View {
                         } else if isToday {
                             shape.strokeBorder(Palette.red.opacity(0.50), lineWidth: 1)
                         } else {
-                            shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1)
+                            shape.strokeBorder(Palette.borderSubtle, lineWidth: 1)
                         }
                     }
                 }

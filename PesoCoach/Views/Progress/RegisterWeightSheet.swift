@@ -83,7 +83,7 @@ struct RegisterWeightSheet: View {
             VStack(spacing: 20) {
                 // Asa superior
                 Capsule()
-                    .fill(Color.white.opacity(0.20))
+                    .fill(Palette.borderStrong)
                     .frame(width: 38, height: 5)
                     .padding(.top, 14)
                 
@@ -182,8 +182,8 @@ struct RegisterWeightSheet: View {
                             }
                             .foregroundStyle(Palette.paper)
                             .frame(minWidth: 100, minHeight: 44)
-                            .background(Capsule().fill(Color.white.opacity(0.08)))
-                            .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                            .background(Capsule().fill(Palette.surfaceElevated))
+                            .overlay(Capsule().strokeBorder(Palette.borderSubtle, lineWidth: 1))
                         }
                         .buttonStyle(.plain)
                         .buttonRepeatBehavior(.enabled)
@@ -199,8 +199,8 @@ struct RegisterWeightSheet: View {
                             }
                             .foregroundStyle(Palette.paper)
                             .frame(minWidth: 100, minHeight: 44)
-                            .background(Capsule().fill(Color.white.opacity(0.08)))
-                            .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                            .background(Capsule().fill(Palette.surfaceElevated))
+                            .overlay(Capsule().strokeBorder(Palette.borderSubtle, lineWidth: 1))
                         }
                         .buttonStyle(.plain)
                         .buttonRepeatBehavior(.enabled)
@@ -286,7 +286,7 @@ struct RegisterWeightSheet: View {
                     
                     VStack(spacing: 4) {
                         Rectangle()
-                            .fill(isWithinRange ? Color.white.opacity(isMajor ? 0.60 : (isMedium ? 0.35 : 0.18)) : Color.clear)
+                            .fill(isWithinRange ? Palette.paper.opacity(isMajor ? 0.70 : (isMedium ? 0.40 : 0.20)) : Color.clear)
                             .frame(width: isMajor ? 2.5 : (isMedium ? 1.5 : 1.0), height: isMajor ? 36 : (isMedium ? 24 : 15))
                         
                         if isMajor && isWithinRange {
@@ -369,7 +369,7 @@ private struct DirectWeightInputSheet: View {
             
             VStack(spacing: 24) {
                 Capsule()
-                    .fill(Color.white.opacity(0.20))
+                    .fill(Palette.borderStrong)
                     .frame(width: 38, height: 5)
                     .padding(.top, 14)
                 
@@ -419,7 +419,7 @@ private struct DirectWeightInputSheet: View {
                                 .foregroundStyle(Palette.paper)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 8)
-                                .background(Capsule().fill(Color.white.opacity(0.08)))
+                                .background(Capsule().fill(Palette.surfaceElevated))
                         }
                         .buttonStyle(.plain)
                     }
