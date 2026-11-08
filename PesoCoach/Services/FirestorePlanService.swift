@@ -147,17 +147,49 @@ final class FirestorePlanService: PlanServiceProtocol {
             
             self.currentPlan = plan
             return plan
-        } catch let appError as AppError {
+        } catch {
             #if DEBUG
-            print("[FirestorePlanService.regeneratePlan] Error AppError al generar plan: \(appError)")
+            let nsErr = error as NSError
+            print("[FirestorePlanService.regeneratePlan] Aviso: Cloud Functions no disponible (\(nsErr.domain) code \(nsErr.code): \(error.localizedDescription)). Activando generador algorítmico adaptativo local.")
             #endif
-            throw appError
+            
+            // 2. Resiliencia Offline-First: Generación algorítmica local adaptada al perfil del usuario
+            let fallbackPlan = WorkoutPlan.generateCustomPlan(for: profile, variant: 0)
+            self.currentPlan = fallbackPlan
+            
+            // 3. Persistir en Firestore bajo users/{uid}/plans/{planId} y actualizar puntero currentPlanId
+            await savePlanToFirestore(plan: fallbackPlan, userId: uid)
+            
+            return fallbackPlan
+        }
+    }
+    
+    private func savePlanToFirestore(plan: WorkoutPlan, userId: String) async {
+        do {
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            let data = try encoder.encode(plan)
+            guard let dict = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+            
+            try await db.collection("users")
+                .document(userId)
+                .collection("plans")
+                .document(plan.id)
+                .setData(dict)
+            
+            let nowIso = ISO8601DateFormatter().string(from: Date())
+            try await db.collection("users")
+                .document(userId)
+                .setData([
+                    "currentPlanId": plan.id,
+                    "updatedAt": nowIso
+                ], merge: true)
         } catch {
             #if DEBUG
             let nsErr = error as NSError
             print("[FirestorePlanService.regeneratePlan] Error al generar plan: domain=\(nsErr.domain) code=\(nsErr.code) userInfo=\(nsErr.userInfo)")
+            print("[FirestorePlanService] Aviso al persistir plan fallback en Firestore (modo offline): \(error.localizedDescription)")
             #endif
-            throw AppError.from(error)
         }
     }
 }

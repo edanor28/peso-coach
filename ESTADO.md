@@ -11,6 +11,8 @@
   - Eliminados el 100% de colores raw (`Color.white`, `Color.black`, etc.) en todas las vistas de la app, mapeados estrictamente a tokens de `Palette`.
   - Código Swift 100% libre de desempaquetado forzado (`!`) y libre de `try?` ocultos de errores.
   - Verificación sintáctica estricta: 68 archivos Swift con balance perfecto de llaves, corchetes y paréntesis.
+  - Generación de rutinas con resiliencia Offline-First: FirestorePlanService conmuta automáticamente al generador adaptativo local ante errores 404, de red o timeout de Cloud Functions, evitando bloqueos y pantallas de error.
+  - Reglas firestore.rules actualizadas para admitir mesocycleWeek e isDeloadWeek en planes.
 - Toda la interfaz de los Hitos 0, 1, 2 y 3 implementada y navegable en SwiftUI (iOS 17+) sobre `AmbientBackground` y con diseño idéntico a las capturas de Figma y `docs/design/` (pantallas 1-17).
 - Contenedor de servicios `ServiceContainer` con alternancia transparente entre datos simulados (`.mock()`) y producción con Firebase (`.live()`).
 - Integración completa con Firebase iOS SDK (SPM, v11.0.0+):
@@ -137,7 +139,7 @@
   - Registro de `QuickSetEditSheet.swift` en `PesoCoach.xcodeproj/project.pbxproj`.
 - **Línea de Tendencia de Peso en Swift Charts (Media Móvil Exponencial EMA):**
   - Implementación en `WeightChart.swift` de filtrado exponencial temporal ($\alpha = 0,25$) para aislar la retención hídrica diaria.
-  - Trazado de `LineMark` discontinuo en `Palette.blush.opacity(0.80)` y micro-chip táctil `[Tendencia]` en la cabecera de `ProgressView.swift` con layout adaptable (`ViewThatFits`) y accesibilidad VoiceOver.
+  - Trazado de `LineMark` discontinuo en `Palette.champagne.opacity(0.85)` y micro-chip táctil `[Tendencia]` en la cabecera de `ProgressView.swift` con layout adaptable (`ViewThatFits`) y accesibilidad VoiceOver.
 - **Calibración Fisiológica y Seguridad en Onboarding (Paso 2):**
   - Soporte diferencial para pérdida de grasa ($0,5\text{ kg/sem}$ con aviso de periodización si $>52$ sem), ganancia muscular limpia ($0,25\text{ kg/sem}$) y recomposición corporal.
   - Alerta de salud preventiva de la OMS si el peso objetivo sitúa el IMC por debajo de $18,5$.

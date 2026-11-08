@@ -539,6 +539,7 @@ ${tablePrompt}
 
 Genera la selección óptima de ejercicios para cada ranura.`;
 
+    let rawScript: ScriptSlotOutput[] = [];
     try {
       const response = await ai.models.generateContent({
         model: "gemini-2.5-flash",
@@ -552,12 +553,15 @@ Genera la selección óptima de ejercicios para cada ranura.`;
       });
 
       const responseText = response.text;
-      if (!responseText) {
-        throw new HttpsError("internal", "Gemini 2.5 Flash no devolvió contenido.");
+      if (responseText) {
+        rawScript = JSON.parse(responseText);
       }
+    } catch (llmError: any) {
+      console.warn("Aviso: Gemini API no disponible o cuota agotada. Conmutando a ensamblaje algorítmico determinista con catálogo canónico:", llmError.message);
+      rawScript = [];
+    }
 
-      const rawScript: ScriptSlotOutput[] = JSON.parse(responseText);
-
+    try {
       // 4. Módulo 4: Ensamblaje determinista, hidratación de catálogo y fórmulas físicas
       const finalizedPlan = assembleAndHydrateWorkoutPlan(
         rawScript,

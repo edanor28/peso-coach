@@ -42,6 +42,8 @@ rules_version = '2';
 //   - weekNumber: number (required, 1 - 520)
 //   - days: list (required, max 14 daily workout items)
 //   - createdAt: timestamp or string (required, immutable, creation time)
+//   - mesocycleWeek: int (optional, 1 - 4)
+//   - isDeloadWeek: bool (optional)
 //
 // 4. Workout Sessions History
 // Path: /users/{userId}/sessions/{sessionId}
@@ -59,6 +61,11 @@ rules_version = '2';
 //   - exerciseSummaries: list (required, max 50 summary items)
 //   - coachFeedback: string (required, max 2000 chars)
 //   - perceivedEffort: string (optional, max 50 chars, e.g. "Fácil", "Justo", "Duro")
+//
+// 5. Canonical Exercise Catalog
+// Path: /exercise_catalog/{exerciseId}
+// Document ID: Exercise canonical snake_case ID (e.g. 'goblet_squat')
+// Access: Read-only for authenticated users, writes restricted to Admin SDK
 //
 // ===============================================================
 
@@ -158,13 +165,15 @@ service cloud.firestore {
 
     // Validates /users/{userId}/plans/{planId} document schema and constraints
     function isValidWorkoutPlan(data, planId) {
-      return hasOnlyAllowedFields(['id', 'title', 'weekNumber', 'days', 'createdAt']) &&
+      return hasOnlyAllowedFields(['id', 'title', 'weekNumber', 'days', 'createdAt', 'mesocycleWeek', 'isDeloadWeek']) &&
         hasRequiredFields(['id', 'title', 'weekNumber', 'days', 'createdAt']) &&
         data.id is string && data.id.size() > 0 && data.id.size() <= 100 &&
         data.title is string && data.title.size() > 0 && data.title.size() <= 100 &&
         data.weekNumber is number && data.weekNumber >= 1 && data.weekNumber <= 520 &&
         data.days is list && data.days.size() <= 14 &&
-        isValidDateOrTimestamp(data.createdAt);
+        isValidDateOrTimestamp(data.createdAt) &&
+        (!('mesocycleWeek' in data) || (data.mesocycleWeek is int && data.mesocycleWeek >= 1 && data.mesocycleWeek <= 4)) &&
+        (!('isDeloadWeek' in data) || (data.isDeloadWeek is bool));
     }
 
     // Validates /users/{userId}/sessions/{sessionId} document schema and constraints
@@ -202,6 +211,12 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Canonical Exercise Catalog (Read-only for authenticated users, writes restricted to Admin SDK)
+    match /exercise_catalog/{exerciseId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
     // User Profile Document
     match /users/{userId} {
       allow read: if isOwner(userId);
@@ -236,7 +251,7 @@ service cloud.firestore {
           isValidWorkoutPlan(request.resource.data, planId);
         allow update: if isOwner(userId) &&
           isValidWorkoutPlan(request.resource.data, planId) &&
-          areImmutableFieldsUnchanged(['id', 'createdAt']);
+          areImmutableFieldsUnchanged(['id']);
         allow delete: if isOwner(userId);
       }
 

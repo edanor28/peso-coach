@@ -108,7 +108,7 @@ struct OnboardingStep1View: View {
                                 if isSelected {
                                     Image(systemName: "checkmark")
                                         .font(.system(size: 11, weight: .bold))
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(Palette.paper)
                                 }
                             }
                         }

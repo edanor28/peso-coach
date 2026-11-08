@@ -59,13 +59,16 @@ El proyecto de Firebase `peso-coach` ya existe, con Auth (correo y anónimo) y F
 - [x] **Ajuste rápido en vivo de series (`QuickSetEditSheet`):** edición de kilos y reps en tiempo real al tocar las píldoras en `SetRow` durante la sesión activa.
 - [x] **Línea de tendencia de peso (EMA):** filtro dinámico en `WeightChart` y micro-chip `[Tendencia]` en `ProgressView` para aislar la retención de agua.
 - [x] **Calibración fisiológica y seguridad en Onboarding:** diferenciación de ritmos para pérdida ($0,5\text{ kg/sem}$), ganancia ($0,25\text{ kg/sem}$) y recomposición, con alerta de seguridad OMS si el IMC objetivo $< 18,5$.
-- [ ] Verificar el cristal en el dispositivo real contra el Figma y ajustar blur y opacidades de las manchas.
-- [ ] Pruebas finales de estabilidad y rendimiento en el dispositivo físico (coste del blur del fondo y de los materiales).
+- [ ] Verificación visual del cristal y manchas en iPhone físico: inspección 1:1 contra mockups `docs/design/*.jpg` en `AmbientBackground.swift` y `GlassModifiers.swift` (tolerancia de variación visual ≤ 5%, radios de blur entre 110 y 125 pt, opacidades de manchas acotadas a `Palette.burgundy` al 0.90 y `Palette.red` al 0.28).
+- [ ] Validación de estabilidad y rendimiento en iPhone físico con Xcode Instruments (Core Animation y SwiftUI): scroll hitch rate < 5 ms/s en `ProgressView` y `PlanView`, 60/120 FPS estables sin saltos durante los ticks de cronómetro en `RestView` y techo de memoria peak < 150 MB (acción de contingencia: `showThirdSpot = false` en `AmbientBackground`).
 
 ## Diseño pendiente (bloquea las tareas marcadas arriba)
 
 - [x] `AuthView` (pantalla 9), onboarding pasos 2 y 3 (10, 11) y hoja "Registrar peso" (12): diseñadas en Figma.
 - [x] Diseños de las pantallas 13 (resumen de sesión), 14 (día de descanso), 15 (error del plan), 16 (dejar la sesión) y 17 (eliminar cuenta) disponibles en `docs/design/`.
 - [x] Estados vacíos, recuperación de contraseña y permisos/notificaciones locales.
-- [ ] Modo claro (fuera del PMV / investigado).
+## Alcance futuro (v2 / Post-PMV)
+
+- [ ] Modo claro adaptativo (investigado; fuera del PMV según DEC-002 y `guia-diseño.md` §1).
+- [ ] Widget para iOS 17 / Smart Stack en watchOS (fuera de alcance del PMV).
 

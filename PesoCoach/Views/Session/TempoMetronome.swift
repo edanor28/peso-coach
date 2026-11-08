@@ -311,7 +311,7 @@ struct TempoMetronomeView: View {
                         .frame(width: 236, height: 236)
                         .overlay {
                             Circle()
-                                .strokeBorder(.white.opacity(0.12), lineWidth: 1)
+                                .strokeBorder(Palette.paper.opacity(0.12), lineWidth: 1)
                         }
                     
                     // Información en el centro

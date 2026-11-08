@@ -61,7 +61,7 @@ struct ExerciseRow: View {
             if exercise.isCompleted {
                 Image(systemName: "checkmark")
                     .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Palette.paper)
             }
         }
         .frame(width: 44, height: 44) // Área táctil accesible mínima 44 pt

@@ -67,7 +67,9 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
             } else if saved.restRemainingSeconds <= 0 {
                 skipRest()
             } else {
-                startRestCountdown()
+                let nextExercise = currentState.currentExerciseIndex < currentState.workout.exercises.count ? currentState.workout.exercises[currentState.currentExerciseIndex] : nil
+        notifications?.scheduleRestTimerNotification(seconds: targetRest, nextExerciseName: nextExercise?.name)
+        startRestCountdown()
             }
         }
         return saved.workout
@@ -96,7 +98,7 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
         }
     }
     
-    private func persistActiveSession() {
+    private func persistActiveSession(remote: Bool = true) {
         guard var currentState = state else {
             clearPersistedSession()
             return
@@ -114,6 +116,7 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
             #endif
         }
         
+        guard remote else { return }
         if let uid = Auth.auth().currentUser?.uid {
             removeLegacyActiveSessionField(uid: uid)
             
@@ -147,6 +150,7 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
         UserDefaults.standard.removeObject(forKey: "pesocoach_interrupted_workout_session")
         self.hasInterruptedSession = false
         
+        guard remote else { return }
         if let uid = Auth.auth().currentUser?.uid {
             Task {
                 do {
@@ -270,6 +274,8 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
         self.state = currentState
         persistActiveSession()
         
+        let nextExercise = currentState.currentExerciseIndex < currentState.workout.exercises.count ? currentState.workout.exercises[currentState.currentExerciseIndex] : nil
+        notifications?.scheduleRestTimerNotification(seconds: targetRest, nextExerciseName: nextExercise?.name)
         startRestCountdown()
     }
     
@@ -437,6 +443,7 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
         )
         
         // 2. Persistir en Firestore si el usuario está autenticado
+        guard remote else { return }
         if let uid = Auth.auth().currentUser?.uid {
             let encoder = JSONEncoder()
             encoder.dateEncodingStrategy = .iso8601
@@ -627,6 +634,7 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
     }
     
     func endSession() {
+        notifications?.cancelRestTimerNotification()
         sessionTimer?.invalidate()
         sessionTimer = nil
         restTimer?.invalidate()
@@ -636,6 +644,7 @@ final class FirestoreWorkoutSessionService: WorkoutSessionServiceProtocol {
     }
     
     private func startElapsedTimer() {
+        notifications?.cancelRestTimerNotification()
         sessionTimer?.invalidate()
         sessionTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in

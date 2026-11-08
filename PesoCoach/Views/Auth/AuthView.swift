@@ -276,7 +276,7 @@ struct AuthView: View {
                     } label: {
                         if isLoading {
                             ProgressView()
-                                .tint(.white)
+                                .tint(Palette.paper)
                         } else {
                             Text(isSignUp ? "Crear cuenta" : "Entrar")
                         }
@@ -481,7 +481,7 @@ struct AuthView: View {
                 } label: {
                     if isSendingReset {
                         ProgressView()
-                            .tint(.white)
+                            .tint(Palette.paper)
                     } else {
                         Text("Enviar enlace")
                     }

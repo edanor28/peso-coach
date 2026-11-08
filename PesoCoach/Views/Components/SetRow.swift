@@ -110,7 +110,7 @@ struct SetRow: View {
                     if setItem.isCompleted {
                         Image(systemName: "checkmark")
                             .font(.system(size: 16, weight: .bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Palette.paper)
                     }
                 }
                 .frame(minWidth: 44, minHeight: 44)

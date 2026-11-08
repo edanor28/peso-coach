@@ -12,19 +12,25 @@ final class ServiceContainer {
     var weight: WeightServiceProtocol
     var session: WorkoutSessionServiceProtocol
     var notifications: NotificationServiceProtocol
+    var catalog: ExerciseCatalogRepositoryProtocol
+    var mediaCache: ExerciseMediaCacheManaging
     
     init(
         auth: AuthServiceProtocol,
         plan: PlanServiceProtocol,
         weight: WeightServiceProtocol,
         session: WorkoutSessionServiceProtocol,
-        notifications: NotificationServiceProtocol
+        notifications: NotificationServiceProtocol,
+        catalog: ExerciseCatalogRepositoryProtocol = ExerciseCatalogRepository(),
+        mediaCache: ExerciseMediaCacheManaging = ExerciseMediaCacheManager()
     ) {
         self.auth = auth
         self.plan = plan
         self.weight = weight
         self.session = session
         self.notifications = notifications
+        self.catalog = catalog
+        self.mediaCache = mediaCache
     }
     
     convenience init() {
@@ -39,12 +45,13 @@ final class ServiceContainer {
     
     /// Contenedor en vivo conectado a Firebase y Gemini (Hitos 1, 2 y 3).
     static func live() -> ServiceContainer {
-        ServiceContainer(
+        let notif = NotificationService()
+        return ServiceContainer(
             auth: FirebaseAuthService(),
             plan: FirestorePlanService(),
             weight: FirestoreService(),
-            session: FirestoreWorkoutSessionService(),
-            notifications: NotificationService()
+            session: FirestoreWorkoutSessionService(notifications: notif),
+            notifications: notif
         )
     }
     

@@ -77,7 +77,6 @@ struct WorkoutPlan: Identifiable, Codable, Equatable {
                     }
                 }
             }
-            self.createdAt = now
             self.weekNumber += 1
         }
     }
