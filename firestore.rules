@@ -1,72 +1,16 @@
 rules_version = '2';
 
 // ===============================================================
-// Assumed Data Model
+// Assumed Data Model (PesoCoach - proyecto peso-coach)
 // ===============================================================
 //
-// 1. Root User Profile
-// Path: /users/{userId}
-// Document ID: Matches Firebase Auth UID ({userId})
-// Fields:
-//   - id: string (required, immutable, matches userId)
-//   - email: string (required, valid email, max 255 chars)
-//   - name: string (required, 1-100 chars)
-//   - currentWeight: number (required, 20.0 - 400.0 kg)
-//   - targetWeight: number (required, 20.0 - 400.0 kg)
-//   - heightCm: number (required, 50 - 300 cm)
-//   - age: number (required, 13 - 120 years)
-//   - primaryGoal: string (required, max 50 chars, e.g. "Perder grasa", "Ganar fuerza", "Sentirme mejor")
-//   - daysPerWeek: number (required, 1 - 7 days)
-//   - experienceLevel: string (required, max 50 chars, e.g. "Principiante", "Intermedio", "Avanzado")
-//   - availableEquipment: list of strings (required, max 30 items)
-//   - completedSessionsCount: number (required, >= 0)
-//   - memberSince: timestamp or string (required, immutable, ISO 8601 date or Firestore timestamp)
-//   - currentPlanId: string (optional, max 100 chars, pointer to active plan)
-//   - updatedAt: timestamp or string (optional, last profile update time)
-//
-// 2. Weight Entries
-// Path: /users/{userId}/weights/{weightId}
-// Document ID: Auto-generated Firestore ID or UUID
-// Fields:
-//   - id: string (required, immutable, max 100 chars)
-//   - weightKg: number (required, 20.0 - 400.0 kg)
-//   - date: timestamp or string (required, ISO 8601 date or Firestore timestamp)
-//   - note: string (optional, max 500 chars)
-//
-// 3. Workout Plans
-// Path: /users/{userId}/plans/{planId}
-// Document ID: Plan ID (e.g. 'plan_xyz', 'current')
-// Fields:
-//   - id: string (required, immutable, max 100 chars)
-//   - title: string (required, 1 - 100 chars)
-//   - weekNumber: number (required, 1 - 520)
-//   - days: list (required, max 14 daily workout items)
-//   - createdAt: timestamp or string (required, immutable, creation time)
-//   - mesocycleWeek: int (optional, 1 - 4)
-//   - isDeloadWeek: bool (optional)
-//
-// 4. Workout Sessions History
-// Path: /users/{userId}/sessions/{sessionId}
-// Document ID: Session UUID
-// Fields:
-//   - id: string (required, immutable, max 100 chars)
-//   - workoutId: string (required, immutable, max 100 chars)
-//   - workoutTitle: string (required, 1 - 100 chars)
-//   - date: timestamp or string (required, immutable, session date)
-//   - durationSeconds: number (required, 0 - 86400 seconds)
-//   - completedSetsCount: number (required, 0 - 500)
-//   - totalSetsCount: number (required, 0 - 500)
-//   - completedExercisesCount: number (required, 0 - 100)
-//   - totalExercisesCount: number (required, 0 - 100)
-//   - exerciseSummaries: list (required, max 50 summary items)
-//   - coachFeedback: string (required, max 2000 chars)
-//   - perceivedEffort: string (optional, max 50 chars, e.g. "Fácil", "Justo", "Duro")
-//
-// 5. Canonical Exercise Catalog
-// Path: /exercise_catalog/{exerciseId}
-// Document ID: Exercise canonical snake_case ID (e.g. 'goblet_squat')
-// Access: Read-only for authenticated users, writes restricted to Admin SDK
-//
+// 1. Root User Profile: /users/{userId}
+// 2. Weight Entries: /users/{userId}/weights/{weightId}
+// 3. Workout Plans: /users/{userId}/plans/{planId}
+// 4. Workout Sessions History: /users/{userId}/sessions/{sessionId}
+// 5. Active Session State: /users/{userId}/activeSession/{docId}
+// 6. Push Notification Settings & FCM Token: /users/{userId}/notificationSettings/{docId}
+// 7. Canonical Exercise Catalog: /exercise_catalog/{exerciseId} (read-only)
 // ===============================================================
 
 service cloud.firestore {
@@ -76,39 +20,39 @@ service cloud.firestore {
     // Helper Functions
     // ===============================================================
 
-    // Check if the user is authenticated
     function isAuthenticated() {
       return request.auth != null;
     }
 
-    // Check if user owns the resource (for user-owned documents)
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // Validate that required fields exist in request.resource.data
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 100 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
     function hasRequiredFields(fields) {
       return request.resource.data.keys().hasAll(fields);
     }
 
-    // Validate that the document contains only allowed fields
     function hasOnlyAllowedFields(fields) {
       return request.resource.data.keys().hasOnly(fields);
     }
 
-    // Validate that immutable fields remain unchanged during update
     function areImmutableFieldsUnchanged(fields) {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
     }
 
-    // Validate email format and bounded length
     function isValidEmail(email) {
       return email is string &&
         email.size() <= 255 &&
         email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
     }
 
-    // Validate date format (supports Firestore timestamp or ISO 8601 string)
     function isValidDateOrTimestamp(val) {
       return (val is timestamp) ||
         (val is string && val.size() >= 10 && val.size() <= 50 &&
@@ -119,7 +63,6 @@ service cloud.firestore {
     // Domain Validators
     // ===============================================================
 
-    // Validates /users/{userId} document schema and constraints
     function isValidUser(data, userId) {
       return hasOnlyAllowedFields([
           'id', 'email', 'name', 'currentWeight', 'targetWeight',
@@ -153,8 +96,7 @@ service cloud.firestore {
         (!('isSilentMode' in data) || data.isSilentMode is bool);
     }
 
-    // Validates /users/{userId}/weights/{weightId} document schema and constraints
-    function isValidWeightEntry(data, weightId) {
+    function isValidWeightEntry(data) {
       return hasOnlyAllowedFields(['id', 'weightKg', 'date', 'note']) &&
         hasRequiredFields(['id', 'weightKg', 'date']) &&
         data.id is string && data.id.size() > 0 && data.id.size() <= 100 &&
@@ -163,8 +105,7 @@ service cloud.firestore {
         (!('note' in data) || (data.note is string && data.note.size() <= 500));
     }
 
-    // Validates /users/{userId}/plans/{planId} document schema and constraints
-    function isValidWorkoutPlan(data, planId) {
+    function isValidWorkoutPlan(data) {
       return hasOnlyAllowedFields(['id', 'title', 'weekNumber', 'days', 'createdAt', 'mesocycleWeek', 'isDeloadWeek']) &&
         hasRequiredFields(['id', 'title', 'weekNumber', 'days', 'createdAt']) &&
         data.id is string && data.id.size() > 0 && data.id.size() <= 100 &&
@@ -176,8 +117,7 @@ service cloud.firestore {
         (!('isDeloadWeek' in data) || (data.isDeloadWeek is bool));
     }
 
-    // Validates /users/{userId}/sessions/{sessionId} document schema and constraints
-    function isValidWorkoutSessionRecord(data, sessionId) {
+    function isValidWorkoutSessionRecord(data) {
       return hasOnlyAllowedFields([
           'id', 'workoutId', 'workoutTitle', 'date', 'durationSeconds',
           'completedSetsCount', 'totalSetsCount', 'completedExercisesCount',
@@ -202,22 +142,45 @@ service cloud.firestore {
         (!('perceivedEffort' in data) || (data.perceivedEffort is string && data.perceivedEffort.size() <= 50));
     }
 
+    function isValidNotificationSettings(data) {
+      return hasOnlyAllowedFields([
+          'enabled', 'reminderTime', 'timezone', 'trainingDaysOnly',
+          'fcmToken', 'permissionStatus', 'lastNotifiedDate', 'updatedAt'
+        ]) &&
+        hasRequiredFields([
+          'enabled', 'reminderTime', 'timezone', 'trainingDaysOnly',
+          'permissionStatus', 'updatedAt'
+        ]) &&
+        data.enabled is bool &&
+        data.reminderTime is string &&
+        data.reminderTime.size() == 5 &&
+        data.reminderTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$') &&
+        data.timezone is string && data.timezone.size() >= 1 && data.timezone.size() <= 80 &&
+        data.trainingDaysOnly is bool &&
+        data.permissionStatus is string &&
+        data.permissionStatus in ['default', 'granted', 'denied', 'unsupported'] &&
+        isValidDateOrTimestamp(data.updatedAt) &&
+        (!('fcmToken' in data) || (data.fcmToken is string && data.fcmToken.size() <= 512)) &&
+        (!('lastNotifiedDate' in data) || (
+          data.lastNotifiedDate is string &&
+          data.lastNotifiedDate.size() <= 20 &&
+          data.lastNotifiedDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        ));
+    }
+
     // ===============================================================
     // Rules Definition
     // ===============================================================
 
-    // Default deny all access
     match /{document=**} {
       allow read, write: if false;
     }
 
-    // Canonical Exercise Catalog (Read-only for authenticated users, writes restricted to Admin SDK)
     match /exercise_catalog/{exerciseId} {
       allow read: if isAuthenticated();
       allow write: if false;
     }
 
-    // User Profile Document
     match /users/{userId} {
       allow read: if isOwner(userId);
       allow create: if isOwner(userId) &&
@@ -227,45 +190,51 @@ service cloud.firestore {
         areImmutableFieldsUnchanged(['id', 'memberSince']);
       allow delete: if isOwner(userId);
 
-      // Active session transient state subcollection
       match /activeSession/{docId} {
-        allow read, write: if isOwner(userId) &&
-          (request.method == 'delete' || request.resource.data.keys().size() <= 12);
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) &&
+          isValidId(docId) &&
+          request.resource.data.keys().size() <= 12;
+        allow delete: if isOwner(userId) && isValidId(docId);
       }
 
-      // Weight tracking subcollection
+      match /notificationSettings/{docId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) &&
+          isValidId(docId) &&
+          isValidNotificationSettings(request.resource.data);
+        allow delete: if isOwner(userId) && isValidId(docId);
+      }
+
       match /weights/{weightId} {
         allow read: if isOwner(userId);
         allow create: if isOwner(userId) &&
-          isValidWeightEntry(request.resource.data, weightId);
+          isValidWeightEntry(request.resource.data);
         allow update: if isOwner(userId) &&
-          isValidWeightEntry(request.resource.data, weightId) &&
+          isValidWeightEntry(request.resource.data) &&
           areImmutableFieldsUnchanged(['id']);
         allow delete: if isOwner(userId);
       }
 
-      // Workout plans subcollection
       match /plans/{planId} {
         allow read: if isOwner(userId);
         allow create: if isOwner(userId) &&
-          isValidWorkoutPlan(request.resource.data, planId);
+          isValidWorkoutPlan(request.resource.data);
         allow update: if isOwner(userId) &&
-          isValidWorkoutPlan(request.resource.data, planId) &&
+          isValidWorkoutPlan(request.resource.data) &&
           areImmutableFieldsUnchanged(['id']);
         allow delete: if isOwner(userId);
       }
 
-      // Completed workout sessions subcollection
       match /sessions/{sessionId} {
         allow read: if isOwner(userId);
         allow create: if isOwner(userId) &&
-          isValidWorkoutSessionRecord(request.resource.data, sessionId);
+          isValidWorkoutSessionRecord(request.resource.data);
         allow update: if isOwner(userId) &&
-          isValidWorkoutSessionRecord(request.resource.data, sessionId) &&
+          isValidWorkoutSessionRecord(request.resource.data) &&
           areImmutableFieldsUnchanged(['id', 'workoutId', 'date']);
         allow delete: if isOwner(userId);
       }
     }
   }
 }
-

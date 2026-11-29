@@ -1,0 +1,12 @@
+{
+  "projectId": "peso-coach",
+  "appId": "1:705063756119:web:7be1e360be07e7efab9e12",
+  "apiKey": "AIzaSyDjmcBHhKkW88o_BNRMWqYWS_0qv_mXTyE",
+  "authDomain": "peso-coach.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-pesocoach-d148c248-0b0b-46e9-999d-08d0c25b75ed",
+  "storageBucket": "peso-coach.firebasestorage.app",
+  "messagingSenderId": "705063756119",
+  "measurementId": "",
+  "oAuthClientId": "705063756119-r43ma0rnn34e03nv95hvv5h2ttjqblbi.apps.googleusercontent.com",
+  "recaptchaSiteKey": ""
+}

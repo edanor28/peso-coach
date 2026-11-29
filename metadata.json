@@ -1,0 +1,6 @@
+{
+  "name": "PesoCoach",
+  "description": "Entrenamiento personal adaptativo, sobrecarga progresiva y seguimiento de peso corporal con diseño Obsidian Carmine.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

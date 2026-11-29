@@ -1,5 +1,7 @@
 import { onCall, HttpsError, CallableRequest } from "firebase-functions/v2/https";
+import { onSchedule } from "firebase-functions/v2/scheduler";
 import * as admin from "firebase-admin";
+import { getFirestore } from "firebase-admin/firestore";
 import { GoogleGenAI, Type } from "@google/genai";
 import {
   CANONICAL_CATALOG,
@@ -9,6 +11,9 @@ import {
 
 admin.initializeApp();
 const db = admin.firestore();
+const appDb = getFirestore(
+  process.env.FIRESTORE_DATABASE_ID || "ai-studio-pesocoach-d148c248-0b0b-46e9-999d-08d0c25b75ed"
+);
 
 // Metadatos canónicos de los 7 días de la semana en España
 const DAYS_METADATA = [
@@ -481,6 +486,7 @@ function assembleAndHydrateWorkoutPlan(
 export const generateWorkoutPlan = onCall(
   {
     region: "europe-west1",
+    cors: true,
     secrets: ["GEMINI_API_KEY"],
     timeoutSeconds: 60,
     memory: "512MiB"
@@ -594,3 +600,232 @@ Genera la selección óptima de ejercicios para cada ranura.`;
     }
   }
 );
+
+interface StoredNotificationSettings {
+  enabled?: boolean;
+  reminderTime?: string;
+  timezone?: string;
+  trainingDaysOnly?: boolean;
+  fcmToken?: string;
+  lastNotifiedDate?: string;
+}
+
+interface StoredPlanDay {
+  id?: string;
+  name?: string;
+  dayName?: string;
+  focus?: string;
+  title?: string;
+  status?: string;
+  isRestDay?: boolean;
+  estimatedMinutes?: number;
+  exercises?: unknown[];
+}
+
+function getLocalClockInfo(now: Date, timeZone: string): {
+  dateKey: string;
+  minutesOfDay: number;
+  weekdayIndex: number; // 0 = Lunes ... 6 = Domingo
+} {
+  let safeTimeZone = "Europe/Madrid";
+  try {
+    Intl.DateTimeFormat("en-CA", { timeZone }).format(now);
+    safeTimeZone = timeZone;
+  } catch {
+    safeTimeZone = "Europe/Madrid";
+  }
+
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: safeTimeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    weekday: "short",
+    hour12: false
+  });
+
+  const parts = formatter.formatToParts(now);
+  const getPart = (type: string) => parts.find((p) => p.type === type)?.value || "";
+  const year = getPart("year");
+  const month = getPart("month");
+  const day = getPart("day");
+  const hour = Number(getPart("hour")) % 24;
+  const minute = Number(getPart("minute"));
+  const weekdayShort = getPart("weekday").toLowerCase();
+
+  const weekdayMap: Record<string, number> = {
+    mon: 0,
+    tue: 1,
+    wed: 2,
+    thu: 3,
+    fri: 4,
+    sat: 5,
+    sun: 6
+  };
+
+  return {
+    dateKey: `${year}-${month}-${day}`,
+    minutesOfDay: hour * 60 + minute,
+    weekdayIndex: weekdayMap[weekdayShort] ?? 0
+  };
+}
+
+function parseReminderMinutes(reminderTime: string): number | null {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(reminderTime);
+  if (!match) return null;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+/**
+ * Cloud Function programada: evalúa cada 15 minutos qué usuarios tienen
+ * activados los recordatorios diarios por FCM y envía la notificación push
+ * personalizada según el entrenamiento que les toca hoy en su plan activo.
+ */
+export const sendDailyWorkoutReminders = onSchedule(
+  {
+    schedule: "every 15 minutes",
+    region: "europe-west1",
+    memory: "256MiB",
+    timeoutSeconds: 60
+  },
+  async () => {
+    const now = new Date();
+    const snapshot = await appDb
+      .collectionGroup("notificationSettings")
+      .where("enabled", "==", true)
+      .get();
+
+    if (snapshot.empty) {
+      return;
+    }
+
+    const messaging = admin.messaging();
+
+    await Promise.all(
+      snapshot.docs.map(async (docSnap) => {
+        const settings = docSnap.data() as StoredNotificationSettings;
+        const fcmToken = settings.fcmToken?.trim();
+        const reminderTime = settings.reminderTime?.trim();
+        if (!fcmToken || !reminderTime) {
+          return;
+        }
+
+        const targetMinutes = parseReminderMinutes(reminderTime);
+        if (targetMinutes === null) {
+          return;
+        }
+
+        const clock = getLocalClockInfo(now, settings.timezone || "Europe/Madrid");
+        if (settings.lastNotifiedDate === clock.dateKey) {
+          return;
+        }
+
+        const delta = clock.minutesOfDay - targetMinutes;
+        if (delta < 0 || delta >= 15) {
+          return;
+        }
+
+        const userDocRef = docSnap.ref.parent.parent;
+        if (!userDocRef) {
+          return;
+        }
+
+        const userSnap = await userDocRef.get();
+        const userData = userSnap.data() as { currentPlanId?: string; name?: string } | undefined;
+        let workoutTitle = "Tu sesión de hoy";
+        let workoutMinutes = 35;
+        let isRestDay = false;
+        let isCompleted = false;
+
+        if (userData?.currentPlanId) {
+          const planSnap = await userDocRef
+            .collection("plans")
+            .doc(userData.currentPlanId)
+            .get();
+          const planData = planSnap.data() as { days?: StoredPlanDay[] } | undefined;
+          const todayMeta = DAYS_METADATA[clock.weekdayIndex];
+          const todayDay =
+            planData?.days?.find((d) => d.id === todayMeta.id) ||
+            planData?.days?.[clock.weekdayIndex];
+
+          if (todayDay) {
+            const normalizedStatus = (todayDay.status || "").toLowerCase();
+            isRestDay =
+              Boolean(todayDay.isRestDay) ||
+              normalizedStatus === "descanso" ||
+              !todayDay.exercises ||
+              todayDay.exercises.length === 0;
+            isCompleted = normalizedStatus === "hecho";
+            workoutTitle = todayDay.focus || todayDay.title || workoutTitle;
+            workoutMinutes = todayDay.estimatedMinutes || workoutMinutes;
+          }
+        }
+
+        if (isCompleted) {
+          return;
+        }
+        if (settings.trainingDaysOnly !== false && isRestDay) {
+          return;
+        }
+
+        const title = isRestDay
+          ? "PesoCoach · Día de recuperación activa"
+          : `Hora de entrenar: ${workoutTitle}`;
+        const body = isRestDay
+          ? "Hoy toca descanso activo. Mantén tu racha con movilidad suave e hidratación."
+          : `Tu sesión de ${workoutMinutes} min está lista. Abre PesoCoach para comenzar.`;
+
+        try {
+          await messaging.send({
+            token: fcmToken,
+            notification: { title, body },
+            data: {
+              type: "daily_workout_reminder",
+              dateKey: clock.dateKey,
+              workoutTitle,
+              url: "/"
+            },
+            webpush: {
+              notification: {
+                title,
+                body,
+                tag: `pesocoach-daily-${clock.dateKey}`,
+                renotify: false
+              },
+              fcmOptions: {
+                link: "/"
+              }
+            }
+          });
+
+          await docSnap.ref.set(
+            {
+              lastNotifiedDate: clock.dateKey,
+              updatedAt: new Date().toISOString()
+            },
+            { merge: true }
+          );
+        } catch (sendError: any) {
+          const code = sendError?.code || "";
+          if (
+            code === "messaging/registration-token-not-registered" ||
+            code === "messaging/invalid-registration-token"
+          ) {
+            await docSnap.ref.set(
+              {
+                fcmToken: admin.firestore.FieldValue.delete(),
+                updatedAt: new Date().toISOString()
+              },
+              { merge: true }
+            );
+          } else {
+            console.error(`Error enviando recordatorio FCM a ${userDocRef.id}:`, sendError);
+          }
+        }
+      })
+    );
+  }
+);
+

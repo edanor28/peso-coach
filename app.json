@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "PesoCoach",
+    "slug": "pesocoach",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0A0A0C",
+    "scheme": "pesocoach",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.edward.pesocoach",
+      "userInterfaceStyle": "dark"
+    },
+    "android": {
+      "package": "com.edward.pesocoach",
+      "userInterfaceStyle": "dark",
+      "adaptiveIcon": {
+        "backgroundColor": "#0A0A0C"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "backgroundColor": "#0A0A0C"
+    }
+  }
+}
